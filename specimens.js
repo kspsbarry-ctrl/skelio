@@ -16,21 +16,28 @@ window.SKELIO.specimens = [
     name: '巴拉望',
     latin: 'Dorcus titanus palawanicus',
     model: '巴拉望.glb',
-    price: 750,
-    size: '108 mm',
-    origin: '菲律賓 巴拉望島',
-    summary: '扁鍬形蟲之王，粗壯巨顎與消光黑胸甲展現極致力量感。',
+    retired: true,
     cameraWaypoint: { yaw: 0.57, pitch: 0.30, radiusRatio: 0.88, heightOffset: 0.12 }
   },
   {
-    code: 'HXM',
-    name: '巨顎叉角鍬形蟲',
-    latin: 'Hexarthrius mandibularis',
-    model: '巨顎叉角.glb',
+    code: 'JBF',
+    name: '巨扁',
+    model: '巨扁.glb',
     price: 750,
-    size: '106 mm',
-    origin: '印尼 蘇門答臘',
-    summary: '鹿角般分叉的赤褐巨顎，兼具流線張力與原始森林氣息。',
+    cameraWaypoint: { yaw: 0.57, pitch: 0.30, radiusRatio: 0.88, heightOffset: 0.12 }
+  },
+  {
+    code: 'BNY',
+    name: '婆羅洲南洋大兜蟲',
+    model: '婆羅洲南洋大兜蟲.glb',
+    price: 1280,
+    cameraWaypoint: { yaw: 0.86, pitch: 0.26, radiusRatio: 0.82, heightOffset: 0.08 }
+  },
+  {
+    code: 'LLC',
+    name: '龍荔天牛',
+    model: '龍荔天牛.glb',
+    price: 1080,
     cameraWaypoint: { yaw: 1.14, pitch: 0.20, radiusRatio: 0.74, heightOffset: 0.05 }
   },
   {
@@ -93,7 +100,7 @@ window.SKELIO.specimens = [
     name: '傑森暴龍',
     latin: 'Dynastes hercules (T-Rex Form)',
     model: '傑森暴龍.glb',
-    price: 7500,
+    price: 750,
     size: '132 mm',
     origin: '哥倫比亞 雲霧林',
     summary: '極致粗壯的霸王級頭胸角比例，重現遠古巨獸般的視覺壓迫感。',
@@ -121,7 +128,7 @@ window.SKELIO.specimens = [
     summary: '黝黑發亮的寬厚雙螯與高昂毒針尾節，定格雨林夜行掠食者姿態。',
     cameraWaypoint: { yaw: 5.70, pitch: 0.14, radiusRatio: 0.85, heightOffset: -0.06 }
   }
-].filter(spec => spec && typeof spec.model === 'string' && spec.model);
+].filter(spec => spec && typeof spec.model === 'string' && spec.model && !spec.retired);
 
 window.SKELIO_CAMERA_PATH = [
   { p: 0.00, yaw: 0.00, pitch: 0.22, radiusRatio: 1.00, heightOffset: 0.00, label: 'CANOPY OVERVIEW' },
@@ -164,7 +171,7 @@ window.SKELIO.sampleCameraPath = function sampleCameraPath(progress) {
   };
 };
 
-const tankCodes = ['1000', '1601', 'HXM', '0800', '1500', '1200', '1100', 'RBB', 'REX', 'SAG', 'SCP'];
+const tankCodes = ['1000', 'JBF', 'BNY', 'LLC', '0800', '1500', '1200', '1100', 'RBB', 'REX', 'SAG', 'SCP'];
 const tankByCode = tankCodes.map(code => window.SKELIO.specimens.find(spec => spec.code === code) || null);
 const missingCodes = tankCodes.filter((code, index) => !tankByCode[index]);
 if (missingCodes.length) console.warn('找不到缸內標本', missingCodes);

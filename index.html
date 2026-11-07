@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 注意：請用本機伺服器開啟（例如 Cursor 的 Live Server 擴充功能），不要直接雙擊 HTML 檔，否則瀏覽器會封鎖從 file:// 載入 .glb 模型。 -->
+<!-- 素樞 SKELIO 標本圖鑑（開箱收集版）。素材：assets/kv（主視覺）、assets/elements（自然元素）。請用本機伺服器開啟（VS Code Live Server，或在專案根目錄執行 python -m http.server），直接雙擊 HTML 會無法載入 .glb 模型。 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
@@ -7,2039 +7,975 @@
 <title>素樞 SKELIO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
-<script>
-window.SKELIO_TANK_RESPONSE = fetch('models/%E7%94%9F%E6%85%8B%E7%AE%B1.glb?v=2', { priority: 'high' });
-window.SKELIO_TANK_RESPONSE.catch(function () {});
-</script>
+<!-- 字體：Huninn 粉圓（圓潤中文，呼應墨漬造型）＋ Macondo（新藝術風英文數字，呼應 Logo） -->
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Macondo&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="lib/meshopt_decoder.js"></script>
+<script src="specimens.js"></script>
 <style>
+  /* ── 顏色：取自主視覺（白底、灰色墨漬、萊姆綠、苔綠、木紋紅） ── */
   :root{
-    --ink:#1c1b18;
-    --ink-secondary:#4a4740;
-    --paper:#f6f5f2;
-    --mute:#57534c;
-    --accent:#8b6229;
-    --glass-bg:rgba(252,251,248,0.86);
-    --glass-border:rgba(28,27,24,0.12);
-    --frame-top:56px;
-    --frame-right:48px;
-    --frame-bottom:52px;
-    --frame-left:48px;
-    --frame-lip:9px;
+    --paper:#f6f7f1;
+    --ink:#2c4219;        /* Logo 的深苔綠，主要文字 */
+    --grey:#8e9699;       /* 墨漬剪影灰 */
+    --lime:#74c934;       /* 主視覺萊姆綠 */
+    --leaf:#d3e6c4;       /* 淡葉綠 */
+    --wood:#9a4630;       /* 木紋紅（第四張圖） */
+    --mute:#7b8478;
+    --line:rgba(44,66,25,0.16);
+    /* 稀有度顏色 */
+    --r:#8e9699;
+    --sr:#5fb428;
+    --ssr:#a2482f;
+    --glow:var(--r);
+    /* 墨漬形狀的圓角 */
+    --blob-a:58% 42% 55% 45% / 52% 60% 40% 48%;
+    --blob-b:44% 56% 46% 54% / 60% 44% 56% 40%;
+    --blob-c:52% 48% 40% 60% / 45% 55% 45% 55%;
   }
   *{ margin:0; padding:0; box-sizing:border-box; }
-  html,body{ min-height:100%; background:var(--paper); color:var(--ink); overflow-x:hidden; overflow-y:hidden; scrollbar-width:none; }
-  html::-webkit-scrollbar, body::-webkit-scrollbar{ display:none; }
-  body.inside{ overflow-y:auto; }
-  body{ font-family:'Noto Serif TC', serif; }
-  canvas{ position:fixed; inset:0; z-index:1; display:block; cursor:pointer; touch-action:none; width:100%; height:100%; max-width:100%; }
-  .scroll-track{
-    position:relative; width:1px; height:100vh; pointer-events:none; z-index:0;
+  html, body{ height:100%; overflow:hidden; background:var(--paper); color:var(--ink); }
+  body{ font-family:'Huninn', 'Noto Sans TC', sans-serif; -webkit-font-smoothing:antialiased; }
+  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+
+  /* 背景：主視覺的蟲形墨漬圖樣，淡淡鋪在底下 */
+  body::before{ content:''; position:fixed; inset:-4%; background:url(assets/kv/pattern.jpg) center / 900px auto repeat; opacity:.06; mix-blend-mode:multiply; pointer-events:none; }
+
+  /* ── 自然元素裝飾（assets/elements） ── */
+  .deco{ position:fixed; pointer-events:none; z-index:0; user-select:none; }
+  /* 右側苔綠木紋邊框：只露出波浪邊那一側 */
+  .deco.wood{ top:-2vh; right:-36vh; height:104vh; width:auto;
+    filter:drop-shadow(-10px 0 22px rgba(44,66,25,.28)); }
+  /* 左下長出來的蒜苔花莖，會輕輕擺動 */
+  .deco.scapes{ left:-2vw; bottom:-4vh; height:min(64vh, 680px); width:auto; opacity:.75; transform-origin:45% 100%; animation:sway 7s ease-in-out infinite; }
+  @keyframes sway{ 0%,100%{ transform:rotate(-1.4deg); } 50%{ transform:rotate(1.6deg) translateX(4px); } }
+
+  /* 輔助圖形：海報中央的展翅甲蟲，當作標本背後的徽章 */
+  .emblem{ position:fixed; left:50%; top:47%; width:min(78vw, 760px); transform:translate(-50%, -50%); opacity:.12; pointer-events:none; z-index:0; transition:opacity .6s; }
+  @media (max-aspect-ratio: 9/10){ .emblem{ top:36%; width:92vw; } }
+
+  #stage{ position:fixed; inset:0; cursor:grab; touch-action:none; z-index:1; }
+  #stage.dragging{ cursor:grabbing; }
+  #stage canvas{ display:block; width:100%; height:100%; }
+
+  .ui{ position:fixed; inset:0; pointer-events:none; padding:clamp(16px, 3vw, 44px); display:flex; flex-direction:column; justify-content:space-between; z-index:2; }
+  .top, .info, .nav{ pointer-events:auto; }
+
+  /* ── 上方：Logo、收集進度、設定 ── */
+  .top{ display:flex; justify-content:space-between; align-items:center; gap:20px; }
+  .brand{ display:block; height:clamp(44px, 6vw, 68px); }
+  .brand img{ height:100%; width:auto; display:block; }
+  .dexbar{ display:flex; align-items:center; gap:12px; font-size:14px; letter-spacing:0.14em; color:var(--mute); }
+  .dexbar b{ color:var(--ink); font-family:'Macondo', cursive; font-weight:400; font-size:20px; letter-spacing:0.04em; }
+  .meter{ width:clamp(80px, 16vw, 210px); height:12px; border-radius:var(--blob-a); background:rgba(142,150,153,.22); overflow:hidden; }
+  .meter i{ display:block; height:100%; width:0; border-radius:var(--blob-b); background:var(--lime); transition:width .8s cubic-bezier(.2,.9,.3,1); }
+  .tools{ display:flex; gap:8px; }
+  .tool{ font-size:13px; letter-spacing:0.12em; padding:7px 14px; border:1.5px solid var(--line); border-radius:var(--blob-c); color:var(--mute); background:rgba(246,247,241,.7); transition:color .2s, border-color .2s, border-radius .4s; }
+  .tool:hover{ color:var(--ink); border-color:var(--ink); border-radius:var(--blob-a); }
+
+  /* ── 左下：標本資訊 ── */
+  .bottom{ display:flex; justify-content:space-between; align-items:flex-end; gap:32px; }
+  .info{ max-width:400px; transition:opacity .35s ease, transform .35s ease; }
+  .info.swap{ opacity:0; transform:translateY(6px); }
+  .rank{ display:flex; align-items:center; gap:10px; font-size:13px; }
+  .tag{ font-family:'Macondo', cursive; font-size:17px; line-height:1; padding:6px 13px 5px; border-radius:var(--blob-a); color:#fff; background:var(--rc, var(--r)); }
+  .stars{ color:var(--rc, var(--r)); letter-spacing:0.1em; font-size:14px; }
+  .own{ color:var(--mute); letter-spacing:0.12em; }
+  .code{ font-family:'Macondo', cursive; font-size:14px; letter-spacing:0.12em; color:var(--wood); }
+  .name{ font-size:clamp(30px, 3.6vw, 46px); letter-spacing:0.06em; margin:12px 0 4px; line-height:1.2; }
+  .info.locked .name{ color:var(--grey); letter-spacing:0.3em; }
+  .latin{ font-family:'Macondo', cursive; color:var(--sr); font-size:16px; letter-spacing:0.02em; }
+  .specs{ font-size:14px; color:var(--mute); margin-top:12px; letter-spacing:0.08em; }
+  .summary{ font-size:15px; line-height:1.85; margin-top:10px; color:rgba(44,66,25,.85); }
+  .row{ display:flex; align-items:center; gap:12px; margin-top:18px; flex-wrap:wrap; }
+  .price{ font-family:'Macondo', cursive; font-size:22px; letter-spacing:0.04em; }
+  .btn{ font-size:13px; letter-spacing:0.12em; padding:8px 16px; border:1.5px solid var(--ink); border-radius:var(--blob-b); background:rgba(246,247,241,.75); transition:background .2s, color .2s, border-radius .4s; }
+  .btn:hover{ background:var(--ink); color:var(--paper); border-radius:var(--blob-c); }
+  .btn:disabled{ opacity:.45; cursor:default; background:none; color:inherit; }
+  .btn[hidden]{ display:none; }
+
+  /* ── 右下：開箱按鈕與圖鑑卡片 ── */
+  .nav{ display:flex; flex-direction:column; align-items:flex-end; gap:16px; }
+  .navrow{ display:flex; align-items:center; gap:12px; }
+  .arrow{ width:48px; height:46px; border-radius:var(--blob-a); background:var(--grey); color:#fff; font-size:22px; line-height:1; transition:background .2s, border-radius .4s, transform .2s; }
+  .arrow:nth-of-type(3){ border-radius:var(--blob-b); }
+  .arrow:hover{ background:var(--ink); border-radius:var(--blob-c); transform:scale(1.06); }
+  .pull{ position:relative; height:64px; min-width:180px; padding:0 34px; border-radius:var(--blob-a); font-size:22px; letter-spacing:0.36em; color:var(--ink);
+    background:var(--lime); box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--ink); animation:morph 6s ease-in-out infinite; transition:transform .15s, background .2s; }
+  .pull:hover{ background:#86d84a; transform:translateY(-2px) rotate(-1deg); }
+  .pull:active{ transform:scale(.96); }
+  .pull small{ display:block; font-size:11px; letter-spacing:0.16em; margin-top:-2px; opacity:.75; }
+  @keyframes morph{ 0%,100%{ border-radius:var(--blob-a); } 33%{ border-radius:var(--blob-b); } 66%{ border-radius:var(--blob-c); } }
+
+  .cards{ display:grid; grid-template-columns:repeat(6, 66px); gap:10px; }
+  .card{ position:relative; height:80px; padding:7px 5px; display:flex; flex-direction:column; justify-content:space-between; align-items:center;
+    background:rgba(246,247,241,.85); border:1.5px solid rgba(142,150,153,.45); border-radius:var(--blob-a);
+    transition:transform .2s, border-color .2s, background .2s, border-radius .4s; }
+  .card:nth-child(3n+2){ border-radius:var(--blob-b); }
+  .card:nth-child(3n){ border-radius:var(--blob-c); }
+  .card:hover{ transform:translateY(-3px) rotate(-2deg); }
+  .card .c-r{ font-family:'Macondo', cursive; font-size:13px; line-height:1; color:var(--rc); }
+  .card .c-n{ font-size:12px; line-height:1.25; text-align:center; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .card .c-x{ font-family:'Macondo', cursive; font-size:12px; color:var(--mute); }
+  .card > span{ position:relative; z-index:1; }
+  /* 已收集：淡淡的年輪底紋 */
+  .card.owned{ border-color:var(--rc); background:color-mix(in srgb, var(--rc) 14%, var(--paper)); }
+  .card.owned::before{ content:''; position:absolute; inset:3px; background:url(assets/elements/tree-ring.png) center / 115% auto no-repeat; opacity:.22; border-radius:inherit; }
+  .card.owned .dot{ z-index:2; }
+  /* 未收集：斑駁樹皮，像還藏在樹皮底下 */
+  .card.locked{ background:url(assets/elements/bark.png) center / 190% auto, #c9cdc6; border-color:rgba(142,150,153,.7); }
+  .card.locked .c-n{ color:#fff; letter-spacing:0.2em; text-shadow:0 1px 3px rgba(44,66,25,.8); }
+  .card.locked .c-r, .card.locked .c-x{ color:#fff; text-shadow:0 1px 3px rgba(44,66,25,.8); }
+  .card.on{ border-width:2.5px; border-style:solid; border-color:var(--ink); transform:translateY(-4px); }
+  .card .dot{ position:absolute; top:-7px; right:-7px; font-family:'Macondo', cursive; font-size:11px; padding:3px 7px; border-radius:var(--blob-b); background:var(--wood); color:#fff; }
+  .card .dot[hidden]{ display:none; }
+
+  .status{ position:fixed; left:50%; top:50%; transform:translate(-50%, -50%); font-family:'Macondo', cursive; font-size:15px; letter-spacing:0.24em; color:var(--grey); pointer-events:none; transition:opacity .3s; text-align:center; z-index:2; }
+  .status.off{ opacity:0; }
+  .hint{ position:fixed; left:50%; top:clamp(78px, 11vh, 110px); transform:translateX(-50%); font-size:13px; letter-spacing:0.2em; color:var(--mute); pointer-events:none; transition:opacity 1s; white-space:nowrap; z-index:2; }
+  .hint.off{ opacity:0; }
+  .toast{ position:fixed; left:50%; top:clamp(78px, 11vh, 110px); transform:translate(-50%, -8px); padding:10px 22px; border-radius:var(--blob-a); background:var(--ink); color:var(--paper); font-size:14px; letter-spacing:0.12em; opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; white-space:nowrap; z-index:12; }
+  .toast.on{ opacity:1; transform:translate(-50%, 0); }
+
+  /* ── 開箱畫面 ── */
+  .gacha{ position:fixed; inset:0; display:grid; place-items:center; background:var(--paper); opacity:0; pointer-events:none; transition:opacity .35s; z-index:10; overflow:hidden; }
+  .gacha::before{ content:''; position:absolute; inset:0; background:url(assets/kv/poster-green.webp) center / auto 120% no-repeat; opacity:.35; }
+  .gacha.on{ opacity:1; pointer-events:auto; }
+  .rays{ position:absolute; width:150vmax; height:150vmax; left:50%; top:50%; margin:-75vmax 0 0 -75vmax; opacity:.2;
+    background:repeating-conic-gradient(var(--glow) 0 7deg, transparent 7deg 20deg);
+    -webkit-mask:radial-gradient(circle, #000 0, transparent 42%); mask:radial-gradient(circle, #000 0, transparent 42%);
+    animation:spin 16s linear infinite; transition:opacity .5s; }
+  .gacha.ready .rays{ opacity:.45; animation-duration:7s; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  /* 開箱畫面兩側的蒜苔，搖箱時跟著晃 */
+  .g-scape{ position:absolute; bottom:-6vh; height:78vh; width:auto; opacity:.9; transform-origin:50% 100%; animation:sway 5s ease-in-out infinite; pointer-events:none; }
+  .g-scape.l{ left:2vw; }
+  .g-scape.r{ right:2vw; transform:scaleX(-1); animation-name:sway-r; animation-delay:-2s; }
+  @keyframes sway-r{ 0%,100%{ transform:scaleX(-1) rotate(-1.4deg); } 50%{ transform:scaleX(-1) rotate(1.6deg); } }
+  .gacha:not(.ready) .g-scape{ animation-duration:.9s; }
+  .crate-wrap{ position:relative; display:flex; flex-direction:column; align-items:center; gap:34px; }
+  .crate-logo{ height:72px; opacity:.9; }
+  .crate{ position:relative; width:190px; height:150px; }
+  .crate .body{ position:absolute; left:0; right:0; bottom:0; height:106px; border-radius:18px 18px 34px 30px / 14px 14px 40px 36px; border:3px solid var(--ink);
+    background:url(assets/kv/wood.jpg) center / cover; display:grid; place-items:center; box-shadow:0 0 0 6px var(--glow), 0 18px 40px rgba(44,66,25,.25); transition:box-shadow .4s; }
+  .crate .body img{ width:104px; height:auto; margin-top:10px; filter:drop-shadow(0 2px 0 rgba(44,66,25,.7)); }
+  .crate .lid{ position:absolute; left:-12px; right:-12px; top:4px; height:38px; border-radius:var(--blob-b); border:3px solid var(--ink);
+    background:var(--glow); transform-origin:12% 100%; transition:transform .5s cubic-bezier(.3,1.5,.5,1), background .4s, opacity .5s; }
+  .crate.shake{ animation:shake .42s infinite; }
+  .crate.ready{ animation:bob 1.1s ease-in-out infinite; cursor:pointer; }
+  .crate.open{ animation:none; }
+  .crate.open .lid{ transform:translate(-40px, -90px) rotate(-40deg); opacity:0; }
+  @keyframes shake{ 0%,100%{ transform:rotate(0); } 20%{ transform:rotate(-6deg) translateY(-3px); } 40%{ transform:rotate(5deg); } 60%{ transform:rotate(-4deg) translateY(-2px); } 80%{ transform:rotate(3deg); } }
+  @keyframes bob{ 50%{ transform:translateY(-10px) scale(1.05); } }
+  .gacha-tip{ font-size:16px; letter-spacing:0.3em; color:var(--mute); padding:8px 20px; border-radius:var(--blob-c); transition:color .3s, background .3s; }
+  .gacha.ready .gacha-tip{ color:var(--paper); background:var(--ink); animation:blink 1.1s ease-in-out infinite; }
+  @keyframes blink{ 50%{ opacity:.55; } }
+
+  .flash{ position:fixed; inset:0; background:radial-gradient(circle, #fff 0, var(--glow) 55%, transparent 100%); opacity:0; pointer-events:none; z-index:11; }
+  .flash.go{ animation:flash .8s ease-out; }
+  @keyframes flash{ 0%{ opacity:0; } 14%{ opacity:1; } 100%{ opacity:0; } }
+
+  .reveal{ position:fixed; left:50%; top:15%; transform:translateX(-50%); text-align:center; pointer-events:none; opacity:0; z-index:9; }
+  .reveal.go{ animation:rv 2.8s ease forwards; }
+  @keyframes rv{ 0%{ opacity:0; transform:translate(-50%, 14px) scale(.7); } 12%{ opacity:1; transform:translate(-50%, 0) scale(1.1); } 20%{ transform:translate(-50%, 0) scale(1); } 78%{ opacity:1; } 100%{ opacity:0; transform:translate(-50%, -10px); } }
+  .rv-rank{ font-family:'Macondo', cursive; font-size:clamp(60px, 10vw, 104px); line-height:1; color:var(--glow); -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; letter-spacing:0.06em; }
+  .rv-new{ display:inline-block; margin-bottom:10px; font-family:'Macondo', cursive; font-size:18px; letter-spacing:0.14em; padding:5px 16px 4px; border-radius:var(--blob-a); background:var(--wood); color:#fff; }
+  .rv-new.dup{ background:var(--grey); }
+  .rv-name{ margin-top:12px; font-size:24px; letter-spacing:0.2em; padding:4px 18px; border-radius:var(--blob-c); background:rgba(246,247,241,.85); display:inline-block; }
+
+  @media (max-width: 760px){
+    .deco.wood{ top:auto; bottom:-2vh; height:44vh; right:-16vh; }
+    .deco.scapes{ height:44vh; opacity:.45; }
+    .g-scape{ height:48vh; opacity:.6; }
+    .dexbar .lbl{ display:none; }
+    .tools .tool.opt{ display:none; }
+    .meter{ width:70px; }
+    .bottom{ flex-direction:column; align-items:stretch; gap:12px; }
+    .info{ max-width:none; }
+    .summary{ display:none !important; }
+    .specs{ margin-top:6px; }
+    .row{ margin-top:10px; }
+    .nav{ align-items:stretch; gap:10px; }
+    .navrow{ justify-content:space-between; }
+    .arrow{ display:none; }
+    .pull{ flex:1; height:58px; }
+    .cards{ display:flex; overflow-x:auto; scrollbar-width:none; padding:8px 4px 4px; }
+    .cards::-webkit-scrollbar{ display:none; }
+    .card{ flex:none; width:66px; }
+    .hint{ display:none; }
   }
-  body.inside .scroll-track{ height:560vh; }
-  body.inside canvas{ cursor:grab; }
-  body.inside.dragging canvas{ cursor:grabbing; }
-  .view-frame{
-    position:fixed; inset:0; z-index:2; pointer-events:none; overflow:hidden;
-  }
-  .view-mount, .view-lip, .view-bore{ position:absolute; }
-  .view-mount-t{
-    top:0; left:0; right:0; height:var(--frame-top);
-    background:linear-gradient(#f8f7f4, #e6e2da);
-  }
-  .view-mount-b{
-    bottom:0; left:0; right:0; height:var(--frame-bottom);
-    background:linear-gradient(#d8d3ca, #f4f2ed);
-  }
-  .view-mount-l{
-    top:0; bottom:0; left:0; width:var(--frame-left);
-    background:linear-gradient(90deg, #f7f6f3, #e4e0d8);
-  }
-  .view-mount-r{
-    top:0; bottom:0; right:0; width:var(--frame-right);
-    background:linear-gradient(90deg, #d4cfc6, #f5f3ee);
-  }
-  .view-lip-t{
-    top:calc(var(--frame-top) - var(--frame-lip));
-    left:calc(var(--frame-left) - var(--frame-lip));
-    right:calc(var(--frame-right) - var(--frame-lip));
-    height:var(--frame-lip);
-    background:linear-gradient(#f7f8f9, #8d939a);
-    clip-path:polygon(0 0, 100% 0, calc(100% - var(--frame-lip)) 100%, var(--frame-lip) 100%);
-  }
-  .view-lip-b{
-    bottom:calc(var(--frame-bottom) - var(--frame-lip));
-    left:calc(var(--frame-left) - var(--frame-lip));
-    right:calc(var(--frame-right) - var(--frame-lip));
-    height:var(--frame-lip);
-    background:linear-gradient(#6e747b, #e7eaee);
-    clip-path:polygon(var(--frame-lip) 0, calc(100% - var(--frame-lip)) 0, 100% 100%, 0 100%);
-  }
-  .view-lip-l{
-    top:calc(var(--frame-top) - var(--frame-lip));
-    bottom:calc(var(--frame-bottom) - var(--frame-lip));
-    left:calc(var(--frame-left) - var(--frame-lip));
-    width:var(--frame-lip);
-    background:linear-gradient(90deg, #f4f6f8, #9aa0a6);
-    clip-path:polygon(0 0, 100% var(--frame-lip), 100% calc(100% - var(--frame-lip)), 0 100%);
-  }
-  .view-lip-r{
-    top:calc(var(--frame-top) - var(--frame-lip));
-    bottom:calc(var(--frame-bottom) - var(--frame-lip));
-    right:calc(var(--frame-right) - var(--frame-lip));
-    width:var(--frame-lip);
-    background:linear-gradient(90deg, #7a8086, #eef1f4);
-    clip-path:polygon(0 var(--frame-lip), 100% 0, 100% 100%, 0 calc(100% - var(--frame-lip)));
-  }
-  .view-bore{
-    top:var(--frame-top); right:var(--frame-right); bottom:var(--frame-bottom); left:var(--frame-left);
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.45),
-      inset 0 0 0 1px rgba(28,27,24,0.5),
-      inset 0 22px 36px rgba(28,27,24,0.2);
-  }
-  .mark{
-    position:fixed; top:calc((var(--frame-top) - 14px) / 2); left:calc(var(--frame-left) * 0.42); z-index:2;
-    font-family:'Cinzel', serif; font-size:12px; font-weight:500; letter-spacing:.32em;
-    color:var(--ink-secondary); pointer-events:none;
-  }
-  .hud{
-    position:fixed; inset:0; z-index:2; pointer-events:none;
-  }
-  .open, .back, .reset{
-    pointer-events:auto; border:0; background:transparent; color:var(--ink);
-    font-family:'Cinzel', serif; letter-spacing:.36em; cursor:pointer;
-  }
-  .open{
-    position:fixed; left:50%; bottom:calc(var(--frame-bottom) + 4.5vh); transform:translateX(-50%);
-    font-size:12px; opacity:0; pointer-events:none;
-    transition:opacity .6s ease;
-  }
-  .open.ready{ opacity:1; color:var(--ink); pointer-events:auto; }
-  .open span{
-    display:block; width:1px; height:36px; margin:14px auto 0; background:var(--ink); opacity:.35;
-    position:relative; overflow:hidden;
-  }
-  .open span::after{
-    content:''; position:absolute; left:0; top:-100%; width:100%; height:100%;
-    background:var(--ink); animation:drip 1.8s ease-in-out infinite;
-  }
-  @keyframes drip{ 0%{ top:-100%; } 70%{ top:100%; } 100%{ top:100%; } }
-  .back, .reset{
-    position:fixed; top:calc((var(--frame-top) - 28px) / 2); right:calc(var(--frame-right) * 0.4); font-size:11px; font-weight:500;
-    padding:6px 12px; border-radius:999px;
-    color:var(--ink-secondary); opacity:0;
-    pointer-events:none; transition:opacity .45s ease, background .2s ease, color .2s ease;
-  }
-  .back:hover, .reset:hover{ background:rgba(28,27,24,0.07); color:var(--ink); }
-  .reset{ right:calc(var(--frame-right) * 0.4 + 86px); }
-  body.inside .back,
-  body.inside.focusing .reset{ opacity:1; pointer-events:auto; }
-  body.inside .open{ opacity:0; pointer-events:none; }
-  .status{
-    position:fixed; left:calc(var(--frame-left) + 16px); bottom:calc(var(--frame-bottom) + 14px);
-    font-family:'Cinzel', serif; font-size:11px; letter-spacing:.22em; opacity:0;
-    transition:opacity .6s ease; pointer-events:none;
-    max-width:min(78vw, 460px); line-height:1.7; color:var(--mute);
-  }
-  .status.on{ opacity:1; }
-  .status.is-tank{
-    left:50%; right:auto; top:50%; bottom:auto; width:auto; max-width:none;
-    transform:translate(-50%, -50%); text-align:center; letter-spacing:0;
-  }
-  .tank-load{
-    position:relative; width:96px; height:96px; color:var(--ink);
-  }
-  .tank-load-spin{
-    display:block; width:100%; height:100%;
-    animation:skelio-spin 1.2s linear infinite;
-  }
-  .tank-load-track, .tank-load-arc{ fill:none; stroke-width:2.5; }
-  .tank-load-track{ stroke:rgba(28,27,24,0.16); }
-  .tank-load-arc{
-    stroke:currentColor; stroke-linecap:round;
-    transform-box:fill-box; transform-origin:center; transform:rotate(-90deg);
-  }
-  .tank-load-pct{
-    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-    font-family:'Cinzel', serif; font-size:15px; font-weight:500; letter-spacing:.04em;
-    font-variant-numeric:tabular-nums; color:var(--ink);
-  }
-  .focus-name{ display:none; }
-  .scroll-hud{
-    position:fixed; left:50%; bottom:calc(var(--frame-bottom) + 16px); transform:translateX(-50%);
-    z-index:3; display:flex; align-items:center; gap:14px;
-    padding:9px 20px; border-radius:999px;
-    background:var(--glass-bg); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-    border:1px solid var(--glass-border);
-    box-shadow:0 10px 30px rgba(28,27,24,0.08);
-    opacity:0; pointer-events:none; transition:opacity .45s ease;
-    font-family:'Cinzel', serif; font-size:11px; font-weight:500; letter-spacing:.18em; color:var(--ink);
-  }
-  body.inside .scroll-hud{ opacity:1; }
-  .scroll-hud-bar{
-    width:110px; height:3px; border-radius:999px; background:rgba(28,27,24,0.14);
-    overflow:hidden; position:relative;
-  }
-  .scroll-hud-fill{
-    position:absolute; left:0; top:0; bottom:0; width:0%;
-    background:var(--ink); border-radius:999px; transition:width 0.08s linear;
-  }
-  .specimen-card{
-    position:fixed; left:0; top:0; z-index:4;
-    width:min(316px, 86vw); padding:20px 22px 18px;
-    border-radius:20px;
-    background:var(--glass-bg);
-    backdrop-filter:blur(24px) saturate(140%);
-    -webkit-backdrop-filter:blur(24px) saturate(140%);
-    border:1px solid var(--glass-border);
-    box-shadow:0 20px 44px rgba(28,27,24,0.11), 0 2px 6px rgba(28,27,24,0.05);
-    color:var(--ink);
-    opacity:0; pointer-events:none;
-    transform:translate3d(-9999px,-9999px,0) scale(0.96);
-    transition:opacity .26s cubic-bezier(.22,1,.36,1), box-shadow .26s ease;
-    cursor:pointer;
-  }
-  .specimen-card.visible{
-    opacity:1; pointer-events:auto;
-    transform:translate3d(var(--card-x, 24px), var(--card-y, 24px), 0) scale(1);
-  }
-  .specimen-card:hover{
-    box-shadow:0 24px 52px rgba(28,27,24,0.16), 0 4px 12px rgba(28,27,24,0.08);
-  }
-  .specimen-card-top{
-    display:flex; justify-content:space-between; align-items:center; gap:8px;
-    font-family:'Cinzel', serif; font-size:11px; font-weight:500; letter-spacing:.16em; color:var(--accent);
-  }
-  .specimen-card-name{
-    font-size:21px; font-weight:600; margin-top:6px; letter-spacing:.02em; line-height:1.25; color:var(--ink);
-  }
-  .specimen-card-latin{
-    font-style:italic; font-size:13px; color:var(--ink-secondary); margin-top:3px; line-height:1.35;
-  }
-  .specimen-card-meta{
-    font-size:12px; color:var(--mute); margin-top:10px; letter-spacing:.03em;
-  }
-  .specimen-card-summary{
-    font-size:13px; line-height:1.6; color:var(--ink-secondary); margin-top:8px;
-    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
-  }
-  .specimen-card-footer{
-    display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:12px;
-    border-top:1px solid rgba(28,27,24,0.1);
-  }
-  .specimen-card-price{
-    font-family:'Cinzel', serif; font-size:15px; font-weight:600; letter-spacing:.06em; color:var(--ink);
-  }
-  .specimen-card-actions{
-    display:flex; align-items:center; gap:10px;
-  }
-  .card-share-btn{
-    border:1px solid rgba(28,27,24,0.22); background:rgba(255,255,255,0.78);
-    color:var(--ink); border-radius:999px; padding:6px 13px;
-    font-size:12px; font-family:'Noto Serif TC', serif; cursor:pointer;
-    transition:background .2s ease, border-color .2s ease;
-  }
-  .card-share-btn:hover{ background:#fff; border-color:var(--ink); }
-  .card-plus-btn{
-    width:36px; height:36px; border-radius:50%; border:0;
-    background:var(--ink); color:#fff; font-size:18px; line-height:1;
-    display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
-    transition:transform .2s ease, background .2s ease;
-  }
-  .card-plus-btn:hover{ transform:scale(1.08); background:#33312b; }
-  @keyframes skelio-spin{ to{ transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce){
-    .open span::after, .status.is-loading::before, .tank-load-spin{ animation:none; }
-  }
-  @media (max-width:768px), (max-height:520px) and (pointer:coarse){
-    html, body{ max-width:100%; overflow-x:hidden; }
-    canvas{
-      top:0; right:0; bottom:auto; left:0;
-      width:100%; max-width:100%;
-      height:100vh; height:100dvh;
-    }
-    :root{
-      --frame-top:calc(18px + env(safe-area-inset-top, 0px));
-      --frame-right:calc(12px + env(safe-area-inset-right, 0px));
-      --frame-bottom:calc(16px + env(safe-area-inset-bottom, 0px));
-      --frame-left:calc(12px + env(safe-area-inset-left, 0px));
-      --frame-lip:6px;
-    }
-    .mark{
-      top:calc(var(--frame-top) + 10px);
-      left:calc(var(--frame-left) + 12px);
-      font-size:clamp(11px, 3.2vw, 13px);
-      letter-spacing:.22em;
-    }
-    .open{
-      bottom:calc(var(--frame-bottom) + 14px);
-      min-width:44px; min-height:44px;
-      padding:12px 18px;
-      font-size:clamp(12px, 3.4vw, 14px);
-    }
-    .back, .reset{
-      top:calc(var(--frame-top) + 6px);
-      left:auto;
-      min-width:44px; min-height:44px;
-      padding:0 14px;
-      font-size:12px; letter-spacing:.14em;
-      display:inline-flex; align-items:center; justify-content:center;
-      white-space:nowrap;
-    }
-    .back{ right:calc(var(--frame-right) + 8px); }
-    .reset{ right:calc(var(--frame-right) + 92px); }
-    .status{
-      left:calc(var(--frame-left) + 12px);
-      right:calc(var(--frame-right) + 12px);
-      bottom:calc(var(--frame-bottom) + 108px);
-      max-width:none; text-align:center;
-      font-size:clamp(11px, 3vw, 13px);
-    }
-    body.inside .status{
-      top:calc(var(--frame-top) + 96px);
-      bottom:auto;
-    }
-    .status.is-loading::before{
-      content:"";
-      display:inline-block;
-      width:14px; height:14px; margin-right:8px;
-      border-radius:50%;
-      border:2px solid rgba(28,27,24,.25);
-      border-top-color:currentColor;
-      vertical-align:-2px;
-      animation:skelio-spin .8s linear infinite;
-    }
-    .status.is-tank.is-loading::before{ content:none; display:none; }
-    .scroll-hud{
-      left:calc(var(--frame-left) + 8px);
-      right:calc(var(--frame-right) + 8px);
-      top:calc(var(--frame-top) + 52px);
-      bottom:auto; transform:none; width:auto;
-      gap:8px; padding:8px 12px;
-      font-size:10px; letter-spacing:.1em;
-      pointer-events:none;
-    }
-    .scroll-hud-bar{ flex:1 1 auto; width:auto; min-width:36px; }
-    #scrollStageLabel{
-      overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:42vw;
-    }
-    .specimen-card{
-      left:calc(var(--frame-left) + 8px);
-      right:calc(var(--frame-right) + 8px);
-      top:auto;
-      bottom:calc(var(--frame-bottom) + 8px);
-      width:auto;
-      max-height:min(46dvh, 420px);
-      overflow:auto;
-      -webkit-overflow-scrolling:touch;
-      overscroll-behavior:contain;
-      padding:16px 16px 14px;
-      transform:translate3d(0, 24px, 0);
-    }
-    .specimen-card.visible{ transform:none; }
-    .specimen-card-name{ font-size:clamp(18px, 5vw, 22px); }
-    .specimen-card-summary{ -webkit-line-clamp:4; }
-    .specimen-card-footer{ flex-wrap:wrap; gap:8px; }
-    .card-share-btn, .card-plus-btn{ min-width:44px; min-height:44px; }
-    .card-plus-btn{ width:44px; height:44px; }
+    .info{ transition:none; }
+    .deco.scapes, .g-scape, .pull, .rays, .crate.shake, .crate.ready, .gacha.ready .gacha-tip{ animation:none; }
   }
 </style>
 </head>
 <body>
-<div class="view-frame" aria-hidden="true">
-  <span class="view-mount view-mount-l"></span>
-  <span class="view-mount view-mount-r"></span>
-  <span class="view-mount view-mount-t"></span>
-  <span class="view-mount view-mount-b"></span>
-  <span class="view-lip view-lip-l"></span>
-  <span class="view-lip view-lip-r"></span>
-  <span class="view-lip view-lip-t"></span>
-  <span class="view-lip view-lip-b"></span>
-  <span class="view-bore"></span>
-</div>
-<div class="hud">
-  <div class="mark">SKELIO</div>
-  <button class="open" id="open" type="button">OPEN<span></span></button>
-  <button class="reset" id="reset" type="button">RESET</button>
-  <button class="back" id="back" type="button">BACK</button>
-  <div class="focus-name" id="focusName"></div>
-  <div class="specimen-card" id="specimenCard" role="dialog" aria-label="標本資訊卡">
-    <div class="specimen-card-top">
-      <span id="cardCode">#1000</span>
-      <span id="cardOrigin">ORIGIN</span>
+<img class="deco scapes" src="assets/elements/scapes.png" alt="" aria-hidden="true">
+<img class="deco wood" src="assets/elements/wood-edge.png" alt="" aria-hidden="true">
+<img class="emblem" src="assets/kv/beetle-grey.png" alt="" aria-hidden="true">
+<div id="stage"></div>
+
+<div class="ui">
+  <div class="top">
+    <h1 class="brand"><img src="assets/kv/logo.png" alt="SKELIO 素樞"></h1>
+    <div class="dexbar">
+      <span class="lbl">圖鑑</span><b id="dexCount">0/0</b>
+      <div class="meter"><i id="dexMeter"></i></div>
     </div>
-    <div class="specimen-card-name" id="cardName">標本名稱</div>
-    <div class="specimen-card-latin" id="cardLatin">Latin name</div>
-    <div class="specimen-card-meta" id="cardMeta">體長 —</div>
-    <div class="specimen-card-summary" id="cardSummary"></div>
-    <div class="specimen-card-footer">
-      <div class="specimen-card-price" id="cardPrice">NT$ —</div>
-      <div class="specimen-card-actions">
-        <button class="card-share-btn" id="cardShareBtn" type="button">分享</button>
-        <button class="card-plus-btn" id="cardPlusBtn" type="button" title="查看標本詳情">+</button>
+    <div class="tools">
+      <button class="tool" id="mute" type="button">音效 開</button>
+      <button class="tool opt" id="reset" type="button">重置</button>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="info" id="info">
+      <div class="rank" id="rank"><span class="tag" id="tag"></span><span class="stars" id="stars"></span><span class="own" id="own"></span><span class="code" id="code"></span></div>
+      <div class="name" id="name"></div>
+      <div class="latin" id="latin"></div>
+      <div class="specs" id="specs"></div>
+      <div class="summary" id="summary"></div>
+      <div class="row">
+        <span class="price" id="price"></span>
+        <button class="btn" id="share" type="button">分享</button>
+        <button class="btn" id="detail" type="button" hidden>高細節</button>
       </div>
     </div>
+    <div class="nav">
+      <div class="navrow">
+        <button class="arrow" id="prev" type="button" aria-label="上一隻">‹</button>
+        <button class="pull" id="pull" type="button">開 箱<small id="pity"></small></button>
+        <button class="arrow" id="next" type="button" aria-label="下一隻">›</button>
+      </div>
+      <div class="cards" id="cards"></div>
+    </div>
   </div>
-  <div class="scroll-hud" id="scrollHud">
-    <span id="scrollStageLabel">SCROLL · ORBIT</span>
-    <div class="scroll-hud-bar"><div class="scroll-hud-fill" id="scrollHudFill"></div></div>
-    <span id="scrollPctLabel">0%</span>
-  </div>
-  <div class="status" id="status" role="status" aria-live="polite"></div>
 </div>
-<div class="scroll-track" id="scrollTrack" aria-hidden="true"></div>
-<script src="specimens.js"></script>
-<script>
-const statusEl = document.getElementById('status');
-function showTankProgress(pct){
-  const shown = Math.max(0, Math.min(100, pct));
-  statusEl.classList.add('on', 'is-tank');
-  statusEl.classList.remove('is-loading');
-  let load = statusEl.querySelector('.tank-load');
-  if (!load) {
-    statusEl.textContent = '';
-    statusEl.insertAdjacentHTML('beforeend',
-      '<div class="tank-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="生態箱載入進度">' +
-      '<svg class="tank-load-spin" viewBox="0 0 80 80" aria-hidden="true">' +
-      '<circle class="tank-load-track" cx="40" cy="40" r="30"></circle>' +
-      '<circle class="tank-load-arc" cx="40" cy="40" r="30" pathLength="100"></circle>' +
-      '</svg><span class="tank-load-pct"></span></div>');
-    load = statusEl.querySelector('.tank-load');
-  }
-  load.setAttribute('aria-valuenow', String(shown));
-  const arc = load.querySelector('.tank-load-arc');
-  arc.setAttribute('stroke-dasharray', Math.max(12, shown) + ' 100');
-  const label = load.querySelector('.tank-load-pct');
-  const next = shown + '%';
-  if (label.textContent !== next) label.textContent = next;
-}
-function showStatus(text){
-  if (!statusEl) return;
-  if (typeof text === 'string' && text.indexOf('LOADING TANK') === 0) {
-    const match = text.match(/(\d+)\s*%/);
-    showTankProgress(match ? Number(match[1]) : 0);
-    return;
-  }
-  statusEl.classList.remove('is-tank');
-  statusEl.textContent = text;
-  statusEl.classList.add('on');
-  statusEl.classList.toggle('is-loading', typeof text === 'string' && /^(LOADING|DETECTING|VERIFYING)/.test(text));
-}
-function loadFailText(){
-  return location.protocol === 'file:' ? '載入失敗 · 請以 Live Server 開啟' : '載入失敗';
-}
-function boot(){
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function mobileLayout(){
-  return matchMedia('(max-width: 768px), (max-height: 520px) and (pointer: coarse)').matches;
-}
-function mobileNow(){
-  return mobileLayout() || matchMedia('(pointer: coarse)').matches;
-}
-function pixelCap(){
-  return mobileNow() ? 1.25 : 1.5;
-}
-const beetles = (Array.isArray(SKELIO.tank) ? SKELIO.tank : []).filter(spec => spec && typeof spec.model === 'string' && spec.model);
-let seats = [];
-let contextLost = false;
-let frameId = 0;
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf6f5f2);
-const camera = new THREE.PerspectiveCamera(32, innerWidth/innerHeight, 0.2, 100);
-let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ antialias: !mobileNow() });
-} catch (err) {
-  console.error('WebGL 初始化失敗', err);
-  showStatus('此瀏覽器不支援 WebGL');
+<div class="status" id="status">LOADING</div>
+<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱</div>
+<div class="toast" id="toast"></div>
+
+<div class="gacha" id="gacha" aria-hidden="true">
+  <div class="rays"></div>
+  <img class="g-scape l" src="assets/elements/scapes.png" alt="">
+  <img class="g-scape r" src="assets/elements/scapes.png" alt="">
+  <div class="crate-wrap">
+    <img class="crate-logo" src="assets/kv/logo.png" alt="">
+    <div class="crate" id="crate"><div class="body"><img src="assets/kv/beetle-white.png" alt=""></div><div class="lid"></div></div>
+    <div class="gacha-tip" id="gachaTip">開箱中…</div>
+  </div>
+</div>
+<div class="flash" id="flash"></div>
+<div class="reveal" id="reveal"><div class="rv-new" id="rvNew">NEW!</div><div class="rv-rank" id="rvRank"></div><div class="rv-name" id="rvName"></div></div>
+
+<script>
+(function(){
+const statusEl = document.getElementById('status');
+function setStatus(text){
+  statusEl.textContent = text || '';
+  statusEl.classList.toggle('off', !text);
+}
+if (location.protocol === 'file:'){
+  setStatus('請以 Live Server 開啟，否則無法載入模型');
   return;
 }
+if (!window.THREE || !THREE.GLTFLoader){ setStatus('3D 程式庫載入失敗'); return; }
+if (!window.SKELIO || !Array.isArray(SKELIO.specimens)){ setStatus('標本資料載入失敗'); return; }
+
+/* ── 標本清單（來自 specimens.js） ── */
+const specimens = SKELIO.specimens.filter(s => s && typeof s.model === 'string' && s.model && !s.retired);
+const N = specimens.length;
+if (!N){ setStatus('沒有標本'); return; }
+
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rootStyle = getComputedStyle(document.documentElement);
+
+/* ── 遊戲規則：稀有度與機率 ──
+   specimens.js 裡可以寫 rarity:'SSR' 指定；沒寫就依價格判斷。 */
+const RARITY = {
+  R:   { stars:3, rate:0.60, color:rootStyle.getPropertyValue('--r').trim()   || '#6fa8dc' },
+  SR:  { stars:4, rate:0.32, color:rootStyle.getPropertyValue('--sr').trim()  || '#b58cf2' },
+  SSR: { stars:5, rate:0.08, color:rootStyle.getPropertyValue('--ssr').trim() || '#f2c45a' }
+};
+const PITY = 10; // 每 10 抽保底一隻 SR 以上
+function rarityOf(spec){
+  if (spec.rarity && RARITY[spec.rarity]) return spec.rarity;
+  const p = spec.price || 0;
+  return p >= 2500 ? 'SSR' : p >= 1000 ? 'SR' : 'R';
+}
+function keyOf(spec){ return spec.code || spec.name; }
+
+/* ── 存檔（瀏覽器 localStorage） ── */
+const SAVE_KEY = 'skelio.dex.v1';
+function freshSave(){ return { owned:{}, seen:{}, pulls:0, pity:0 }; }
+let save = freshSave();
+try {
+  const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  if (raw && typeof raw === 'object') save = Object.assign(freshSave(), raw);
+} catch (e){}
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e){} }
+const owned = i => (save.owned[keyOf(specimens[i])] || 0) > 0;
+const ownedCount = () => specimens.filter((s, i) => owned(i)).length;
+
+/* ── 音效（用 Web Audio 合成，不需要音檔） ── */
+let muted = false;
+try { muted = localStorage.getItem('skelio.mute') === '1'; } catch (e){}
+let actx = null;
+function tone(freq, at, dur, type, vol){
+  if (muted) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e){ return; }
+  if (actx.state === 'suspended') actx.resume();
+  const o = actx.createOscillator(), g = actx.createGain();
+  const t = actx.currentTime + (at || 0);
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+const sfx = {
+  tap(){ tone(720, 0, 0.07, 'triangle', 0.05); },
+  rattle(){ tone(110 + Math.random() * 60, 0, 0.06, 'square', 0.025); },
+  up(){ tone(880, 0, 0.18, 'sine', 0.06); tone(1320, 0.06, 0.22, 'sine', 0.05); },
+  open(r){
+    const notes = r === 'SSR' ? [523, 659, 784, 1047, 1319, 1568] : r === 'SR' ? [523, 659, 784, 1047] : [523, 659, 784];
+    notes.forEach((f, k) => tone(f, k * 0.075, 0.5, 'triangle', 0.07));
+    if (r === 'SSR') tone(2093, notes.length * 0.075, 0.9, 'sine', 0.05);
+  }
+};
+
+/* ── 場景 ── */
+const stage = document.getElementById('stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+} catch (err){ setStatus('此瀏覽器不支援 WebGL'); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
-if (mobileNow() && renderer.shadowMap) renderer.shadowMap.enabled = false;
-document.body.appendChild(renderer.domElement);
-renderer.domElement.style.touchAction = 'none';
-function fitRenderer(){
-  const w = renderer.domElement.clientWidth || innerWidth;
-  const h = renderer.domElement.clientHeight || innerHeight || 1;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, pixelCap()));
-  if (mobileNow() && renderer.shadowMap) renderer.shadowMap.enabled = false;
-  renderer.setSize(w, h, false);
+// 透明背景，讓網頁的主視覺圖樣透出來
+renderer.setClearColor(0x000000, 0);
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+
+scene.add(new THREE.HemisphereLight(0xfff8ee, 0x2a2822, 0.75));
+const keyLight = new THREE.DirectionalLight(0xfff1d8, 1.25);
+keyLight.position.set(3, 5, 4);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xffe3b0, 0.9);
+rimLight.position.set(-4, 3, -4);
+scene.add(rimLight);
+const fillLight = new THREE.DirectionalLight(0xc8d2bc, 0.35);
+fillLight.position.set(-3, 1, 4);
+scene.add(fillLight);
+
+function radialTexture(stops){
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  stops.forEach(s => grd.addColorStop(s[0], s[1]));
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
 }
-fitRenderer();
-requestAnimationFrame(fitRenderer);
-renderer.domElement.addEventListener('webglcontextlost', (event) => {
-  event.preventDefault();
-  contextLost = true;
-  cancelAnimationFrame(frameId);
-  showStatus('顯示中斷');
-});
-renderer.domElement.addEventListener('webglcontextrestored', () => {
-  contextLost = false;
-  if (statusEl.textContent === '顯示中斷') {
-    statusEl.textContent = '';
-    statusEl.classList.remove('on', 'is-loading', 'is-tank');
+function flatDisc(size, mat, y){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = y;
+  scene.add(m);
+  return m;
+}
+/* ── 年輪展台：標本擺在一片綠色年輪木切片上（assets/elements/tree-ring.png） ── */
+const SLAB_W = 4.4, SLAB_D = SLAB_W * 421 / 333, SLAB_T = 0.18;   // 寬、深（依圖片比例）、厚度
+const ringTex = new THREE.TextureLoader().load('assets/elements/tree-ring.png');
+ringTex.encoding = THREE.sRGBEncoding;
+ringTex.anisotropy = 4;
+function slabLayer(y, mat){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(SLAB_W, SLAB_D), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.rotation.z = 0.35;
+  m.position.y = y;
+  scene.add(m);
+}
+// 側面：同一張圖疊幾層深色，做出木片的厚度
+const slabSide = new THREE.MeshBasicMaterial({ map:ringTex, color:0x3a5220, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide });
+for (let k = 1; k <= 9; k++) slabLayer(-SLAB_T * k / 9, slabSide);
+slabLayer(0, new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMapped:false }));
+
+// 模型底下的柔和陰影（落在木片上）
+flatDisc(4.2, new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(30,45,15,0.45)'], [1, 'rgba(30,45,15,0)']]), transparent:true, depthWrite:false }), 0.01);
+
+/* ── 稀有度光效：木片周圍的地面光暈、光圈、上升光點 ── */
+const fx = { color:new THREE.Color(RARITY.R.color), burst:0, level:0.4 };
+const glowMat = new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(255,255,255,0.55)'], [0.55, 'rgba(255,255,255,0.12)'], [1, 'rgba(255,255,255,0)']]),
+  color:fx.color, transparent:true, depthWrite:false, opacity:0.5 });
+flatDisc(8, glowMat, -SLAB_T - 0.01);
+const ringMat = new THREE.MeshBasicMaterial({ color:fx.color, transparent:true, opacity:0.75, depthWrite:false, side:THREE.DoubleSide });
+const ring = new THREE.Mesh(new THREE.RingGeometry(3.05, 3.12, 128), ringMat);
+ring.rotation.x = -Math.PI / 2; ring.position.y = -SLAB_T;
+scene.add(ring);
+const ring2 = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.33, 6, 1), ringMat);
+ring2.rotation.x = -Math.PI / 2; ring2.position.y = -SLAB_T;
+scene.add(ring2);
+
+const P = 90;
+const pPos = new Float32Array(P * 3), pSpeed = new Float32Array(P);
+function seedParticle(k, randomY){
+  const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 1.8;
+  pPos[k * 3] = Math.cos(a) * r;
+  pPos[k * 3 + 1] = randomY ? Math.random() * 3.2 : 0;
+  pPos[k * 3 + 2] = Math.sin(a) * r;
+  pSpeed[k] = 0.15 + Math.random() * 0.45;
+}
+for (let k = 0; k < P; k++) seedParticle(k, true);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({ color:fx.color, size:0.07, transparent:true, opacity:0.6, depthWrite:false });
+scene.add(new THREE.Points(pGeo, pMat));
+
+function setFx(rar, isOwned){
+  fx.color.set(RARITY[rar].color);
+  // 未收集的顯示偏暗，越稀有光效越強
+  fx.level = (isOwned ? 1 : 0.35) * (rar === 'SSR' ? 1 : rar === 'SR' ? 0.75 : 0.5);
+}
+
+/* 未收集的標本：用主視覺那種平塗灰色墨漬剪影顯示 */
+const shadowMat = new THREE.MeshBasicMaterial({ color:new THREE.Color(RARITY.R.color) });
+function setSilhouette(group, on){
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    if (!o.userData.realMat) o.userData.realMat = o.material;
+    o.material = on ? shadowMat : o.userData.realMat;
+  });
+}
+
+/* ── 模型載入（沿用原本的 LOD / brotli / gzip 流程） ── */
+const MODEL_BASE = 'models/';
+const FIT_SIZE = 2.8; // 模型最長邊縮放成這個長度
+const fitRef = {
+  '巨扁.glb': { min:[-0.489777,0,-0.237427], center:[-0.000015,0.1092,0.000137], size:[0.979523,0.218399,0.475128] },
+  '婆羅洲南洋大兜蟲.glb': { min:[-0.2995,0,-0.489349], center:[0.000336,0.175018,0.000061], size:[0.59967,0.350037,0.978821] },
+  '龍荔天牛.glb': { min:[-0.490387,0,-0.343842], center:[0.000381,0.115757,0.000137], size:[0.981537,0.231514,0.687958] }
+};
+const packedModel = { '巨扁.glb':true, '婆羅洲南洋大兜蟲.glb':true, '龍荔天牛.glb':true };
+
+const gltfLoader = new THREE.GLTFLoader();
+if (THREE.DRACOLoader){
+  const draco = new THREE.DRACOLoader();
+  draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+  gltfLoader.setDRACOLoader(draco);
+}
+if (window.MeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+function prepareModel(obj, file){
+  const ref = fitRef[file];
+  const size = new THREE.Vector3(), center = new THREE.Vector3();
+  let minY;
+  if (ref){
+    size.fromArray(ref.size); center.fromArray(ref.center); minY = ref.min[1];
+  } else {
+    const box = new THREE.Box3().setFromObject(obj);
+    box.getSize(size); box.getCenter(center); minY = box.min.y;
   }
-  cancelAnimationFrame(frameId);
-  frameId = requestAnimationFrame(tick);
-});
-
-scene.add(new THREE.AmbientLight(0xffffff, 0.92));
-scene.add(new THREE.HemisphereLight(0xffffff, 0xe8e4dc, 0.68));
-const key = new THREE.DirectionalLight(0xfff8ee, 0.95);
-key.position.set(3, 6, 4);
-scene.add(key);
-const fill = new THREE.DirectionalLight(0xe7ece4, 0.55);
-fill.position.set(-4, 2, -2);
-scene.add(fill);
-
-const loader = new THREE.GLTFLoader();
-const dracoLoader = new THREE.DRACOLoader();
-dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
-loader.setDRACOLoader(dracoLoader);
-function fetchModel(file, priority){
-  const url = 'models/' + encodeURIComponent(file) + '?v=2';
-  const init = {};
-  if (priority) init.priority = priority;
-  let lastPct = -1;
-  const pending = (file === '生態箱.glb' && window.SKELIO_TANK_RESPONSE)
-    ? window.SKELIO_TANK_RESPONSE
-    : fetch(url, init);
-  if (file === '生態箱.glb') window.SKELIO_TANK_RESPONSE = null;
-  return pending.then((res) => {
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const total = Number(res.headers.get('content-length')) || 0;
-    if (priority !== 'high' || !res.body || !total || !res.body.getReader) return res.arrayBuffer();
-    const reader = res.body.getReader();
-    const chunks = [];
-    let received = 0;
-    const read = () => reader.read().then(({ done, value }) => {
-      if (done) {
-        const buf = new Uint8Array(received);
-        let offset = 0;
-        for (let i = 0; i < chunks.length; i++) {
-          buf.set(chunks[i], offset);
-          offset += chunks[i].length;
-        }
-        return buf.buffer;
-      }
-      chunks.push(new Uint8Array(value));
-      received += value.length;
-      const pct = Math.min(99, Math.round(received / total * 100));
-      if (pct !== lastPct) {
-        lastPct = pct;
-        showStatus('LOADING TANK  ' + pct + '%');
-      }
-      return read();
-    });
-    return read();
-  });
-}
-function parseModel(buf){
-  const head = buf ? new Uint8Array(buf, 0, 4) : [];
-  const magic = String.fromCharCode(head[0], head[1], head[2], head[3]);
-  if (magic !== 'glTF') return Promise.reject(new Error('模型資料不完整'));
-  return new Promise((resolve, reject) => {
-    loader.parse(buf, 'models/', resolve, (err) => reject(err));
-  });
-}
-const tankBytes = fetchModel('生態箱.glb', 'high');
-let boxMesh = null;
-let tankMeshes = [];
-let insectGroups = [];
-let seatCatalog = [];
-let tankReady = false;
-let boxSize = new THREE.Vector3(1, 1, 1);
-let phase = 'loading';
-let enterStart = 0;
-let leaveStart = 0;
-let focusedInsect = null;
-let dragMoved = false;
-const homeFocus = new THREE.Vector3();
-let homeRadius = 6;
-const pickRay = new THREE.Raycaster();
-const pickNdc = new THREE.Vector2();
-const coverPos = new THREE.Vector3();
-const insidePos = new THREE.Vector3();
-const lookCover = new THREE.Vector3();
-const lookInside = new THREE.Vector3();
-let orbitYaw = 0, orbitPitch = 0.22, targetOrbitYaw = 0, targetOrbitPitch = 0.22;
-let radius = 6, targetRadius = 6;
-let radiusMin = 1.2, radiusMax = 12;
-const focus = new THREE.Vector3();
-let dragging = false, lastX = 0, lastY = 0, velYaw = 0;
-
-const glbCache = new Map();
-function loadGLB(file){
-  if (!file || typeof file !== 'string'){
-    return Promise.reject(new Error('缺少模型'));
-  }
-  if (glbCache.has(file)) return glbCache.get(file);
-  const job = new Promise((resolve, reject) => {
-    loader.load('models/' + encodeURIComponent(file) + '?v=2', resolve, undefined, (err) => {
-      glbCache.delete(file);
-      reject(err);
-    });
-  });
-  glbCache.set(file, job);
-  return job;
-}
-const beetleReady = Promise.all(beetles.map((spec) => loadGLB(spec.model).catch((err) => {
-  console.error('預載失敗', spec.model, err);
-})));
-Promise.all([tankBytes.catch(() => {}), beetleReady]).then(releaseTextures, releaseTextures);
-
-function fitCreature(obj, target){
-  const box = new THREE.Box3().setFromObject(obj);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
-  const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  const fitted = target / maxDim;
-  obj.scale.setScalar(fitted);
-  obj.position.copy(center).multiplyScalar(-fitted);
+  const s = FIT_SIZE / (Math.max(size.x, size.y, size.z) || 1);
+  obj.scale.setScalar(s);
+  obj.position.set(-center.x * s, -minY * s, -center.z * s);
   obj.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
-    o.castShadow = false;
     const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
     mats.forEach(m => {
-      m.polygonOffset = true;
-      m.polygonOffsetFactor = -1;
-      m.polygonOffsetUnits = -1;
-      if (typeof m.metalness === 'number' && m.metalness > 0.35) m.metalness = 0.35;
-      if (typeof m.roughness === 'number' && m.roughness < 0.32) m.roughness = 0.32;
+      if (typeof m.metalness === 'number' && m.metalness > 0.38) m.metalness = 0.38;
+      if (typeof m.roughness === 'number' && m.roughness < 0.30) m.roughness = 0.30;
     });
   });
-  const g = new THREE.Group();
-  g.add(obj);
-  g.userData.belly = size.y * fitted * 0.5;
-  g.userData.halfLen = Math.max(size.x, size.z) * fitted * 0.42;
-  g.userData.halfSide = Math.min(size.x, size.z) * fitted * 0.38;
-  g.userData.longAxis = size.x >= size.z ? 'x' : 'z';
-  return g;
+  const group = new THREE.Group();
+  const spin = new THREE.Group(); // 揭曉時的旋轉動畫用
+  spin.add(obj);
+  group.add(spin);
+  group.userData.spin = spin;
+  // 讓蟲身斜向鏡頭，看得到側面與頭部
+  group.rotation.y = size.z > size.x ? -Math.PI / 4 : -Math.PI * 3 / 4;
+  group.userData.height = size.y * s;
+  return group;
 }
 
-const seatPrefs = {
-  '巨顎叉角.glb': { x: -0.1235, y: 0.5297, z: -0.0905, climb: true,  lift: 1.0277, anchor: [-0.5559, 1.9070, -0.1780], normal: [ 0.7979, 0.2302,  0.5571], mesh: 'tripo_part_4',  patchArea: 0.0390, contactArea: 0.0390 },
-  '彩虹+藍.glb':  { x:  0.2246, y: 0.4299, z:  0.0770, climb: true,  lift: 0.8711, anchor: [ 1.0113, 1.5477,  0.1515], normal: [-0.4979, 0.2405,  0.8332], mesh: 'tripo_part_5',  patchArea: 0.0707, contactArea: 0.0454 },
-  '戰神大兜.glb': { x:  0.0774, y: 0.4202, z: -0.0100, climb: false, lift: 0.9879, anchor: [ 0.3483, 1.5127, -0.0196], normal: [-0.3878, 0.7862,  0.4811], mesh: 'tripo_part_16', patchArea: 0.0519, contactArea: 0.0457 },
-  '巴拉望.glb':   { x:  0.2610, y: 0.6487, z:  0.1685, climb: true,  lift: 1.1411, anchor: [ 1.1753, 2.3354,  0.3313], normal: [ 0.0682, 0.0276,  0.9973], mesh: 'tripo_part_5',  patchArea: 0.0682, contactArea: 0.0680 },
-  '長頸鹿.glb':   { x: -0.3618, y: 0.6402, z:  0.1613, climb: true,  lift: 0.8465, anchor: [-1.6287, 2.3048,  0.3172], normal: [-0.0995, 0.1411,  0.9850], mesh: 'tripo_part_11', patchArea: 0.0432, contactArea: 0.0168 },
-  '泰坦天牛.glb': { x:  0.0003, y: 0.5696, z:  0.1114, climb: false, lift: 0.8487, anchor: [ 0.0015, 2.0507,  0.2191], normal: [ 0.1744, 0.9760,  0.1307], mesh: 'tripo_part_8',  patchArea: 0.0417, contactArea: 0.0417 },
-  '彩虹.glb':     { x:  0.1032, y: 0.5307, z: -0.1648, climb: true,  lift: 0.8385, anchor: [ 0.4647, 1.9104, -0.3240], normal: [-0.6157, 0.0266,  0.7876], mesh: 'tripo_part_16', patchArea: 0.0453, contactArea: 0.0372 },
-  '蠍子.glb':     { x:  0.3351, y: 0.5626, z:  0.1372, climb: true,  lift: 0.9913, anchor: [ 1.5089, 2.0254,  0.2699], normal: [ 0.7313, 0.0621,  0.6793], mesh: 'tripo_part_5',  patchArea: 0.0561, contactArea: 0.0510 },
-  '巨人柱.glb':   { x:  0.3615, y: 0.3438, z: -0.2580, climb: false, lift: 0.9726, anchor: [ 1.6275, 1.2376, -0.5074], normal: [-0.0885, 0.9959, -0.0209], mesh: 'tripo_part_80', patchArea: 0.0433, contactArea: 0.0433 },
-  '兔子.glb':     { x: -0.2664, y: 0.6803, z:  0.1389, climb: false, lift: 0.9873, anchor: [-1.1995, 2.4491,  0.2731], normal: [ 0.3710, 0.8526,  0.3679], mesh: 'tripo_part_17', patchArea: 0.0467, contactArea: 0.0467 },
-  '傑森暴龍.glb': { x:  0.1998, y: 0.6994, z:  0.0013, climb: false, lift: 1.0280, anchor: [ 0.8997, 2.5177,  0.0025], normal: [-0.6354, 0.7674,  0.0858], mesh: 'tripo_part_18', patchArea: 0.0652, contactArea: 0.0453 }
-};
-
-const groundRay = new THREE.Raycaster();
-const groundOrigin = new THREE.Vector3();
-const groundDir = new THREE.Vector3();
-const groundSide = new THREE.Vector3();
-function seatGrounded(seat){
-  if (!seat.mesh) return false;
-  groundRay.near = 0.01;
-  groundRay.far = 0.5;
-  const reach = boxSize.y * 0.055;
-  groundSide.crossVectors(seat.normal, seat.tangent).normalize();
-  groundDir.copy(seat.normal).negate();
-  const checks = [[0, 0], [reach, 0], [-reach, 0], [0, reach * 0.65], [0, -reach * 0.65]];
-  let hits = 0;
-  for (let i = 0; i < checks.length; i++){
-    groundOrigin.copy(seat.point)
-      .addScaledVector(seat.tangent, checks[i][0])
-      .addScaledVector(groundSide, checks[i][1])
-      .addScaledVector(seat.normal, 0.26);
-    groundRay.set(groundOrigin, groundDir);
-    const hit = groundRay.intersectObject(seat.mesh, false)[0];
-    if (!hit || hit.distance > 0.4) continue;
-    hits += 1;
+function parseBuffer(buffer, file){
+  return new Promise((resolve, reject) => {
+    gltfLoader.parse(buffer, MODEL_BASE, gltf => {
+      if (!gltf || !gltf.scene) return reject(new Error('模型是空的'));
+      resolve(prepareModel(gltf.scene, file));
+    }, reject);
+  });
+}
+function fetchBuffer(url, signal){
+  return fetch(url, signal ? { signal } : undefined).then(res => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.arrayBuffer();
+  });
+}
+function ensureBrotli(){
+  if (!window.skelioBrotli){
+    window.skelioBrotli = import(new URL('lib/brotli/brotli_dec_wasm.js', location.href).href)
+      .then(mod => mod.default().then(() => mod.decompress));
   }
-  return hits >= 4;
+  return window.skelioBrotli;
 }
-
-function scanTankMesh(mesh, into){
-  if (!mesh.isMesh || !mesh.userData.isTankPart || !mesh.geometry) return;
-  const box = new THREE.Box3().setFromObject(mesh);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
-  const dims = [size.x, size.y, size.z].sort((a, b) => a - b);
-  if (dims[2] < boxSize.y * 0.14 || dims[1] < boxSize.y * 0.055) return;
-  const axis = new THREE.Vector3(1, 0, 0);
-  if (size.y >= size.x && size.y >= size.z) axis.set(0, 1, 0);
-  else if (size.z >= size.x && size.z >= size.y) axis.set(0, 0, 1);
-  const pos = mesh.geometry.attributes && mesh.geometry.attributes.position;
-  if (!pos) return;
-  const index = mesh.geometry.index;
-  const triCount = index ? index.count / 3 : pos.count / 3;
-  const step = Math.max(1, Math.floor(triCount / 180));
-  const vA = new THREE.Vector3();
-  const vB = new THREE.Vector3();
-  const vC = new THREE.Vector3();
-  const e1 = new THREE.Vector3();
-  const e2 = new THREE.Vector3();
-  const n = new THREE.Vector3();
-  const mid = new THREE.Vector3();
-  const list = [];
-  for (let t = 0; t < triCount; t += step){
-    const i0 = index ? index.getX(t * 3) : t * 3;
-    const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
-    const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
-    vA.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld);
-    vB.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld);
-    vC.fromBufferAttribute(pos, i2).applyMatrix4(mesh.matrixWorld);
-    e1.subVectors(vB, vA);
-    e2.subVectors(vC, vA);
-    n.crossVectors(e1, e2);
-    const area = n.length() * 0.5;
-    if (area < 2e-5) continue;
-    n.multiplyScalar(1 / (area * 2));
-    const span = Math.max(e1.length(), e2.length(), vB.distanceTo(vC));
-    const altitude = span > 1e-6 ? (area * 2) / span : 0;
-    if (altitude < span * 0.12) continue;
-    mid.copy(vA).add(vB).add(vC).multiplyScalar(1 / 3);
-    const outward = e1.copy(mid).sub(center);
-    if (outward.lengthSq() > 1e-4 && n.dot(outward) < -0.15 * outward.length()) n.negate();
-    if (n.y < -0.2) continue;
-    const facing = Math.max(0, n.z) + Math.abs(n.x) * 0.4;
-    if (facing < 0.08 && n.y < 0.3) continue;
-    if (mid.y < boxSize.y * 0.18 || mid.y > boxSize.y * 0.92) continue;
-    if (Math.abs(mid.x) > boxSize.x * 0.42 || Math.abs(mid.z) > boxSize.z * 0.38) continue;
-    let tangent = axis.clone().addScaledVector(n, -axis.dot(n));
-    if (tangent.lengthSq() < 1e-6) tangent = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y);
-    if (tangent.lengthSq() < 1e-6) continue;
-    tangent.normalize();
-    if (tangent.y < 0) tangent.negate();
-    const climb = 1 - Math.abs(n.y);
-    const rest = Math.max(0, n.y);
-    const score = Math.sqrt(area) * (0.4 + climb * 0.75 + rest * 0.35) + facing * 0.3;
-    list.push({
-      point: mid.clone(),
-      normal: n.clone(),
-      tangent: tangent.clone(),
-      score: score,
-      mesh: mesh
+function loadPlain(file){
+  return fetchBuffer(MODEL_BASE + encodeURIComponent(file) + '?v=4').then(b => parseBuffer(b, file));
+}
+function loadLod(file){
+  return fetchBuffer(MODEL_BASE + encodeURIComponent(file.replace(/\.glb$/i, '.lod.glb')) + '?v=6').then(b => parseBuffer(b, file));
+}
+function loadBrotli(file, signal){
+  return Promise.all([fetchBuffer(MODEL_BASE + encodeURIComponent(file) + '.br?v=6', signal), ensureBrotli()])
+    .then(([buf, decompress]) => {
+      const out = decompress(new Uint8Array(buf));
+      return parseBuffer(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength), file);
     });
-  }
-  list.sort((a, b) => b.score - a.score);
-  into.push(...list.slice(0, 8));
+}
+function loadGzip(file){
+  if (typeof DecompressionStream !== 'function') return Promise.reject(new Error('沒有 gzip'));
+  return fetch(MODEL_BASE + encodeURIComponent(file) + '.gz?v=4').then(res => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }).then(b => parseBuffer(b, file));
+}
+// 大模型先載輕量版（約 2.6 MB），其他直接載原檔
+function loadModel(spec){
+  const file = spec.model;
+  if (!packedModel[file]) return loadPlain(file).then(group => ({ group, quality:'native' }));
+  return loadLod(file).then(group => ({ group, quality:'low' }))
+    .catch(() => loadBrotli(file).then(group => ({ group, quality:'high' })))
+    .catch(() => loadGzip(file).then(group => ({ group, quality:'high' })))
+    .catch(() => loadPlain(file).then(group => ({ group, quality:'high' })));
 }
 
-function scanTankSurfaces(root){
-  return new Promise((resolve) => {
-    root.updateMatrixWorld(true);
-    const parts = tankMeshes.slice();
-    const raw = [];
-    let i = 0;
-    showStatus('DETECTING  0 / ' + parts.length);
-    function step(){
-      const start = performance.now();
-      while (i < parts.length && performance.now() - start < 16){
-        scanTankMesh(parts[i], raw);
-        i += 1;
-      }
-      showStatus('DETECTING  ' + i + ' / ' + parts.length);
-      if (i < parts.length){
-        requestAnimationFrame(step);
-        return;
-      }
-      showStatus('VERIFYING  0 / ' + raw.length);
-      const grounded = [];
-      let g = 0;
-      function groundStep(){
-        const start = performance.now();
-        while (g < raw.length && performance.now() - start < 16){
-          if (seatGrounded(raw[g])) grounded.push(raw[g]);
-          g += 1;
-        }
-        showStatus('VERIFYING  ' + g + ' / ' + raw.length);
-        if (g < raw.length){
-          requestAnimationFrame(groundStep);
-          return;
-        }
-        grounded.sort((a, b) => b.score - a.score);
-        seatCatalog = grounded;
-        resolve(grounded);
-      }
-      requestAnimationFrame(groundStep);
-    }
-    requestAnimationFrame(step);
-  });
-}
-
-function makeTangent(normal){
-  const axis = Math.abs(normal.y) < 0.85
-    ? new THREE.Vector3(0, 1, 0)
-    : new THREE.Vector3(1, 0, 0);
-  const tangent = axis.clone().addScaledVector(normal, -axis.dot(normal));
-  if (tangent.lengthSq() < 1e-6) return new THREE.Vector3(1, 0, 0);
-  tangent.normalize();
-  if (tangent.y < 0) tangent.negate();
-  return tangent;
-}
-
-function raySeatNear(aim, wantClimb){
-  if (!tankMeshes.length) return null;
-  const ray = new THREE.Raycaster();
-  ray.far = Math.max(boxSize.x, boxSize.y, boxSize.z) * 1.5;
-  const candidates = [];
-  const addHits = (origin, dir, loose) => {
-    if (dir.lengthSq() < 1e-8) return;
-    ray.set(origin, dir.clone().normalize());
-    const hits = ray.intersectObjects(tankMeshes, false);
-    for (let i = 0; i < Math.min(hits.length, 5); i++){
-      const hit = hits[i];
-      if (hit.object.userData.isFrame || hit.object.userData.isGlass) continue;
-      if (hit.point.z > boxSize.z * 0.2) continue;
-      if (hit.point.y < boxSize.y * 0.16 || hit.point.y > boxSize.y * 0.9) continue;
-      if (Math.abs(hit.point.x) > boxSize.x * 0.45) continue;
-      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
-      const toRay = new THREE.Vector3().subVectors(origin, hit.point);
-      if (normal.dot(toRay) < 0) normal.negate();
-      if (normal.y < -0.25) continue;
-      if (!loose && wantClimb && normal.y > 0.75) continue;
-      if (!loose && !wantClimb && normal.y < 0.15) continue;
-      const dist = hit.point.distanceTo(aim);
-      let score = 4.2 - dist / (boxSize.y * 0.36);
-      score += Math.max(0, 0.16 - Math.abs(hit.point.z)) * 2.4;
-      score += Math.max(0, normal.z) * 0.3;
-      if (wantClimb) score += (1 - Math.abs(normal.y - 0.25)) * 1.2;
-      else score += Math.max(0, normal.y) * 1.25;
-      candidates.push({
-        point: hit.point.clone(),
-        normal: normal,
-        tangent: makeTangent(normal),
-        score: score,
-        mesh: hit.object
-      });
-    }
-  };
-
-  const side = Math.abs(aim.x) < 0.04 ? 1 : Math.sign(aim.x);
-  // Cast from the open center of the tank toward each zone.
-  const origins = [
-    new THREE.Vector3(0, aim.y, boxSize.z * 0.06),
-    new THREE.Vector3(aim.x * 0.2, aim.y + boxSize.y * 0.05, boxSize.z * 0.04),
-    new THREE.Vector3(aim.x * 0.2, aim.y - boxSize.y * 0.05, boxSize.z * 0.04),
-    new THREE.Vector3(-side * boxSize.x * 0.08, aim.y, 0),
-    new THREE.Vector3(aim.x, aim.y + boxSize.y * 0.34, 0),
-    new THREE.Vector3(aim.x, aim.y + boxSize.y * 0.22, boxSize.z * 0.02),
-    new THREE.Vector3(aim.x + side * boxSize.x * 0.08, aim.y + boxSize.y * 0.18, -boxSize.z * 0.02)
-  ];
-  origins.forEach(origin => {
-    addHits(origin, new THREE.Vector3(aim.x - origin.x, aim.y - origin.y, aim.z - origin.z - boxSize.z * 0.04), false);
-  });
-  if (!candidates.length){
-    origins.forEach(origin => {
-      addHits(origin, new THREE.Vector3(aim.x - origin.x, aim.y - origin.y, aim.z - origin.z), true);
+function dispose(root){
+  root.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    const m0 = o.userData && o.userData.realMat ? o.userData.realMat : o.material;
+    const mats = m0 ? (Array.isArray(m0) ? m0 : [m0]) : [];
+    mats.forEach(m => {
+      if (m === shadowMat) return;
+      Object.keys(m).forEach(k => { if (m[k] && m[k].isTexture) m[k].dispose(); });
+      m.dispose();
     });
-  }
-
-  candidates.sort((a, b) => b.score - a.score);
-  return candidates[0] || null;
-}
-
-function pickSeatsForBeetles(){
-  const need = beetles.length;
-  const chosen = [];
-  const gap = boxSize.x * 0.17;
-  const zones = [
-    { x: -0.30, y: 0.64, z: 0.08, climb: true },
-    { x: 0.28, y: 0.60, z: 0.06, climb: true },
-    { x: -0.22, y: 0.42, z: 0.12, climb: true },
-    { x: 0.18, y: 0.34, z: 0.10, climb: false },
-    { x: -0.08, y: 0.52, z: 0.14, climb: false },
-    { x: 0.06, y: 0.48, z: 0.02, climb: false },
-    { x: -0.32, y: 0.28, z: 0.04, climb: true },
-    { x: 0.30, y: 0.26, z: 0.08, climb: true },
-    { x: 0.22, y: 0.70, z: 0.00, climb: true },
-    { x: -0.16, y: 0.22, z: 0.16, climb: false },
-    { x: 0.04, y: 0.20, z: 0.18, climb: false }
-  ];
-
-  beetles.forEach((spec, i) => {
-    const pref = seatPrefs[spec.model] || zones[i % zones.length];
-    const zone = zones[i % zones.length];
-    const aim = new THREE.Vector3(
-      (pref.x != null ? pref.x : zone.x) * boxSize.x,
-      (pref.y != null ? pref.y : zone.y) * boxSize.y,
-      (pref.z != null ? pref.z : zone.z) * boxSize.z
-    );
-    const wantClimb = pref.climb != null ? pref.climb : !!zone.climb;
-    const aims = [
-      aim,
-      aim.clone().add(new THREE.Vector3(boxSize.x * 0.04, boxSize.y * 0.03, -boxSize.z * 0.02)),
-      aim.clone().add(new THREE.Vector3(-boxSize.x * 0.04, -boxSize.y * 0.03, -boxSize.z * 0.02))
-    ];
-    let seat = null;
-    for (let a = 0; a < aims.length && !seat; a++){
-      seat = raySeatNear(aims[a], wantClimb);
-      if (seat && chosen.some(c => c.point.distanceTo(seat.point) < gap)) seat = null;
-    }
-    for (let a = 0; a < aims.length && !seat; a++){
-      seat = raySeatNear(aims[a], !wantClimb);
-      if (seat && chosen.some(c => c.point.distanceTo(seat.point) < gap * 0.75)) seat = null;
-    }
-    if (!seat){
-      let best = null;
-      let bestScore = -1e9;
-      seatCatalog.forEach(s => {
-        if (s.point.z > boxSize.z * 0.18) return;
-        if (chosen.some(c => c.point.distanceTo(s.point) < gap * 0.7)) return;
-        const dist = s.point.distanceTo(aim);
-        const score = s.score - dist * 0.9 - Math.abs(s.point.z) * 1.2;
-        if (score > bestScore){
-          bestScore = score;
-          best = s;
-        }
-      });
-      seat = best;
-    }
-    if (seat) chosen.push(seat);
-  });
-  return chosen.slice(0, need);
-}
-
-const sitX = new THREE.Vector3();
-const sitZ = new THREE.Vector3();
-const sitM = new THREE.Matrix4();
-const sitRay = new THREE.Raycaster();
-const sitOrigin = new THREE.Vector3();
-const sitDir = new THREE.Vector3();
-const sitNormal = new THREE.Vector3();
-function orientOn(group, normal, tangent){
-  sitNormal.copy(normal).normalize();
-  let tan = tangent.clone().addScaledVector(sitNormal, -tangent.dot(sitNormal));
-  if (tan.lengthSq() < 1e-6) tan.set(0, 1, 0).addScaledVector(sitNormal, -sitNormal.y);
-  tan.normalize();
-  if (tan.y < -0.05) tan.negate();
-  if (group.userData.longAxis === 'z'){
-    sitX.crossVectors(sitNormal, tan).normalize();
-    sitZ.crossVectors(sitX, sitNormal).normalize();
-  } else {
-    sitX.copy(tan);
-    sitZ.crossVectors(sitNormal, sitX).normalize();
-    sitX.crossVectors(sitZ, sitNormal).normalize();
-  }
-  sitM.makeBasis(sitX, sitNormal, sitZ);
-  group.quaternion.setFromRotationMatrix(sitM);
-}
-function sitOn(group, seat){
-  const spec = group.userData && group.userData.spec;
-  const pref = spec && seatPrefs[spec.model];
-  const anchor = (pref && pref.anchor)
-    ? new THREE.Vector3(pref.anchor[0], pref.anchor[1], pref.anchor[2])
-    : seat.point.clone();
-  sitNormal.copy(
-    (pref && pref.normal)
-      ? new THREE.Vector3(pref.normal[0], pref.normal[1], pref.normal[2])
-      : seat.normal
-  ).normalize();
-  const tangent = makeTangent(sitNormal);
-  orientOn(group, sitNormal, tangent);
-
-  // Start with the pre-converged normal offset (belly * pref.lift)
-  const baseBelly = group.userData.rawBelly || group.userData.belly;
-  let normalOffset = baseBelly * (pref && pref.lift ? pref.lift : 1.0);
-  group.position.copy(anchor).addScaledVector(sitNormal, normalOffset);
-  group.updateMatrixWorld(true);
-
-  // Iterative Re-scan Loop (up to 4 passes): verify ventral plane contact (|gap| <= 0.002) and strict glass cube bounds
-  const meshes = tankMeshes.length ? tankMeshes : (seat.mesh ? [seat.mesh] : []);
-  const vWorld = new THREE.Vector3();
-  const rel = new THREE.Vector3();
-  for (let iter = 0; iter < 4; iter++){
-    // 1. Measure ventral contact plane distance along sitNormal
-    let minProj = Infinity;
-    group.traverse(o => {
-      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
-      const posAttr = o.geometry.attributes.position;
-      const step = Math.max(1, Math.floor(posAttr.count / 250));
-      for (let k = 0; k < posAttr.count; k += step){
-        vWorld.fromBufferAttribute(posAttr, k).applyMatrix4(o.matrixWorld);
-        rel.subVectors(vWorld, anchor);
-        const proj = rel.dot(sitNormal);
-        if (proj < minProj) minProj = proj;
-      }
-    });
-    // Raycast at anchor along -sitNormal to confirm exact surface contact point
-    sitOrigin.copy(anchor).addScaledVector(sitNormal, 0.18);
-    sitDir.copy(sitNormal).negate();
-    sitRay.near = 0.001;
-    sitRay.far = 0.36;
-    sitRay.set(sitOrigin, sitDir);
-    const hit = meshes.length ? sitRay.intersectObjects(meshes, false)[0] : null;
-    const surfProj = hit ? rel.subVectors(hit.point, anchor).dot(sitNormal) : 0;
-    const gap = isFinite(minProj) ? (minProj - surfProj) : 0;
-
-    if (Math.abs(gap) > 0.001){
-      normalOffset -= gap;
-      group.position.copy(anchor).addScaledVector(sitNormal, normalOffset);
-      group.updateMatrixWorld(true);
-    }
-
-    // 2. Enforce strict interior glass cube volume bounds: X in [-1.88, 1.88], Y in [0.94, 3.12], Z in [-0.80, 0.68]
-    const wbox = new THREE.Box3().setFromObject(group);
-    let shiftX = 0, shiftY = 0, shiftZ = 0;
-    if (wbox.min.x < -1.88) shiftX = -1.88 - wbox.min.x;
-    else if (wbox.max.x > 1.88) shiftX = 1.88 - wbox.max.x;
-    if (wbox.min.y < 0.94) shiftY = 0.94 - wbox.min.y;
-    else if (wbox.max.y > 3.12) shiftY = 3.12 - wbox.max.y;
-    if (wbox.min.z < -0.80) shiftZ = -0.80 - wbox.min.z;
-    else if (wbox.max.z > 0.68) shiftZ = 0.68 - wbox.max.z;
-    if (shiftX !== 0 || shiftY !== 0 || shiftZ !== 0){
-      anchor.x += shiftX;
-      anchor.y += shiftY;
-      anchor.z += shiftZ;
-      group.position.copy(anchor).addScaledVector(sitNormal, normalOffset);
-      group.updateMatrixWorld(true);
-    } else if (Math.abs(gap) <= 0.001){
-      break;
-    }
-  }
-}
-
-const canLoadExternalTex = (typeof location !== 'undefined' && location.protocol !== 'file:');
-const texWait = [];
-let texActive = 0;
-let texGate = false;
-function pumpTex(){
-  const slots = mobileNow() ? 3 : 6;
-  while (texGate && texActive < slots && texWait.length) {
-    texActive += 1;
-    const job = texWait.shift();
-    job(() => {
-      texActive -= 1;
-      pumpTex();
-    });
-  }
-}
-function releaseTextures(){
-  texGate = true;
-  pumpTex();
-}
-function loadTiledTex(url, repeatX, repeatY, isColor, onDone){
-  if (!canLoadExternalTex) return null;
-  texWait.push((done) => {
-    const img = new Image();
-    img.decoding = 'async';
-    if ('fetchPriority' in img) img.fetchPriority = mobileNow() ? 'low' : 'auto';
-    img.onload = () => {
-      const tex = new THREE.Texture(img);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX || 2, repeatY || 2);
-      if (isColor) tex.encoding = THREE.sRGBEncoding;
-      tex.needsUpdate = true;
-      if (onDone) onDone(tex);
-      done();
-    };
-    img.onerror = () => done();
-    img.src = url;
-  });
-  pumpTex();
-  return null;
-}
-
-function makePBRSet(name, diffUrl, norUrl, roughUrl, rx, ry, roughVal, metalVal){
-  const mat = new THREE.MeshStandardMaterial({
-    name: name,
-    roughness: roughVal,
-    metalness: metalVal,
-    side: THREE.DoubleSide
-  });
-  mat.userData = { loaded4K: false, pendingMeshes: [] };
-  if (canLoadExternalTex){
-    loadTiledTex(diffUrl, rx, ry, true, (tex) => {
-      mat.map = tex;
-      mat.needsUpdate = true;
-      mat.userData.loaded4K = true;
-      const list = mat.userData.pendingMeshes.splice(0);
-      for (let i = 0; i < list.length; i++){
-        const m = list[i];
-        ensureTriplanarBoxUVs(m.geometry, m.matrixWorld, 0.72);
-        m.material = mat;
-      }
-    });
-    loadTiledTex(norUrl, rx, ry, false, (tex) => {
-      mat.normalMap = tex;
-      mat.needsUpdate = true;
-    });
-    loadTiledTex(roughUrl, rx, ry, false, (tex) => {
-      mat.roughnessMap = tex;
-      mat.needsUpdate = true;
-    });
-  }
-  return mat;
-}
-
-// Silver metal (ambientCG Metal049A, CC0) for tank base / lid / frame.
-function makeMetalEnvMap(){
-  // Minimal studio-like environment so metal reads as silver (applied to metal only).
-  const envScene = new THREE.Scene();
-  const envGeo = new THREE.SphereGeometry(10, 32, 16);
-  const cols = [];
-  const pos = envGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++){
-    const t = THREE.MathUtils.clamp((pos.getY(i) / 10) * 0.5 + 0.5, 0, 1);
-    const c = new THREE.Color(0x3a3f44).lerp(new THREE.Color(0xf4f6f8), Math.pow(t, 0.8));
-    cols.push(c.r, c.g, c.b);
-  }
-  envGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  envScene.add(new THREE.Mesh(envGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const rt = pmrem.fromScene(envScene, 0.04);
-  pmrem.dispose();
-  envGeo.dispose();
-  return rt.texture;
-}
-
-function makeMetalSet(name, id, rx, ry){
-  const base = 'textures/' + id + '/' + id + '_4K-JPG_';
-  // roughness 0.16 scales the roughnessMap (Three.js multiplies them) so the plate stays polished.
-  const mat = makePBRSet(name, base + 'Color.jpg', base + 'NormalGL.jpg', base + 'Roughness.jpg', rx, ry, 0.16, 1.0);
-  mat.color.set(0xd9dde2);
-  mat.envMap = makeMetalEnvMap();
-  mat.envMapIntensity = 1.0;
-  loadTiledTex(base + 'Metalness.jpg', rx, ry, false, (tex) => {
-    mat.metalnessMap = tex;
-    mat.needsUpdate = true;
-  });
-  return mat;
-}
-
-const pbrSets = {
-  moss:     makePBRSet('moss',     'textures/moss_01/moss_01_diff_4k.jpg',                         'textures/moss_01/moss_01_nor_gl_4k.jpg',                         'textures/moss_01/moss_01_rough_4k.jpg',                         2.5, 2.5, 0.92, 0.02),
-  mossAlt:  makePBRSet('mossAlt',  'textures/Moss002/Moss002_4K-JPG_Color.jpg',                    'textures/Moss002/Moss002_4K-JPG_NormalGL.jpg',                    'textures/Moss002/Moss002_4K-JPG_Roughness.jpg',                   2.8, 2.8, 0.90, 0.02),
-  bark:     makePBRSet('bark',     'textures/bark_willow/bark_willow_diff_4k.jpg',                 'textures/bark_willow/bark_willow_nor_gl_4k.jpg',                 'textures/bark_willow/bark_willow_rough_4k.jpg',                 2.0, 2.6, 0.88, 0.03),
-  barkAlt:  makePBRSet('barkAlt',  'textures/Bark012/Bark012_4K-JPG_Color.jpg',                    'textures/Bark012/Bark012_4K-JPG_NormalGL.jpg',                    'textures/Bark012/Bark012_4K-JPG_Roughness.jpg',                   2.2, 2.6, 0.86, 0.03),
-  rock:     makePBRSet('rock',     'textures/rock_boulder_dry/rock_boulder_dry_diff_4k.jpg',       'textures/rock_boulder_dry/rock_boulder_dry_nor_gl_4k.jpg',       'textures/rock_boulder_dry/rock_boulder_dry_rough_4k.jpg',       2.2, 2.2, 0.85, 0.04),
-  rockAlt:  makePBRSet('rockAlt',  'textures/Rock035/Rock035_4K-JPG_Color.jpg',                    'textures/Rock035/Rock035_4K-JPG_NormalGL.jpg',                    'textures/Rock035/Rock035_4K-JPG_Roughness.jpg',                   2.2, 2.2, 0.86, 0.04),
-  leaves:   makePBRSet('leaves',   'textures/brown_mud_leaves_01/brown_mud_leaves_01_diff_4k.jpg', 'textures/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_4k.jpg', 'textures/brown_mud_leaves_01/brown_mud_leaves_01_rough_4k.jpg', 2.6, 2.6, 0.90, 0.02),
-  leafCard: makePBRSet('leafCard', 'textures/LeafSet023/LeafSet023_4K-JPG_Color.jpg',              'textures/LeafSet023/LeafSet023_4K-JPG_NormalGL.jpg',              'textures/LeafSet023/LeafSet023_4K-JPG_Roughness.jpg',             1.8, 1.8, 0.84, 0.02),
-  soil:     makePBRSet('soil',     'textures/forrest_ground_01/forrest_ground_01_diff_4k.jpg',     'textures/forrest_ground_01/forrest_ground_01_nor_gl_4k.jpg',     'textures/forrest_ground_01/forrest_ground_01_rough_4k.jpg',     2.5, 2.5, 0.94, 0.02),
-  soilAlt:  makePBRSet('soilAlt',  'textures/Ground054/Ground054_4K-JPG_Color.jpg',                'textures/Ground054/Ground054_4K-JPG_NormalGL.jpg',                'textures/Ground054/Ground054_4K-JPG_Roughness.jpg',               2.5, 2.5, 0.95, 0.02),
-  metal:    makeMetalSet('metal', 'Metal049A', 1.5, 1.5)
-};
-
-const glassMat = new THREE.MeshStandardMaterial({
-  name: 'glass',
-  color: 0xe7f1ea,
-  transparent: true,
-  opacity: 0.16,
-  roughness: 0.14,
-  bumpScale: 0.004,
-  metalness: 0,
-  depthWrite: false,
-  side: THREE.DoubleSide
-});
-loadTiledTex('textures/SurfaceImperfections003/SurfaceImperfections003_4K-JPG_Color.jpg', 1.5, 1.5, false, (tex) => {
-  glassMat.roughnessMap = tex;
-  glassMat.needsUpdate = true;
-});
-loadTiledTex('textures/SurfaceImperfections001/SurfaceImperfections001_4K-JPG_Color.jpg', 1.5, 1.5, false, (tex) => {
-  glassMat.bumpMap = tex;
-  glassMat.needsUpdate = true;
-});
-
-function ensureTriplanarBoxUVs(geometry, worldMatrix, scale){
-  if (!geometry || !geometry.attributes || !geometry.attributes.position) return;
-  if (!geometry.attributes.normal) geometry.computeVertexNormals();
-  const pos = geometry.attributes.position;
-  const nor = geometry.attributes.normal;
-  const uvs = new Float32Array(pos.count * 2);
-  const v = new THREE.Vector3();
-  const n = new THREE.Vector3();
-  const s = scale || 0.85;
-  for (let i = 0; i < pos.count; i++){
-    v.fromBufferAttribute(pos, i);
-    if (worldMatrix) v.applyMatrix4(worldMatrix);
-    n.fromBufferAttribute(nor, i);
-    if (worldMatrix) n.transformDirection(worldMatrix);
-    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
-    if (ay >= ax && ay >= az){
-      uvs[i * 2] = v.x * s;
-      uvs[i * 2 + 1] = v.z * s;
-    } else if (ax >= ay && ax >= az){
-      uvs[i * 2] = v.z * s;
-      uvs[i * 2 + 1] = v.y * s;
-    } else {
-      uvs[i * 2] = v.x * s;
-      uvs[i * 2 + 1] = v.y * s;
-    }
-  }
-  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-}
-
-function assignTerrariumPBRMaterial(mesh, part){
-  if (!mesh || !mesh.geometry) return;
-  const box = new THREE.Box3().setFromObject(mesh);
-  const c = new THREE.Vector3();
-  box.getCenter(c);
-  const ny = c.y / Math.max(boxSize.y, 1e-6);
-  const nor = mesh.geometry.attributes.normal;
-  let avgNy = 0;
-  if (nor && nor.count > 0){
-    const step = Math.max(1, Math.floor(nor.count / 120));
-    let sum = 0, cnt = 0;
-    const n = new THREE.Vector3();
-    for (let i = 0; i < nor.count; i += step){
-      n.fromBufferAttribute(nor, i).transformDirection(mesh.matrixWorld);
-      sum += n.y;
-      cnt += 1;
-    }
-    avgNy = cnt ? sum / cnt : 0;
-  }
-  const idx = parseInt((mesh.name || '').replace(/\D+/g, ''), 10) || 0;
-  let targetMat = null;
-  if (part === 'base'){
-    targetMat = pbrSets.metal;
-  } else if (part === 'lid'){
-    targetMat = pbrSets.metal;
-  } else if (part === 'frame'){
-    targetMat = pbrSets.metal;
-  } else if (part === 'ground' || (ny < 0.365 && part !== 'trunk' && part !== 'trunk_left' && part !== 'trunk_right')){
-    if (avgNy > 0.38){
-      targetMat = (idx % 2 === 0) ? pbrSets.leaves : pbrSets.leafCard;
-    } else {
-      targetMat = (idx % 2 === 0) ? pbrSets.soil : pbrSets.soilAlt;
-    }
-  } else if (ny < 0.46){
-    if (avgNy > 0.45){
-      targetMat = (idx % 2 === 0) ? pbrSets.moss : pbrSets.mossAlt;
-    } else if (part === 'trunk' || part === 'trunk_left' || part === 'trunk_right'){
-      targetMat = (idx % 2 === 0) ? pbrSets.bark : pbrSets.barkAlt;
-    } else {
-      targetMat = (idx % 2 === 0) ? pbrSets.rock : pbrSets.rockAlt;
-    }
-  } else {
-    if (avgNy > 0.42 || part === 'vine'){
-      targetMat = (idx % 2 === 0) ? pbrSets.mossAlt : pbrSets.moss;
-    } else {
-      targetMat = (idx % 2 === 0) ? pbrSets.bark : pbrSets.barkAlt;
-    }
-  }
-  const hasBakedMap = Boolean(mesh.material && mesh.material.map);
-  if (!hasBakedMap || (targetMat && targetMat.userData && targetMat.userData.loaded4K)){
-    ensureTriplanarBoxUVs(mesh.geometry, mesh.matrixWorld, 0.72);
-    mesh.material = targetMat;
-  } else if (targetMat && targetMat.userData && canLoadExternalTex){
-    if (! mesh.geometry.attributes.uv){
-      ensureTriplanarBoxUVs(mesh.geometry, mesh.matrixWorld, 0.72);
-    }
-    targetMat.userData.pendingMeshes.push(mesh);
-  }
-}
-
-function panelLike(mesh){
-  const geo = mesh.geometry;
-  if (!geo) return false;
-  if (!geo.boundingBox) geo.computeBoundingBox();
-  if (!geo.boundingBox) return false;
-  const s = new THREE.Vector3();
-  geo.boundingBox.getSize(s);
-  const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
-  return (dims[0] < dims[2] * 0.045 && dims[2] > 0.08) || (dims[0] < 0.012 && dims[1] > 0.15 && dims[2] > 0.15);
-}
-
-function exteriorShellPart(mesh){
-  const box = new THREE.Box3().setFromObject(mesh);
-  const c = new THREE.Vector3();
-  const s = new THREE.Vector3();
-  box.getCenter(c);
-  box.getSize(s);
-  const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
-  const minX = -boxSize.x * 0.5;
-  const maxX = boxSize.x * 0.5;
-  const minY = 0;
-  const maxY = boxSize.y;
-  const minZ = -boxSize.z * 0.5;
-  const maxZ = boxSize.z * 0.5;
-  const ny = (c.y - minY) / Math.max(boxSize.y, 1e-6);
-  if (box.min.y <= minY + boxSize.y * 0.04 && s.x > boxSize.x * 0.62 && s.z > boxSize.z * 0.62 && s.y < boxSize.y * 0.45) return 'base';
-  const onTop = box.max.y >= maxY - boxSize.y * 0.06;
-  const wideCap = s.x > boxSize.x * 0.65 && s.z > boxSize.z * 0.7;
-  const flat = s.y < boxSize.y * 0.14;
-  if ((onTop || ny > 0.88) && wideCap && flat) return 'lid';
-  const slender = dims[0] < boxSize.y * 0.05 && (dims[0] / Math.max(dims[2], 1e-6)) < 0.12 && dims[2] > boxSize.x * 0.3;
-  const margin = 0.03;
-  const onShell = box.min.x <= minX + boxSize.x * margin || box.max.x >= maxX - boxSize.x * margin ||
-    box.min.y <= minY + boxSize.y * margin || box.max.y >= maxY - boxSize.y * margin ||
-    box.min.z <= minZ + boxSize.z * margin || box.max.z >= maxZ - boxSize.z * margin;
-  if (slender && onShell) return 'frame';
-  return null;
-}
-
-function classifyTankPart(mesh){
-  const box = new THREE.Box3().setFromObject(mesh);
-  const c = new THREE.Vector3();
-  const s = new THREE.Vector3();
-  box.getCenter(c);
-  box.getSize(s);
-  const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
-  const ny = c.y / Math.max(boxSize.y, 1e-6);
-  const nx = c.x / Math.max(boxSize.x * 0.5, 1e-6);
-  const thinRatio = dims[0] / Math.max(dims[2], 1e-6);
-  if (panelLike(mesh) || thinRatio < 0.045) return 'glass';
-  const shell = exteriorShellPart(mesh);
-  if (shell) return shell;
-  if (s.y > boxSize.y * 0.32 && Math.max(s.x, s.z) > boxSize.x * 0.12){
-    if (nx < -0.18) return 'trunk_left';
-    if (nx > 0.18) return 'trunk_right';
-    return 'trunk';
-  }
-  if (ny < 0.28 && Math.max(s.x, s.z) > boxSize.x * 0.1) return 'ground';
-  if (dims[0] < boxSize.y * 0.035 && dims[2] > boxSize.y * 0.08) return 'vine';
-  if (s.y < boxSize.y * 0.22 && Math.max(s.x, s.z) > boxSize.x * 0.12) return 'branch';
-  return 'detail';
-}
-
-showStatus('LOADING TANK');
-tankBytes.then(parseModel).catch((err) => {
-  console.error('生態箱改由一般方式載入', err);
-  return loadGLB('生態箱.glb');
-}).then((gltf) => {
-  const obj = gltf.scene;
-  obj.traverse(o => {
-    if (!o.isMesh) return;
-    o.frustumCulled = false;
-    if (panelLike(o)){
-      o.material = glassMat;
-      o.renderOrder = 2;
-      o.userData.isTankPart = false;
-      o.userData.isGlass = true;
-      o.userData.part = 'glass';
-    } else if (o.material){
-      o.material.side = THREE.DoubleSide;
-      o.userData.isTankPart = true;
-    }
-  });
-  const bounds = new THREE.Box3().setFromObject(obj);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  bounds.getSize(size);
-  bounds.getCenter(center);
-  if (!(size.y > 0)) throw new Error('生態箱尺寸無效');
-  obj.position.sub(center);
-  const wrap = new THREE.Group();
-  wrap.add(obj);
-  const height = 3.6;
-  const s = height / (size.y || 1);
-  wrap.scale.setScalar(s);
-  wrap.position.y = height / 2;
-  scene.add(wrap);
-  boxMesh = wrap;
-  boxSize.set(size.x * s, height, size.z * s);
-  tankMeshes = [];
-  const partCounts = {};
-  const silverMeshes = [];
-  wrap.updateMatrixWorld(true);
-  wrap.traverse(o => {
-    if (!o.isMesh) return;
-    if (o.userData.isGlass){
-      ensureTriplanarBoxUVs(o.geometry, o.matrixWorld, 0.72);
-      o.material = glassMat;
-      o.renderOrder = 2;
-      o.userData.isTankPart = false;
-      partCounts.glass = (partCounts.glass || 0) + 1;
-      return;
-    }
-    const part = classifyTankPart(o);
-    o.userData.part = part;
-    if (part === 'glass'){
-      ensureTriplanarBoxUVs(o.geometry, o.matrixWorld, 0.72);
-      o.material = glassMat;
-      o.renderOrder = 2;
-      o.userData.isTankPart = false;
-      o.userData.isGlass = true;
-      partCounts.glass = (partCounts.glass || 0) + 1;
-      return;
-    }
-    if (part === 'lid' || part === 'base' || part === 'frame'){
-      o.userData.isTankPart = false;
-      o.userData.isFrame = true;
-      assignTerrariumPBRMaterial(o, part);
-      silverMeshes.push(o.name || part);
-      partCounts[part] = (partCounts[part] || 0) + 1;
-      return;
-    }
-    o.userData.isTankPart = true;
-    assignTerrariumPBRMaterial(o, part);
-    tankMeshes.push(o);
-    partCounts[part] = (partCounts[part] || 0) + 1;
-  });
-  window.SKELIO_TANK_PARTS = partCounts;
-  window.SKELIO_SILVER_MESHES = silverMeshes;
-  console.log('生態箱部位', partCounts);
-  console.log('拋光銀外殼', silverMeshes);
-
-  const front = boxSize.z * 0.5;
-  coverPos.set(0, boxSize.y * 0.5, front + boxSize.y * 1.65);
-  insidePos.set(0, boxSize.y * 0.55, front + boxSize.y * 1.35);
-  lookCover.set(0, boxSize.y * 0.46, 0);
-  lookInside.set(0, boxSize.y * 0.44, -boxSize.z * 0.08);
-  focus.set(0, boxSize.y * 0.46, 0);
-  const offset = new THREE.Vector3().subVectors(insidePos, focus);
-  radius = targetRadius = offset.length();
-  radiusMin = Math.max(boxSize.y * 0.7, Math.min(boxSize.x, boxSize.z) * 0.85);
-  radiusMax = Math.max(boxSize.y * 3.4, radius * 1.85);
-  orbitYaw = targetOrbitYaw = Math.atan2(offset.x, offset.z);
-  orbitPitch = targetOrbitPitch = Math.asin(Math.max(-0.95, Math.min(0.95, offset.y / radius)));
-  camera.position.copy(coverPos);
-  camera.lookAt(lookCover);
-  phase = 'detecting';
-  return scanTankSurfaces(wrap).then((catalog) => {
-    seats = pickSeatsForBeetles();
-    tankReady = seats.length > 0;
-    phase = 'cover';
-    if (!tankReady){
-      showStatus('偵測失敗');
-      return;
-    }
-    showStatus('READY  ' + seats.length + ' SEATS');
-    setTimeout(() => {
-      if (statusEl.textContent.indexOf('READY') === 0) statusEl.classList.remove('on', 'is-loading');
-    }, 1400);
-    const openBtn = document.getElementById('open');
-    if (openBtn) openBtn.classList.add('ready');
-  });
-}).catch((err) => {
-  console.error('生態箱模型載入失敗', err);
-  showStatus(loadFailText());
-});
-
-function placeBeetles(){
-  if (!beetles.length){
-    showStatus('沒有可放置的模型');
-    return Promise.resolve();
-  }
-  if (!tankReady || !seats.length){
-    showStatus('生態箱尚未偵測完成');
-    return Promise.resolve();
-  }
-  const target = boxSize.y * 0.095;
-  showStatus('LOADING  0 / ' + beetles.length);
-  let loaded = 0;
-  insectGroups.forEach(g => scene.remove(g));
-  insectGroups = [];
-  const assigned = beetles.map((_, i) => seats[i] || seats[seats.length - 1] || null);
-  const loadOne = (spec, i) => loadGLB(spec.model).then((gltf) => {
-    if (!gltf || !gltf.scene) throw new Error('模型是空的');
-    const g = fitCreature(gltf.scene, target);
-    g.userData.isInsect = true;
-    g.userData.spec = spec;
-    g.userData.rawBelly = g.userData.belly;
-    const seat = assigned[i];
-    if (seat) sitOn(g, seat);
-    scene.add(g);
-    insectGroups.push(g);
-    showStatus('LOADING  ' + (++loaded) + ' / ' + beetles.length);
-  }).catch((err) => {
-    console.error('甲蟲模型載入失敗', spec.model, err);
-    throw err;
-  });
-  const finish = (results) => {
-    const failed = results.filter(result => result.status === 'rejected').length;
-    if (!loaded){
-      showStatus(loadFailText());
-      return;
-    }
-    if (failed){
-      showStatus('已載入 ' + loaded + ' / ' + beetles.length);
-      return;
-    }
-    showStatus('ORBIT · ZOOM');
-    setTimeout(() => { if (statusEl) statusEl.classList.remove('on', 'is-loading'); }, 1600);
-  };
-  return Promise.allSettled(beetles.map((spec, i) => loadOne(spec, i))).then(finish);
-}
-
-// --- Scroll-Driven Camera Choreography (GSAP ScrollTrigger + Lenis) + Manual Orbit Coexistence ---
-const cameraPath = Array.isArray(SKELIO.cameraPath) && SKELIO.cameraPath.length ? SKELIO.cameraPath : [
-  { p: 0.00, yaw: 0.00, pitch: 0.34, radiusRatio: 1.00, heightOffset:  0.10, label: 'CANOPY OVERVIEW' },
-  { p: 0.25, yaw: 1.57, pitch: 0.22, radiusRatio: 0.78, heightOffset:  0.04, label: 'UPPER TRUNK' },
-  { p: 0.50, yaw: 3.14, pitch: 0.12, radiusRatio: 0.64, heightOffset: -0.02, label: 'HEART OF TERRARIUM' },
-  { p: 0.75, yaw: 4.71, pitch: 0.18, radiusRatio: 0.74, heightOffset: -0.08, label: 'MOSS FLOOR' },
-  { p: 1.00, yaw: 6.283, pitch: 0.28, radiusRatio: 0.95, heightOffset:  0.00, label: 'FULL ORBIT' }
-];
-
-let baseHomeYaw = 0;
-let baseHomePitch = 0.22;
-let scrollProgress = 0;
-let userYawOffset = 0;
-let userPitchOffset = 0;
-let userRadiusOffset = 0;
-let lenis = null;
-let scrollTriggerInstance = null;
-
-function sampleCameraPath(p){
-  const clamped = Math.max(0, Math.min(1, p));
-  for (let i = 0; i < cameraPath.length - 1; i++){
-    const a = cameraPath[i];
-    const b = cameraPath[i + 1];
-    if (clamped >= a.p && clamped <= b.p){
-      const span = (b.p - a.p) || 1;
-      const t = (clamped - a.p) / span;
-      const s = t * t * (3 - 2 * t);
-      return {
-        yaw: a.yaw + (b.yaw - a.yaw) * s,
-        pitch: a.pitch + (b.pitch - a.pitch) * s,
-        radiusRatio: a.radiusRatio + (b.radiusRatio - a.radiusRatio) * s,
-        heightOffset: a.heightOffset + (b.heightOffset - a.heightOffset) * s,
-        label: t < 0.5 ? a.label : b.label
-      };
-    }
-  }
-  return cameraPath[cameraPath.length - 1];
-}
-
-const scrollHudFill = document.getElementById('scrollHudFill');
-const scrollPctLabel = document.getElementById('scrollPctLabel');
-const scrollStageLabel = document.getElementById('scrollStageLabel');
-const frameFitCam = new THREE.PerspectiveCamera(42, 1, 0.2, 100);
-const frameFitPoint = new THREE.Vector3();
-const frameAim = new THREE.Vector3();
-
-function viewBoreNdc(){
-  const w = Math.max(1, innerWidth);
-  const h = Math.max(1, innerHeight);
-  const rectOf = (sel) => {
-    const el = document.querySelector(sel);
-    return el ? el.getBoundingClientRect() : null;
-  };
-  const top = rectOf('.view-mount-t');
-  const bottom = rectOf('.view-mount-b');
-  const left = rectOf('.view-mount-l');
-  const right = rectOf('.view-mount-r');
-  const padX = (14 / w) * 2;
-  const padY = (14 / h) * 2;
-  return {
-    minX: ((left ? left.width : 0) / w) * 2 - 1 + padX,
-    maxX: ((w - (right ? right.width : 0)) / w) * 2 - 1 - padX,
-    maxY: 1 - ((top ? top.height : 0) / h) * 2 - padY,
-    minY: 1 - ((h - (bottom ? bottom.height : 0)) / h) * 2 + padY
-  };
-}
-
-function tankInsideBore(yaw, pitch, aim, radius, bore){
-  if (!(boxSize.y > 0) || !boxMesh) return true;
-  const cy = Math.cos(pitch);
-  frameFitCam.fov = camera.fov;
-  frameFitCam.aspect = camera.aspect || (innerWidth / Math.max(innerHeight, 1));
-  frameFitCam.position.set(
-    aim.x + Math.sin(yaw) * cy * radius,
-    aim.y + Math.sin(pitch) * radius,
-    aim.z + Math.cos(yaw) * cy * radius
-  );
-  frameFitCam.lookAt(aim);
-  frameFitCam.updateProjectionMatrix();
-  frameFitCam.updateMatrixWorld(true);
-  const hx = boxSize.x * 0.5;
-  const hz = boxSize.z * 0.5;
-  const hy = boxSize.y * 0.5;
-  const rot = boxMesh.rotation.y;
-  const c = Math.cos(rot);
-  const s = Math.sin(rot);
-  const xs = [-hx, hx];
-  const ys = [-hy, hy];
-  const zs = [-hz, hz];
-  for (let ix = 0; ix < 2; ix++){
-    for (let iy = 0; iy < 2; iy++){
-      for (let iz = 0; iz < 2; iz++){
-        const lx = xs[ix];
-        const lz = zs[iz];
-        frameFitPoint.set(
-          boxMesh.position.x + lx * c + lz * s,
-          boxMesh.position.y + ys[iy],
-          boxMesh.position.z - lx * s + lz * c
-        );
-        frameFitPoint.project(frameFitCam);
-        if (frameFitPoint.z < -1 || frameFitPoint.z > 1) return false;
-        if (frameFitPoint.x < bore.minX || frameFitPoint.x > bore.maxX) return false;
-        if (frameFitPoint.y < bore.minY || frameFitPoint.y > bore.maxY) return false;
-      }
-    }
-  }
-  return true;
-}
-
-function radiusInsideFrame(yaw, pitch, aim, requested){
-  const bore = viewBoreNdc();
-  if (tankInsideBore(yaw, pitch, aim, requested, bore)) return requested;
-  let lo = requested;
-  let hi = Math.max(requested * 8, boxSize.y * 12, 48);
-  if (!tankInsideBore(yaw, pitch, aim, hi, bore)) return hi;
-  for (let i = 0; i < 18; i++){
-    const mid = (lo + hi) * 0.5;
-    if (tankInsideBore(yaw, pitch, aim, mid, bore)) hi = mid;
-    else lo = mid;
-  }
-  return hi;
-}
-
-function aimForSample(sample){
-  frameAim.set(
-    homeFocus.x,
-    homeFocus.y + sample.heightOffset * boxSize.y,
-    homeFocus.z
-  );
-  return frameAim;
-}
-
-function applyFramedRadius(yaw, pitch, aim, pathRadius){
-  const framed = radiusInsideFrame(yaw, pitch, aim, Math.max(pathRadius, radiusMin));
-  const wanted = framed + userRadiusOffset;
-  const cap = Math.max(radiusMax, framed) + Math.max(0, userRadiusOffset);
-  targetRadius = Math.max(radiusMin, Math.min(cap, wanted));
-}
-
-function applyScrollChoreography(p){
-  scrollProgress = Math.max(0, Math.min(1, p));
-  const sample = sampleCameraPath(scrollProgress);
-  if (scrollHudFill) scrollHudFill.style.width = Math.round(scrollProgress * 100) + '%';
-  if (scrollPctLabel) scrollPctLabel.textContent = Math.round(scrollProgress * 100) + '%';
-  if (scrollStageLabel && sample.label) scrollStageLabel.textContent = sample.label;
-
-  if (phase !== 'inside' || focusedInsect) return;
-  targetOrbitYaw = baseHomeYaw + sample.yaw + userYawOffset;
-  targetOrbitPitch = Math.max(-0.12, Math.min(1.28, sample.pitch + userPitchOffset));
-  aimForSample(sample);
-  focus.copy(frameAim);
-  applyFramedRadius(targetOrbitYaw, targetOrbitPitch, frameAim, homeRadius * sample.radiusRatio);
-}
-
-function initScrollChoreography(){
-  if (window.Lenis && !lenis){
-    lenis = new Lenis({
-      lerp: reduce ? 1 : 0.085,
-      smoothWheel: true,
-      wheelMultiplier: 0.9
-    });
-    if (window.ScrollTrigger){
-      lenis.on('scroll', ScrollTrigger.update);
-    } else {
-      lenis.on('scroll', (e) => {
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-        applyScrollChoreography((e && typeof e.scroll === 'number' ? e.scroll : window.scrollY) / maxScroll);
-      });
-    }
-  }
-  if (window.gsap && window.ScrollTrigger && !scrollTriggerInstance){
-    gsap.registerPlugin(ScrollTrigger);
-    scrollTriggerInstance = ScrollTrigger.create({
-      trigger: '#scrollTrack',
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      onUpdate: (self) => {
-        applyScrollChoreography(self.progress);
-      }
-    });
-  }
-}
-initScrollChoreography();
-document.addEventListener('DOMContentLoaded', initScrollChoreography);
-
-function rememberHomeView(){
-  homeFocus.copy(focus);
-  homeRadius = radius;
-  baseHomeYaw = orbitYaw;
-  baseHomePitch = orbitPitch;
-  userYawOffset = 0;
-  userPitchOffset = 0;
-  userRadiusOffset = 0;
-}
-
-const cardEl = document.getElementById('specimenCard');
-const cardCodeEl = document.getElementById('cardCode');
-const cardOriginEl = document.getElementById('cardOrigin');
-const cardNameEl = document.getElementById('cardName');
-const cardLatinEl = document.getElementById('cardLatin');
-const cardMetaEl = document.getElementById('cardMeta');
-const cardSummaryEl = document.getElementById('cardSummary');
-const cardPriceEl = document.getElementById('cardPrice');
-const cardShareBtn = document.getElementById('cardShareBtn');
-const cardPlusBtn = document.getElementById('cardPlusBtn');
-let activeCardSpec = null;
-const projVec = new THREE.Vector3();
-const groupBox = new THREE.Box3();
-const groupCenter = new THREE.Vector3();
-
-function populateCard(spec){
-  if (!spec || !cardEl) return;
-  if (activeCardSpec === spec) return;
-  activeCardSpec = spec;
-  if (cardCodeEl) cardCodeEl.textContent = spec.code ? '#' + spec.code : '#SKELIO';
-  if (cardOriginEl) cardOriginEl.textContent = spec.origin || 'SPECIMEN';
-  if (cardNameEl) cardNameEl.textContent = spec.name || '';
-  if (cardLatinEl) cardLatinEl.textContent = spec.latin || '';
-  if (cardMetaEl) cardMetaEl.textContent = (spec.size ? '體長 ' + spec.size : '') + (spec.origin ? ' · ' + spec.origin : '');
-  if (cardSummaryEl) cardSummaryEl.textContent = spec.summary || '';
-  if (cardPriceEl) cardPriceEl.textContent = typeof spec.price === 'number' ? 'NT$ ' + spec.price.toLocaleString('en-US') : '典藏洽詢';
-}
-
-function navigateToSpecimen(spec){
-  if (!spec) return;
-  const key = encodeURIComponent(spec.code || spec.name || '');
-  location.href = 'showcase.html?id=' + key;
-}
-
-if (cardEl){
-  cardEl.addEventListener('click', () => {
-    if (activeCardSpec) navigateToSpecimen(activeCardSpec);
-  });
-}
-if (cardPlusBtn){
-  cardPlusBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (activeCardSpec) navigateToSpecimen(activeCardSpec);
-  });
-}
-if (cardShareBtn){
-  cardShareBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (!activeCardSpec) return;
-    const shareUrl = new URL('showcase.html?id=' + encodeURIComponent(activeCardSpec.code || activeCardSpec.name || ''), location.href).href;
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(shareUrl).then(() => {
-        cardShareBtn.textContent = '已複製連結';
-        setTimeout(() => { cardShareBtn.textContent = '分享'; }, 1500);
-      }).catch(() => {});
-    }
   });
 }
 
-function updateFloatingCard(){
-  if (!cardEl || phase !== 'inside' || !insectGroups.length){
-    if (cardEl) cardEl.classList.remove('visible');
-    return;
+/* ── 狀態 ── */
+let active = -1, current = null, appear = 1, revealSpin = 0, highCtrl = null;
+
+/* ── 快取：同一隻不重複下載；只保留目前與相鄰兩隻 ── */
+const cache = new Array(N);   // { promise, entry }
+function ensure(i){
+  if (!cache[i]){
+    const slot = { entry:null };
+    slot.promise = loadModel(specimens[i]).then(entry => { slot.entry = entry; return entry; });
+    slot.promise.catch(() => { if (cache[i] === slot) cache[i] = null; });
+    cache[i] = slot;
   }
-  let candidate = focusedInsect;
-  if (!candidate){
-    let bestScore = Infinity;
-    const proximityLimit = boxSize.y * 0.92;
-    for (let i = 0; i < insectGroups.length; i++){
-      const g = insectGroups[i];
-      if (!g.visible) continue;
-      groupBox.setFromObject(g);
-      groupBox.getCenter(groupCenter);
-      const dist = camera.position.distanceTo(groupCenter);
-      projVec.copy(groupCenter).project(camera);
-      if (projVec.z < -1 || projVec.z > 1) continue;
-      const screenDist = Math.hypot(projVec.x, projVec.y);
-      if ((dist < proximityLimit || radius < homeRadius * 0.84) && screenDist < 0.42){
-        const score = screenDist * 2.0 + (dist / proximityLimit);
-        if (score < bestScore){
-          bestScore = score;
-          candidate = g;
-        }
-      }
+  return cache[i].promise;
+}
+function trimCache(){
+  for (let i = 0; i < N; i++){
+    const d = Math.min(Math.abs(i - active), N - Math.abs(i - active));
+    if (d > 2 && cache[i] && cache[i].entry){
+      if (cache[i].entry.group.parent) scene.remove(cache[i].entry.group);
+      dispose(cache[i].entry.group);
+      cache[i] = null;
     }
   }
-  if (!candidate || !candidate.userData || !candidate.userData.spec){
-    cardEl.classList.remove('visible');
-    activeCardSpec = null;
-    return;
-  }
-  populateCard(candidate.userData.spec);
-  groupBox.setFromObject(candidate);
-  groupBox.getCenter(groupCenter);
-  projVec.copy(groupCenter).project(camera);
-  const rawX = (projVec.x * 0.5 + 0.5) * innerWidth + 28;
-  const rawY = (-projVec.y * 0.5 + 0.5) * innerHeight - 80;
-  const cardW = Math.min(300, innerWidth * 0.84);
-  const cardH = 210;
-  const clampedX = Math.max(16, Math.min(innerWidth - cardW - 16, rawX));
-  const clampedY = Math.max(64, Math.min(innerHeight - cardH - 64, rawY));
-  cardEl.style.setProperty('--card-x', Math.round(clampedX) + 'px');
-  cardEl.style.setProperty('--card-y', Math.round(clampedY) + 'px');
-  cardEl.classList.add('visible');
 }
 
-function clearFocus(){
-  focusedInsect = null;
-  document.body.classList.remove('focusing');
-  const nameEl = document.getElementById('focusName');
-  if (nameEl) nameEl.textContent = '';
-  applyScrollChoreography(scrollProgress);
-}
-
-function focusInsect(group){
-  if (!group) return;
-  focusedInsect = group;
-  document.body.classList.add('focusing');
-  const spec = group.userData.spec || {};
-  const nameEl = document.getElementById('focusName');
-  if (nameEl) nameEl.textContent = (spec.name || '').toUpperCase();
-  const box = new THREE.Box3().setFromObject(group);
-  const center = new THREE.Vector3();
-  const size = new THREE.Vector3();
-  box.getCenter(center);
-  box.getSize(size);
-  focus.copy(center);
-  targetRadius = Math.max(radiusMin, Math.min(radiusMax, Math.max(size.x, size.y, size.z) * 2.8 + boxSize.y * 0.18));
-}
-
-function pickInsect(clientX, clientY){
-  pickNdc.x = (clientX / innerWidth) * 2 - 1;
-  pickNdc.y = -(clientY / innerHeight) * 2 + 1;
-  pickRay.setFromCamera(pickNdc, camera);
-  const meshes = [];
-  insectGroups.forEach(g => g.traverse(o => { if (o.isMesh) meshes.push(o); }));
-  const hits = pickRay.intersectObjects(meshes, false);
-  if (!hits.length) return null;
-  let node = hits[0].object;
-  while (node && !node.userData.isInsect) node = node.parent;
-  return node && node.userData.isInsect ? node : null;
-}
-
-function openBox(){
-  if (phase !== 'cover' || !tankReady) return;
-  phase = 'entering';
-  enterStart = performance.now();
-  document.body.classList.add('inside');
-  if (window.ScrollTrigger) setTimeout(() => ScrollTrigger.refresh(), 60);
-  if (insectGroups.length){
-    insectGroups.forEach(g => { g.visible = true; });
-  } else {
-    placeBeetles();
-  }
-}
-
-function leaveBox(){
-  if (phase !== 'inside' && phase !== 'entering') return;
-  clearFocus();
-  if (cardEl) cardEl.classList.remove('visible');
-  phase = 'leaving';
-  leaveStart = performance.now();
-  document.body.classList.remove('inside');
-  if (lenis) lenis.scrollTo(0, { immediate: true });
-  else window.scrollTo(0, 0);
-  insectGroups.forEach(g => { g.visible = false; });
-}
-
-const openButton = document.getElementById('open');
-const backButton = document.getElementById('back');
-const resetButton = document.getElementById('reset');
-if (openButton) openButton.addEventListener('click', openBox);
-if (backButton) backButton.addEventListener('click', leaveBox);
-if (resetButton) resetButton.addEventListener('click', () => {
-  if (phase === 'inside'){
-    userYawOffset = 0;
-    userPitchOffset = 0;
-    userRadiusOffset = 0;
-    clearFocus();
-    if (lenis) lenis.scrollTo(0);
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-});
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (phase === 'cover'){ openBox(); return; }
-  if (phase !== 'inside') return;
-  dragging = true;
-  dragMoved = false;
-  lastX = e.clientX;
-  lastY = e.clientY;
-  velYaw = 0;
-  renderer.domElement.setPointerCapture(e.pointerId);
-  document.body.classList.add('dragging');
-});
-renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
-  const dx = e.clientX - lastX;
-  const dy = e.clientY - lastY;
-  if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
-  lastX = e.clientX;
-  lastY = e.clientY;
-  if (mobileLayout() && phase === 'inside' && !focusedInsect && Math.abs(dy) > Math.abs(dx)){
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    if (lenis && typeof lenis.scrollTo === 'function'){
-      const current = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
-      lenis.scrollTo(Math.max(0, Math.min(maxScroll, current - dy)), { immediate: true });
-    } else {
-      const next = Math.max(0, Math.min(1, scrollProgress - dy / Math.max(innerHeight, 1)));
-      applyScrollChoreography(next);
-      window.scrollTo(0, next * maxScroll);
-    }
-    return;
-  }
-  const yawStep = -dx * 0.005;
-  const pitchStep = dy * 0.0035;
-  userYawOffset += yawStep;
-  userPitchOffset = Math.max(-0.5, Math.min(0.8, userPitchOffset + pitchStep));
-  targetOrbitYaw += yawStep;
-  targetOrbitPitch = Math.max(-0.12, Math.min(1.28, targetOrbitPitch + pitchStep));
-  velYaw = yawStep;
-  if (phase === 'inside' && !focusedInsect && boxMesh){
-    const sample = sampleCameraPath(scrollProgress);
-    applyFramedRadius(targetOrbitYaw, targetOrbitPitch, aimForSample(sample), homeRadius * sample.radiusRatio);
-  }
-});
-function endDrag(e){
-  if (dragging && !dragMoved && phase === 'inside'){
-    const hit = pickInsect(e.clientX, e.clientY);
-    if (hit) focusInsect(hit);
-    else if (focusedInsect) clearFocus();
-  }
-  dragging = false;
-  document.body.classList.remove('dragging');
-}
-renderer.domElement.addEventListener('pointerup', endDrag);
-renderer.domElement.addEventListener('pointercancel', endDrag);
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape'){
-    if (focusedInsect) clearFocus();
-    else if (phase === 'inside') leaveBox();
-  }
-});
-
-// Alt/Ctrl + wheel allows manual radius zoom override; normal wheel drives Lenis + ScrollTrigger camera choreography!
-renderer.domElement.addEventListener('wheel', (e) => {
-  if (phase === 'cover'){
-    if (e.deltaY > 8) openBox();
-    return;
-  }
-  if (phase !== 'inside') return;
-  if (e.altKey || e.ctrlKey || focusedInsect){
-    e.preventDefault();
-    const line = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-    const step = Math.max(-0.55, Math.min(0.55, e.deltaY * line * 0.0045));
-    userRadiusOffset += step;
-    if (focusedInsect){
-      targetRadius = Math.max(radiusMin, Math.min(radiusMax, targetRadius + step));
-    } else if (boxMesh){
-      const sample = sampleCameraPath(scrollProgress);
-      applyFramedRadius(targetOrbitYaw, targetOrbitPitch, aimForSample(sample), homeRadius * sample.radiusRatio);
-    }
-  }
-}, { passive: false });
-
-const camNow = new THREE.Vector3();
-const lookNow = new THREE.Vector3();
-const insideTone = new THREE.Color(0xe7e3da);
-const coverFov = 32;
-const insideFov = 42;
-
-function setOrbitCamera(){
-  const cy = Math.cos(orbitPitch);
+/* ── 鏡頭（環繞拖曳 + 慣性 + 縮放） ── */
+const view = { theta:0.6, phi:1.18, radius:9, targetY:0.6, vTheta:0, vPhi:0, zoom:1 };
+const target = new THREE.Vector3();
+function updateCamera(){
+  const r = view.radius * view.zoom;
+  target.set(0, view.targetY, 0);
   camera.position.set(
-    focus.x + Math.sin(orbitYaw) * cy * radius,
-    focus.y + Math.sin(orbitPitch) * radius,
-    focus.z + Math.cos(orbitYaw) * cy * radius
+    r * Math.sin(view.phi) * Math.sin(view.theta),
+    target.y + r * Math.cos(view.phi),
+    r * Math.sin(view.phi) * Math.cos(view.theta)
   );
-  camera.lookAt(focus);
+  camera.lookAt(target);
 }
-
-let t0 = performance.now();
-function tick(now){
-  frameId = requestAnimationFrame(tick);
-  if (contextLost) return;
-  if (lenis) lenis.raf(now);
-  const t = (now - t0) / 1000;
-  if (boxMesh && phase === 'cover' && !reduce){
-    boxMesh.rotation.y = 0.42 + Math.sin(t * 0.35) * 0.06;
-  }
-  if (phase === 'entering'){
-    const u = Math.min(1, (now - enterStart) / (reduce ? 1 : 1700));
-    const e = u * u * (3 - 2 * u);
-    camNow.lerpVectors(coverPos, insidePos, e);
-    lookNow.lerpVectors(lookCover, lookInside, e);
-    camera.position.copy(camNow);
-    camera.lookAt(lookNow);
-    camera.fov = coverFov + (insideFov - coverFov) * e;
-    camera.updateProjectionMatrix();
-    if (boxMesh) boxMesh.rotation.y += (0 - boxMesh.rotation.y) * 0.08;
-    scene.background.lerp(insideTone, 0.04);
-    if (u >= 1){
-      const offset = camera.position.clone().sub(focus);
-      radius = targetRadius = Math.max(radiusMin, offset.length());
-      orbitYaw = targetOrbitYaw = Math.atan2(offset.x, offset.z);
-      orbitPitch = targetOrbitPitch = Math.asin(Math.max(-0.95, Math.min(0.95, offset.y / radius)));
-      rememberHomeView();
-      phase = 'inside';
-      if (window.ScrollTrigger) ScrollTrigger.refresh();
-      applyScrollChoreography(scrollProgress);
-    }
-  }
-  if (phase === 'leaving'){
-    const u = Math.min(1, (now - leaveStart) / (reduce ? 1 : 1200));
-    const e = u * u * (3 - 2 * u);
-    camera.position.lerpVectors(insidePos, coverPos, e);
-    lookNow.lerpVectors(homeFocus, lookCover, e);
-    camera.lookAt(lookNow);
-    camera.fov = insideFov + (coverFov - insideFov) * e;
-    camera.updateProjectionMatrix();
-    scene.background.lerp(new THREE.Color(0xf6f5f2), reduce ? 1 : 0.08);
-    if (boxMesh) boxMesh.rotation.y += (0.42 - boxMesh.rotation.y) * 0.06;
-    if (u >= 1){
-      camera.position.copy(coverPos);
-      camera.lookAt(lookCover);
-      camera.fov = coverFov;
-      camera.updateProjectionMatrix();
-      scene.background.set(0xf6f5f2);
-      phase = 'cover';
-    }
-  }
-  if (phase === 'inside'){
-    if (!dragging && !reduce){
-      userYawOffset += velYaw;
-      targetOrbitYaw += velYaw;
-    }
-    velYaw *= 0.94;
-    const k = reduce ? 1 : 0.1;
-    orbitYaw += (targetOrbitYaw - orbitYaw) * k;
-    orbitPitch += (targetOrbitPitch - orbitPitch) * k;
-    radius += (targetRadius - radius) * (reduce ? 1 : 0.16);
-    setOrbitCamera();
-    updateFloatingCard();
-  }
-  try {
-    renderer.render(scene, camera);
-  } catch (err) {
-    contextLost = true;
-    cancelAnimationFrame(frameId);
-    console.error('畫面更新中斷', err);
-    showStatus('畫面更新中斷');
-  }
+function resize(){
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  const portrait = camera.aspect < 0.9;
+  // 直式螢幕把鏡頭拉遠一點，並把模型往上移，避開下方文字與卡片
+  view.radius = portrait ? 13.5 : 9;
+  camera.setViewOffset(w, h, 0, portrait ? h * 0.17 : 0, w, h);
+  camera.updateProjectionMatrix();
 }
-tick(t0);
+window.addEventListener('resize', resize);
+resize();
 
-window.addEventListener('resize', () => {
-  fitRenderer();
-  if (phase === 'inside') applyScrollChoreography(scrollProgress);
+let dragging = false, lastX = 0, lastY = 0, lastInput = 0;
+const hintEl = document.getElementById('hint');
+function touched(){
+  lastInput = performance.now();
+  hintEl.classList.add('off');
+}
+const clampPhi = p => Math.min(1.5, Math.max(0.35, p));
+stage.addEventListener('pointerdown', e => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  view.vTheta = view.vPhi = 0;
+  stage.classList.add('dragging');
+  stage.setPointerCapture(e.pointerId);
+  touched();
 });
+stage.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  view.vTheta = -dx * 0.006;
+  view.vPhi = -dy * 0.004;
+  view.theta += view.vTheta;
+  view.phi = clampPhi(view.phi + view.vPhi);
+  touched();
+});
+function endDrag(){ dragging = false; stage.classList.remove('dragging'); }
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  view.zoom = Math.min(1.6, Math.max(0.45, view.zoom * (1 + Math.sign(e.deltaY) * 0.08)));
+  touched();
+}, { passive:false });
+
+/* ── 介面 ── */
+const $ = id => document.getElementById(id);
+const infoEl = $('info'), cardsEl = $('cards'), detailBtn = $('detail'), shareBtn = $('share');
+function fill(el, text){
+  el.textContent = text || '';
+  el.style.display = text ? '' : 'none';
+}
+let toastTimer = 0;
+function toast(text, ms){
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), ms || 2200);
 }
 
-function startPage(){
-  if (!window.THREE || !THREE.GLTFLoader || !THREE.WebGLRenderer){
-    showStatus('3D 程式庫載入失敗');
-  } else if (!window.SKELIO || !Array.isArray(SKELIO.tank)){
-    showStatus('標本資料載入失敗');
+function renderInfo(i){
+  const spec = specimens[i], rar = rarityOf(spec), has = owned(i);
+  infoEl.classList.toggle('locked', !has);
+  infoEl.style.setProperty('--rc', RARITY[rar].color);
+  $('tag').textContent = rar;
+  $('stars').textContent = '★'.repeat(RARITY[rar].stars);
+  fill($('own'), has ? '持有 ×' + save.owned[keyOf(spec)] : '未收集');
+  fill($('code'), has && spec.code ? '#' + spec.code : '');
+  if (has){
+    fill($('name'), spec.name);
+    fill($('latin'), spec.latin);
+    fill($('specs'), [spec.size, spec.origin].filter(Boolean).join('　·　'));
+    fill($('summary'), spec.summary);
+    fill($('price'), typeof spec.price === 'number' ? 'NT$ ' + spec.price.toLocaleString('en-US') : '');
+    shareBtn.hidden = false;
   } else {
-    if (location.protocol === 'file:') showStatus('請以 Live Server 開啟，否則無法載入模型');
-    boot();
+    fill($('name'), '？？？');
+    fill($('latin'), '尚未發現的標本');
+    fill($('specs'), '從開箱中獲得，就能解鎖牠的資料');
+    fill($('summary'), '');
+    fill($('price'), '');
+    shareBtn.hidden = true;
   }
 }
-if (window.THREE && THREE.GLTFLoader && THREE.WebGLRenderer) startPage();
-else document.addEventListener('DOMContentLoaded', startPage);
+
+function renderDex(){
+  const n = ownedCount();
+  $('dexCount').textContent = n + '/' + N;
+  $('dexMeter').style.width = (n / N * 100) + '%';
+  const left = PITY - save.pity;
+  $('pity').innerHTML = left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底 SR';
+  [...cardsEl.children].forEach((card, i) => {
+    const spec = specimens[i], has = owned(i), k = keyOf(spec);
+    card.classList.toggle('owned', has);
+    card.classList.toggle('locked', !has);
+    card.querySelector('.c-n').textContent = has ? (spec.name || spec.code) : '？？？';
+    card.querySelector('.c-x').textContent = has ? '×' + save.owned[k] : '—';
+    const dot = card.querySelector('.dot');
+    dot.hidden = !(has && !save.seen[k]);
+  });
+}
+function renderNav(){
+  [...cardsEl.children].forEach((card, i) => {
+    card.classList.toggle('on', i === active);
+    if (i === active) card.scrollIntoView({ block:'nearest', inline:'center', behavior: reduce ? 'auto' : 'smooth' });
+  });
+}
+specimens.forEach((spec, i) => {
+  const rar = rarityOf(spec);
+  const b = document.createElement('button');
+  b.className = 'card'; b.type = 'button';
+  b.style.setProperty('--rc', RARITY[rar].color);
+  b.innerHTML = '<span class="c-r">' + rar + '</span><span class="c-n"></span><span class="c-x"></span><span class="dot" hidden>NEW</span>';
+  b.addEventListener('click', () => { sfx.tap(); show(i); });
+  cardsEl.appendChild(b);
+});
+$('prev').addEventListener('click', () => { sfx.tap(); show((active - 1 + N) % N); });
+$('next').addEventListener('click', () => { sfx.tap(); show((active + 1) % N); });
+
+shareBtn.addEventListener('click', () => {
+  const url = new URL(location.href);
+  url.hash = encodeURIComponent(keyOf(specimens[active]));
+  const done = () => { shareBtn.textContent = '已複製連結'; setTimeout(() => { shareBtn.textContent = '分享'; }, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(url.href).then(done, () => prompt('複製連結', url.href));
+  else prompt('複製連結', url.href);
+});
+
+const muteBtn = $('mute');
+function syncMute(){ muteBtn.textContent = muted ? '音效 關' : '音效 開'; }
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  try { localStorage.setItem('skelio.mute', muted ? '1' : '0'); } catch (e){}
+  syncMute();
+  sfx.tap();
+});
+syncMute();
+$('reset').addEventListener('click', () => {
+  if (!confirm('確定要清空圖鑑，從頭開始收集嗎？')) return;
+  save = freshSave();
+  persist();
+  renderDex();
+  show(active, { force:true });
+  toast('圖鑑已重置');
+});
+
+/* 高細節：大模型另外載入原檔（約 20 MB） */
+function syncDetail(){
+  const slot = cache[active];
+  const packed = !!packedModel[specimens[active].model];
+  detailBtn.hidden = !packed || !slot || !slot.entry || !owned(active);
+  if (detailBtn.hidden) return;
+  const q = slot.entry.quality;
+  detailBtn.disabled = q === 'high' || q === 'loading';
+  detailBtn.textContent = q === 'high' ? '已是高細節' : q === 'loading' ? '高細節載入中…' : q === 'error' ? '重試高細節' : '高細節（約 20 MB）';
+}
+detailBtn.addEventListener('click', () => {
+  const index = active, slot = cache[index];
+  if (!slot || !slot.entry) return;
+  const prevQuality = slot.entry.quality;
+  slot.entry.quality = 'loading';
+  syncDetail();
+  if (highCtrl) highCtrl.abort();
+  const ctrl = highCtrl = new AbortController();
+  loadBrotli(specimens[index].model, ctrl.signal).then(group => {
+    if (cache[index] !== slot){ dispose(group); return; }
+    const old = slot.entry.group;
+    if (old === current){ scene.remove(old); scene.add(group); current = group; }
+    dispose(old);
+    slot.entry = { group, quality:'high' };
+    if (active === index) syncDetail();
+  }).catch(err => {
+    if (cache[index] !== slot || !slot.entry) return;
+    slot.entry.quality = (err && err.name === 'AbortError') ? prevQuality : 'error';
+    if (err && err.name !== 'AbortError') console.error('高細節載入失敗', err);
+    if (active === index) syncDetail();
+  });
+});
+
+/* ── 切換標本 ── */
+function show(i, opts){
+  opts = opts || {};
+  if (i === active && !opts.force) return;
+  if (highCtrl){ highCtrl.abort(); highCtrl = null; }
+  active = i;
+  const spec = specimens[i];
+  if (owned(i) && !save.seen[keyOf(spec)]){ save.seen[keyOf(spec)] = true; persist(); }
+  renderDex();
+  renderNav();
+  setFx(rarityOf(spec), owned(i));
+  infoEl.classList.add('swap');
+  setTimeout(() => { if (active === i){ renderInfo(i); infoEl.classList.remove('swap'); } }, reduce ? 0 : 180);
+  history.replaceState(null, '', '#' + encodeURIComponent(keyOf(spec)));
+  if (current){ scene.remove(current); current = null; }
+  detailBtn.hidden = true;
+  setStatus('LOADING');
+  ensure(i).then(entry => {
+    if (active !== i) return;
+    current = entry.group;
+    setSilhouette(current, !owned(i));
+    scene.add(current);
+    view.targetY = (current.userData.height || 1) * 0.45;
+    appear = reduce ? 1 : 0;
+    revealSpin = opts.reveal && !reduce ? 1 : 0;
+    setStatus('');
+    syncDetail();
+    // 背景預載下一隻和上一隻
+    ensure((i + 1) % N).catch(() => {});
+    ensure((i - 1 + N) % N).catch(() => {});
+    trimCache();
+  }).catch(err => {
+    console.error('模型載入失敗', spec.model, err);
+    if (active === i) setStatus('載入失敗');
+  });
+}
+
+/* ── 開箱 ── */
+function drawIndex(){
+  const roll = Math.random();
+  let rar = roll < RARITY.SSR.rate ? 'SSR' : roll < RARITY.SSR.rate + RARITY.SR.rate ? 'SR' : 'R';
+  if (rar === 'R' && save.pity >= PITY - 1) rar = 'SR';   // 保底
+  let pool = specimens.map((s, i) => i).filter(i => rarityOf(specimens[i]) === rar);
+  if (!pool.length) pool = specimens.map((s, i) => i);
+  let i = pool[Math.floor(Math.random() * pool.length)];
+  // 抽到重複時，有一半機率再抽一次同稀有度，讓收集比較順
+  if (owned(i) && pool.some(j => !owned(j)) && Math.random() < 0.5) i = pool[Math.floor(Math.random() * pool.length)];
+  return i;
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const gachaEl = $('gacha'), crateEl = $('crate'), tipEl = $('gachaTip');
+let pulling = false, openCrate = null;
+function setGlow(rar){ document.documentElement.style.setProperty('--glow', RARITY[rar].color); }
+
+function pull(){
+  if (pulling) return;
+  pulling = true;
+  sfx.tap();
+  const i = drawIndex(), spec = specimens[i], rar = rarityOf(spec), k = keyOf(spec);
+  const isNew = !owned(i);
+  // 先存檔，就算中途關掉頁面也不會吃掉這一抽
+  save.owned[k] = (save.owned[k] || 0) + 1;
+  save.pulls++;
+  save.pity = rar === 'R' ? save.pity + 1 : 0;
+  persist();
+
+  const ready = ensure(i).catch(() => null);
+  setGlow('R');
+  gachaEl.classList.add('on');
+  gachaEl.classList.remove('ready');
+  gachaEl.setAttribute('aria-hidden', 'false');
+  crateEl.className = 'crate shake';
+  tipEl.textContent = '開箱中…';
+
+  let rattle = setInterval(sfx.rattle, 140);
+  // 光色逐步升級：藍 → 紫 → 金
+  const steps = [];
+  if (rar !== 'R') steps.push(wait(reduce ? 0 : 650).then(() => { setGlow('SR'); sfx.up(); }));
+  if (rar === 'SSR') steps.push(wait(reduce ? 0 : 1250).then(() => { setGlow('SSR'); sfx.up(); }));
+
+  Promise.all([wait(reduce ? 200 : 1600), ready].concat(steps)).then(() => {
+    clearInterval(rattle);
+    crateEl.className = 'crate ready';
+    gachaEl.classList.add('ready');
+    tipEl.textContent = '點擊開箱';
+    openCrate = () => {
+      openCrate = null;
+      crateEl.className = 'crate open';
+      sfx.open(rar);
+      const flash = $('flash');
+      flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+      setTimeout(() => {
+        gachaEl.classList.remove('on', 'ready');
+        gachaEl.setAttribute('aria-hidden', 'true');
+        show(i, { force:true, reveal:true });
+        fx.burst = 1;
+        const rv = $('reveal');
+        $('rvRank').textContent = rar;
+        $('rvName').textContent = spec.name || spec.code;
+        const tag = $('rvNew');
+        tag.textContent = isNew ? 'NEW!' : '重複 ×' + save.owned[k];
+        tag.classList.toggle('dup', !isNew);
+        rv.classList.remove('go'); void rv.offsetWidth; rv.classList.add('go');
+        if (isNew && ownedCount() === N) setTimeout(() => toast('🎉 圖鑑全部收集完成！', 4000), 1800);
+        pulling = false;
+      }, reduce ? 50 : 380);
+    };
+  });
+}
+$('pull').addEventListener('click', pull);
+gachaEl.addEventListener('click', () => { if (openCrate) openCrate(); });
+window.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter'){
+    if (e.target && e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
+    e.preventDefault();
+    if (openCrate) openCrate(); else if (!pulling) pull();
+    return;
+  }
+  if (pulling) return;
+  if (e.key === 'ArrowLeft') show((active - 1 + N) % N);
+  if (e.key === 'ArrowRight') show((active + 1) % N);
+});
+
+function indexFromHash(){
+  let key = '';
+  try { key = decodeURIComponent(location.hash.slice(1)); } catch (e){ key = location.hash.slice(1); }
+  const params = new URLSearchParams(location.search);
+  key = key || params.get('id') || params.get('code') || '';
+  const idx = specimens.findIndex(s => s.code === key || s.name === key);
+  if (idx >= 0) return idx;
+  const first = specimens.findIndex((s, i) => owned(i));
+  return first >= 0 ? first : 0;
+}
+window.addEventListener('hashchange', () => { if (!pulling) show(indexFromHash()); });
+
+/* ── 動畫迴圈 ── */
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); setStatus('顯示中斷'); });
+renderer.domElement.addEventListener('webglcontextrestored', () => setStatus(''));
+let last = performance.now(), fxLevel = 0.4;
+function tick(now){
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!dragging){
+    view.theta += view.vTheta;
+    view.phi = clampPhi(view.phi + view.vPhi);
+    view.vTheta *= 0.92;
+    view.vPhi *= 0.92;
+    // 閒置 3 秒後緩慢自轉
+    if (!reduce && now - lastInput > 3000) view.theta += dt * 0.18;
+  }
+  if (current){
+    if (appear < 1) appear = Math.min(1, appear + dt * (revealSpin ? 1.4 : 2.2));
+    const e = 1 - Math.pow(1 - appear, 3);
+    current.scale.setScalar(revealSpin ? 0.2 + 0.8 * e : 0.9 + 0.1 * e);
+    if (current.userData.spin) current.userData.spin.rotation.y = revealSpin ? (1 - e) * Math.PI * 4 : 0;
+    if (revealSpin && appear >= 1) revealSpin = 0;
+  }
+  // 展台光效
+  fx.burst = Math.max(0, fx.burst - dt * 0.6);
+  fxLevel += (fx.level - fxLevel) * Math.min(1, dt * 4);
+  const pulse = 0.85 + 0.15 * Math.sin(now / 500);
+  ringMat.color.copy(fx.color); glowMat.color.copy(fx.color); pMat.color.copy(fx.color);
+  ringMat.opacity = Math.min(1, (0.35 + 0.55 * fxLevel) * pulse + fx.burst);
+  glowMat.opacity = Math.min(0.9, 0.1 + 0.35 * fxLevel + fx.burst * 0.5);
+  pMat.opacity = Math.min(1, 0.15 + 0.7 * fxLevel + fx.burst * 0.4);
+  ring.rotation.z += dt * 0.25;
+  ring2.rotation.z -= dt * (0.15 + fx.burst * 3);
+  if (!reduce){
+    const speedUp = 1 + fx.burst * 6;
+    for (let k = 0; k < P; k++){
+      pPos[k * 3 + 1] += pSpeed[k] * dt * speedUp * (0.5 + fxLevel);
+      if (pPos[k * 3 + 1] > 3.4) seedParticle(k, false);
+    }
+    pGeo.attributes.position.needsUpdate = true;
+  }
+  updateCamera();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+renderDex();
+show(indexFromHash());
+if (!save.pulls) setTimeout(() => toast('點「開箱」開始收集標本！', 3500), 800);
+})();
 </script>
 </body>
 </html>
