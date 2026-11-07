@@ -36,12 +36,24 @@
   }
   .back{ color:var(--stone-mute); opacity:1; transition:color .2s ease; }
   .back:hover{ color:var(--amber); opacity:1; }
+  .page-nav{
+    position:relative; z-index:4; pointer-events:auto;
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:44px; min-height:44px; padding:0 16px;
+    border:1px solid rgba(231,226,216,0.45);
+    background:rgba(12,11,8,0.82); color:var(--stone);
+    border-radius:999px; text-decoration:none;
+    font-family:'Noto Serif TC', serif; font-size:15px; line-height:1;
+  }
+  .page-nav:hover{ border-color:var(--amber); color:var(--amber); }
+  .page-nav:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
   .info .code{ font-family:'Cinzel', serif; font-size:11px; letter-spacing:0.16em; color:var(--amber); }
   .info .latin{ font-style:italic; color:var(--moss); margin-top:6px; font-size:clamp(14px,1.6vw,18px); }
   .info .name{ font-weight:700; font-size:clamp(24px,3.6vw,40px); margin-top:4px; }
   .info .specs{ font-size:13px; color:var(--moss); margin-top:8px; letter-spacing:0.06em; }
   .info .summary{ font-size:13px; line-height:1.65; max-width:420px; color:rgba(231,226,216,0.78); margin-top:8px; }
-  .info .price-row{ display:flex; align-items:center; gap:14px; margin-top:14px; pointer-events:auto; }
+  .info .price-row{ display:flex; align-items:center; flex-wrap:wrap; gap:14px; margin-top:14px; pointer-events:auto; }
+  .info .action-btn:disabled{ cursor:default; opacity:0.72; }
   .info .price{ font-family:'Cinzel', serif; font-size:20px; color:var(--amber); letter-spacing:0.08em; }
   .info .action-btn{
     border:1px solid rgba(231,226,216,0.28); background:rgba(231,226,216,0.08);
@@ -159,7 +171,7 @@
 <div id="canvas-wrap"></div>
 <div class="hud">
   <div class="top">
-    <a class="back" href="index.html">← ATELIER</a>
+    <a class="page-nav" href="index.html">生態箱</a>
     <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="dots">標本</button>
     <div class="counter" id="counter">01</div>
   </div>
@@ -173,12 +185,14 @@
       <div class="price-row">
         <span class="price" id="infoPrice"></span>
         <button class="action-btn" id="shareSpecimenBtn" type="button">分享標本</button>
+        <button class="action-btn" id="detailBtn" type="button" hidden>高細節</button>
       </div>
     </div>
     <div class="picks" id="dots"></div>
   </div>
 </div>
 <div class="hint is-loading" id="hint"><span>LOADING</span></div>
+<script src="lib/meshopt_decoder.js"></script>
 <script src="specimens.js"></script>
 <script>
 const hintEl = document.getElementById('hint');
@@ -194,6 +208,7 @@ function showHint(text, strong){
 function loadFailText(){
   return location.protocol === 'file:' ? '載入失敗 · 請以 Live Server 開啟' : '載入失敗';
 }
+window.__skelioTimes = {};
 function boot(){
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function mobileLayout(){
@@ -205,7 +220,17 @@ function mobileNow(){
 function pixelCap(){
   return mobileNow() ? 1.25 : 1.5;
 }
-const specimens = (Array.isArray(SKELIO.tank) ? SKELIO.tank : []).filter(spec => spec && typeof spec.model === 'string' && spec.model);
+const retiredKeys = { '1601': true, 'HXM': true, '巴拉望': true, '巨顎叉角鍬形蟲': true };
+const localSpecimens = [];
+function pageSpecimenList(source){
+  const kept = (Array.isArray(source) ? source : []).filter(spec => spec && typeof spec.model === 'string' && spec.model && !retiredKeys[spec.code] && !retiredKeys[spec.name]);
+  const seen = {};
+  kept.forEach(spec => { if (spec.code) seen[spec.code] = true; if (spec.model) seen[spec.model] = true; });
+  const extra = localSpecimens.filter(spec => spec && !seen[spec.code] && !seen[spec.model]);
+  const at = kept.findIndex(spec => spec.code === '0800');
+  return at < 0 ? extra.concat(kept) : kept.slice(0, at).concat(extra, kept.slice(at));
+}
+const specimens = pageSpecimenList(SKELIO.tank);
 const N = specimens.length;
 let contextLost = false;
 let frameId = 0;
@@ -238,6 +263,22 @@ specimens.forEach((s, i) => {
   dotsEl.appendChild(b);
 });
 const dotEls = [...dotsEl.children];
+const showcasePdfPrice = {
+  '長頸鹿鋸鍬': 750,
+  '戰神大兜': 1280,
+  '兔子尤犀金龜': 550,
+  '泰坦天牛': 1680,
+  '澳洲彩虹鍬形蟲': 2680,
+  '傑森暴龍': 750,
+  '巨人柱': 880,
+  '龍荔天牛': 1080,
+  '巨扁': 750,
+  '婆羅洲南洋大兜蟲': 1280
+};
+function showcasePriceAmount(spec){
+  if (spec && Object.prototype.hasOwnProperty.call(showcasePdfPrice, spec.name)) return showcasePdfPrice[spec.name];
+  return spec && typeof spec.price === 'number' ? spec.price : null;
+}
 
 function updateHUD(i){
   const s = specimens[i];
@@ -255,7 +296,9 @@ function updateHUD(i){
     const sumEl = document.getElementById('infoSummary');
     if (sumEl) sumEl.textContent = s.summary || '';
     const priceEl = document.getElementById('infoPrice');
-    if (priceEl) priceEl.textContent = typeof s.price === 'number' ? 'NT$ ' + s.price.toLocaleString('en-US') : '';
+    const amount = showcasePriceAmount(s);
+    if (priceEl) priceEl.textContent = typeof amount === 'number' && isFinite(amount) ? 'NT$ ' + amount.toLocaleString('en-US') : '';
+    syncDetail(s, i);
     requestAnimationFrame(() => info.classList.add('show'));
   });
 }
@@ -277,7 +320,8 @@ if (shareBtn){
 
 const wrap = document.getElementById('canvas-wrap');
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x0c0b08, 0.045);
+scene.fog = new THREE.FogExp2(0x1a3d24, 0.016);
+scene.background = new THREE.Color(0x1a3d24);
 const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 80);
 camera.position.set(0, 1.4, 11);
 let renderer;
@@ -289,7 +333,7 @@ try {
   return;
 }
 if (mobileNow() && renderer.shadowMap) renderer.shadowMap.enabled = false;
-renderer.setClearColor(0x0c0b08, 1);
+renderer.setClearColor(0x1a3d24, 1);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -314,7 +358,7 @@ renderer.domElement.addEventListener('webglcontextlost', (event) => {
 });
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   contextLost = false;
-  if (hintSpan && hintSpan.textContent === '顯示中斷') showHint('DRAG  ·  SCROLL', false);
+  if (hintSpan && hintSpan.textContent === '顯示中斷') showHint('DRAG  ·  ZOOM', false);
   cancelAnimationFrame(frameId);
   frameId = requestAnimationFrame(tick);
 });
@@ -331,11 +375,40 @@ const rim = new THREE.PointLight(0xffe3b0, 0.7, 18);
 camera.add(rim);
 rim.position.set(0.4, 0.2, 1);
 scene.add(camera);
+const skyMat = new THREE.MeshBasicMaterial({
+  color: 0x1d4a28,
+  side: THREE.BackSide,
+  depthWrite: false,
+  depthTest: false,
+  fog: false
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(56, 64, 48), skyMat);
+sky.name = 'sky-sphere';
+sky.frustumCulled = false;
+sky.renderOrder = -1;
+sky.rotation.y = Math.PI / 2 + Math.PI / 6;
+scene.add(sky);
 
 const scTexLoader = new THREE.TextureLoader();
 const canLoadScTex = (typeof location !== 'undefined' && location.protocol !== 'file:');
+if (canLoadScTex){
+  scTexLoader.load('backgrounds/grass-latest.png', (tex) => {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 5);
+    tex.offset.set(0.5, 0);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 8;
+    skyMat.map = tex;
+    skyMat.color.setHex(0xffffff);
+    skyMat.needsUpdate = true;
+  });
+}
+const sceneryQueue = [];
+let sceneryOpen = false;
 function loadScTex(url, rep, isColor, onDone){
   if (!canLoadScTex) return null;
+  if (!sceneryOpen){ sceneryQueue.push([url, rep, isColor, onDone]); return null; }
   const t = scTexLoader.load(url, (loaded) => {
     if (onDone) onDone(loaded);
   });
@@ -487,6 +560,7 @@ const gltfLoader = new THREE.GLTFLoader();
 const dracoLoader = new THREE.DRACOLoader();
 dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
 gltfLoader.setDRACOLoader(dracoLoader);
+if (window.MeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 const silverMeshNames = ['生態缸底座'];
 function shellPartForBox(meshBox, tankBox){
   const s = new THREE.Vector3();
@@ -520,7 +594,12 @@ function panelLikeSc(mesh){
   const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
   return (dims[0] < dims[2] * 0.045 && dims[2] > 0.08) || (dims[0] < 0.012 && dims[1] > 0.15 && dims[2] > 0.15);
 }
-gltfLoader.load('models/' + encodeURIComponent('生態箱.glb') + '?v=2', (gltf) => {
+function startScenery(){
+  if (startScenery.started) return;
+  startScenery.started = true;
+  sceneryOpen = true;
+  sceneryQueue.splice(0).forEach((args) => loadScTex(args[0], args[1], args[2], args[3]));
+  gltfLoader.load('models/' + encodeURIComponent('生態箱.glb') + '?v=2', (gltf) => {
   if (!gltf || !gltf.scene) return;
   const obj = gltf.scene;
   obj.updateMatrixWorld(true);
@@ -562,19 +641,30 @@ gltfLoader.load('models/' + encodeURIComponent('生態箱.glb') + '?v=2', (gltf)
   console.error('生態箱底座載入失敗', err);
   window.SKELIO_SILVER_MESHES = silverMeshNames.slice();
 });
+}
 
-function prepareModel(obj){
+const fitRef = {
+  '巨扁.glb': { min:[-0.489777,0,-0.237427], max:[0.489746,0.218399,0.237701], center:[-0.000015,0.1092,0.000137], size:[0.979523,0.218399,0.475128] },
+  '婆羅洲南洋大兜蟲.glb': { min:[-0.2995,0,-0.489349], max:[0.300171,0.350037,0.489472], center:[0.000336,0.175018,0.000061], size:[0.59967,0.350037,0.978821] },
+  '龍荔天牛.glb': { min:[-0.490387,0,-0.343842], max:[0.49115,0.231514,0.344116], center:[0.000381,0.115757,0.000137], size:[0.981537,0.231514,0.687958] }
+};
+function prepareModel(obj, file){
   const box = new THREE.Box3().setFromObject(obj);
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
-  obj.position.sub(center);
+  const ref = fitRef[file];
+  if (ref){
+    center.fromArray(ref.center);
+    size.fromArray(ref.size);
+  } else {
+    box.getSize(size);
+    box.getCenter(center);
+  }
   const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  obj.scale.setScalar(2.8 / maxDim);
-  obj.updateMatrixWorld(true);
-  const fitted = new THREE.Box3().setFromObject(obj);
-  obj.position.y -= fitted.min.y;
+  const fitScale = 2.8 / maxDim;
+  const minY = ref ? ref.min[1] : box.min.y;
+  obj.position.set(-center.x, -minY * fitScale, -center.z);
+  obj.scale.setScalar(fitScale);
   obj.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
@@ -586,25 +676,224 @@ function prepareModel(obj){
   });
   const group = new THREE.Group();
   group.add(obj);
+  group.userData.faceYaw = size.z > size.x ? 0 : -Math.PI / 2;
+  group.userData.fitFile = file || '';
   return group;
 }
 
+const packedModel = { '巨扁.glb': true, '婆羅洲南洋大兜蟲.glb': true, '龍荔天牛.glb': true };
+const retiredModel = { '巴拉望.glb': true, '巨顎叉角.glb': true };
+function ensureBrotli(){
+  if (!window.skelioBrotli){
+    window.skelioBrotli = import(new URL('/lib/brotli/brotli_dec_wasm.js', location.href).href).then((mod) => mod.default().then(() => mod.decompress)).catch((err) => { window.__brError = String(err && (err.stack || err.message) || err); throw err; });
+  }
+  return window.skelioBrotli;
+}
+function modelFile(spec){
+  if (!spec || typeof spec.model !== 'string' || retiredModel[spec.model] || retiredKeys[spec.code] || retiredKeys[spec.name]) return '';
+  return spec.model;
+}
 function loadModel(spec){
-  if (!spec || typeof spec.model !== 'string' || !spec.model){
+  const file = modelFile(spec);
+  if (!spec || typeof file !== 'string' || !file){
     return Promise.reject(new Error('缺少模型'));
   }
-  const url = 'models/' + encodeURIComponent(spec.model) + '?v=2';
-  return new Promise((resolve, reject) => {
-    gltfLoader.load(url, (gltf) => {
-      try {
-        if (!gltf || !gltf.scene) throw new Error('模型是空的');
-        resolve(prepareModel(gltf.scene));
-      } catch (err) {
-        reject(err);
-      }
-    }, undefined, reject);
+  const base = 'models/';
+  function parseBuffer(buffer){
+    return new Promise((resolve, reject) => {
+      gltfLoader.parse(buffer, base, (gltf) => {
+        try {
+          if (!gltf || !gltf.scene) throw new Error('模型是空的');
+          resolve(prepareModel(gltf.scene, file));
+        } catch (err) {
+          reject(err);
+        }
+      }, reject);
+    });
+  }
+  function loadPlain(name){
+    const url = base + encodeURIComponent(name) + '?v=4';
+    return new Promise((resolve, reject) => {
+      gltfLoader.load(url, (gltf) => {
+        try {
+          if (!gltf || !gltf.scene) throw new Error('模型是空的');
+          resolve(prepareModel(gltf.scene, file));
+        } catch (err) {
+          reject(err);
+        }
+      }, undefined, reject);
+    });
+  }
+  function loadGzip(name){
+    if (typeof DecompressionStream !== 'function') return Promise.reject(new Error('沒有 gzip'));
+    return fetch(base + encodeURIComponent(name) + '.gz?v=4').then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }).then(parseBuffer);
+  }
+  function loadBrotli(name){
+    return fetch(base + encodeURIComponent(name) + '.br?v=6').then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.arrayBuffer();
+    }).then((buf) => ensureBrotli().then((decompress) => {
+      const out = decompress(new Uint8Array(buf));
+      return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+    })).then(parseBuffer);
+  }
+  function loadLod(name){
+    return fetch(base + encodeURIComponent(name.replace(/\.glb$/i, '.lod.glb')) + '?v=6').then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.arrayBuffer();
+    }).then(parseBuffer);
+  }
+  if (!packedModel[file]) return loadPlain(file).then((group) => ({ group, quality: 'native' }));
+  return loadLod(file).then((group) => ({ group, quality: 'low' }))
+    .catch((err) => { window.__skelioTimes.lodError = String(err && (err.stack || err.message) || err); return loadBrotli(file).then((group) => ({ group, quality: 'high' })); })
+    .catch(() => loadGzip(file).then((group) => ({ group, quality: 'high' })))
+    .catch(() => loadPlain(file).then((group) => ({ group, quality: 'high' })));
+}
+function disposeObject(root){
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (!obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach((mat) => {
+      Object.keys(mat).forEach((key) => {
+        const value = mat[key];
+        if (value && value.isTexture) value.dispose();
+      });
+      mat.dispose();
+    });
   });
 }
+function placeModel(group, pose){
+  group.rotation.set(pose.x, group.userData.faceYaw + pose.y, pose.z);
+  group.position.set(0, 0, 0);
+  group.scale.set(1, 1, 1);
+  group.updateMatrixWorld(true);
+  const ref = fitRef[group.userData.fitFile];
+  const inner = group.children[0];
+  if (ref && inner){
+    const local = new THREE.Box3(
+      new THREE.Vector3(ref.min[0], ref.min[1], ref.min[2]),
+      new THREE.Vector3(ref.max[0], ref.max[1], ref.max[2])
+    );
+    const world = local.clone().applyMatrix4(inner.matrixWorld);
+    const center = new THREE.Vector3();
+    world.getCenter(center);
+    group.position.x -= center.x;
+    group.position.z -= center.z;
+    group.position.y += groundY - world.min.y;
+    group.updateMatrixWorld(true);
+    return group.position.y;
+  }
+  return seat(group);
+}
+const highJob = new Array(N);
+const detailBtn = document.getElementById('detailBtn');
+function syncDetail(spec, index){
+  if (!window.__detailReady || !detailBtn) return;
+  const packed = !!(spec && packedModel[spec.model]);
+  detailBtn.hidden = !packed;
+  if (!packed) return;
+  const quality = (insects[index] && insects[index].quality) || 'low';
+  if (quality === 'high'){
+    detailBtn.disabled = true;
+    detailBtn.textContent = '原檔高細節';
+  } else if (quality === 'loading'){
+    detailBtn.disabled = true;
+    detailBtn.textContent = '原檔載入中';
+  } else if (quality === 'error'){
+    detailBtn.disabled = false;
+    detailBtn.textContent = '重試原檔';
+  } else {
+    detailBtn.disabled = true;
+    detailBtn.textContent = '低細節';
+  }
+}
+function abortHigh(index){
+  const job = highJob[index];
+  if (!job) return;
+  job.token = -1;
+  highJob[index] = null;
+  if (job.controller) job.controller.abort();
+  if (insects[index] && insects[index].quality === 'loading') insects[index].quality = 'low';
+}
+function abortOtherHigh(keep){
+  for (let i = 0; i < N; i++) if (i !== keep) abortHigh(i);
+}
+function beginHigh(index){
+  const spec = specimens[index];
+  const current = insects[index];
+  if (!spec || !current || !packedModel[spec.model]) return;
+  if (current.quality === 'high' || current.quality === 'loading' || current.quality === 'native') return;
+  if (highJob[index] && highJob[index].controller) highJob[index].controller.abort();
+  const token = (highJob[index] ? highJob[index].token : 0) + 1;
+  const controller = new AbortController();
+  highJob[index] = { token, controller };
+  current.quality = 'loading';
+  syncDetail(spec, index);
+  const brotliReady = ensureBrotli();
+  const base = 'models/';
+  const file = spec.model;
+  const parseBuffer = (buffer) => new Promise((resolve, reject) => {
+    gltfLoader.parse(buffer, base, (gltf) => {
+      try {
+        if (!gltf || !gltf.scene) throw new Error('模型是空的');
+        resolve(prepareModel(gltf.scene, file));
+      } catch (err) { reject(err); }
+    }, reject);
+  });
+  fetch(base + encodeURIComponent(file) + '.br?v=6', { signal: controller.signal }).then((res) => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.arrayBuffer();
+  }).then((buf) => brotliReady.then((decompress) => {
+    const out = decompress(new Uint8Array(buf));
+    return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+  })).then(parseBuffer).then((group) => {
+    const job = highJob[index];
+    if (!job || job.token !== token || active !== index){
+      disposeObject(group);
+      if (job && job.token === token && insects[index] && insects[index].quality === 'loading'){
+        insects[index].quality = 'low';
+        highJob[index] = null;
+        syncDetail(specimens[index], index);
+      }
+      return;
+    }
+    const prev = insects[index];
+    const restY = placeModel(group, poses[index] || poses[0]);
+    group.userData.index = index;
+    group.visible = true;
+    if (prev && prev.mesh){
+      scene.remove(prev.mesh);
+      disposeObject(prev.mesh);
+    }
+    scene.add(group);
+    insects[index] = { mesh: group, restY, seed: prev ? prev.seed : index * 1.7, quality: 'high' };
+    highJob[index] = null;
+    window.__skelioTimes.highSwap = Math.round(performance.now());
+    syncDetail(spec, index);
+  }).catch((err) => {
+    if (err && err.name === 'AbortError') return;
+    const job = highJob[index];
+    if (!job || job.token !== token) return;
+    highJob[index] = null;
+    if (insects[index] && insects[index].quality !== 'high') insects[index].quality = 'error';
+    window.__skelioTimes.highError = String(err && (err.message || err) || 'high');
+    console.error('高細節載入失敗', err);
+    syncDetail(spec, index);
+  });
+}
+if (detailBtn){
+  detailBtn.addEventListener('click', () => {
+    const current = insects[active];
+    if (!current || current.quality !== 'error') return;
+    beginHigh(active);
+  });
+}
+window.__detailReady = true;
 
 function seat(group){
   group.position.set(0, 0, 0);
@@ -633,15 +922,20 @@ function ensure(i, quiet){
   if (inflight[i]) return inflight[i];
   const spec = specimens[i];
   if (!quiet) showHint('LOADING', false);
-  const job = loadModel(spec).then(group => {
+  const job = loadModel(spec).then(result => {
     if (insects[i]) return insects[i];
-    const pose = poses[i] || poses[0];
-    group.rotation.set(pose.x, pose.y, pose.z);
-    const restY = seat(group);
+    const group = result.group;
+    const restY = placeModel(group, poses[i] || poses[0]);
     group.userData.index = i;
     group.visible = i === active;
     scene.add(group);
-    insects[i] = { mesh: group, restY, seed: i * 1.7 };
+    insects[i] = { mesh: group, restY, seed: i * 1.7, quality: result.quality };
+    if (i === active){
+      if (window.__skelioTimes.lowReady == null) window.__skelioTimes.lowReady = Math.round(performance.now());
+      requestAnimationFrame(() => {
+        if (window.__skelioTimes.lowPaint == null) window.__skelioTimes.lowPaint = Math.round(performance.now());
+      });
+    }
     return insects[i];
   }).catch(err => {
     inflight[i] = null;
@@ -660,17 +954,21 @@ function focusIndex(i, unknown){
   const index = ((i % N) + N) % N;
   active = index;
   mode = 'inspect';
+  abortOtherHigh(index);
   updateHUD(index);
   return ensure(index).then(() => {
     if (active !== index) return;
     showOnly(index);
+    startScenery();
     if (unknown) showHint('找不到此標本', true);
-    else showHint('DRAG  ·  SCROLL', false);
-    specimens.forEach((_, k) => {
-      if (k !== index) ensure(k, true).catch(err => console.error('預載失敗', err));
-    });
+    else {
+      showHint('DRAG  ·  ZOOM', false);
+      if (window.__skelioTimes.lowInteractive == null) window.__skelioTimes.lowInteractive = Math.round(performance.now());
+    }
+    requestAnimationFrame(() => { if (active === index) beginHigh(index); });
   }).catch((err) => {
     if (active !== index) return;
+    startScenery();
     console.error('模型載入失敗', err);
     showHint(loadFailText(), true);
   });
@@ -702,6 +1000,9 @@ focusIndex(startIdx, unknownSpecimen);
 
 let orbitY = 0.35, orbitX = 0.22;
 let targetY = 0.35, targetX = 0.22;
+let viewDist = 5.4;
+const viewDistMin = 2.1;
+const viewDistMax = 9.2;
 let velY = 0, velX = 0;
 let dragging = false;
 let moved = false;
@@ -710,8 +1011,26 @@ let gestureDx = 0, gestureDy = 0;
 let orbitAtDownY = 0.35, orbitAtDownX = 0.22;
 let wheelLock = 0;
 
+const pointers = new Map();
+let pinch = null;
+function pointerSpan(){
+  const pts = [...pointers.values()];
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+function wheelZoomStep(e){
+  const line = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+  return Math.max(-0.55, Math.min(0.55, e.deltaY * line * 0.0045));
+}
 wrap.style.touchAction = 'none';
 wrap.addEventListener('pointerdown', (e) => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size >= 2){
+    pinch = { span: Math.max(pointerSpan(), 1), dist: viewDist };
+    dragging = false;
+    moved = true;
+    return;
+  }
   dragging = true;
   moved = false;
   gestureDx = 0;
@@ -726,8 +1045,16 @@ wrap.addEventListener('pointerdown', (e) => {
   document.body.classList.add('dragging');
 });
 wrap.addEventListener('pointermove', (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  if (pinch && pointers.size >= 2){
+    const span = pointerSpan();
+    if (pinch.span > 8 && span > 8){
+      viewDist = Math.max(viewDistMin, Math.min(viewDistMax, pinch.dist * (pinch.span / span)));
+    }
+    return;
+  }
   if (!dragging) return;
   const dx = e.clientX - lastPX;
   const dy = e.clientY - lastPY;
@@ -748,7 +1075,25 @@ wrap.addEventListener('pointermove', (e) => {
   velY = dx * 0.005;
   velX = dy * 0.003;
 });
-function endDrag(){
+function endDrag(e){
+  const pinching = pointers.size >= 2;
+  if (e && e.pointerId != null) pointers.delete(e.pointerId);
+  if (pinching){
+    pinch = null;
+    dragging = false;
+    moved = true;
+    gestureDx = 0;
+    gestureDy = 0;
+    if (pointers.size === 1){
+      const rest = [...pointers.values()][0];
+      lastPX = rest.x;
+      lastPY = rest.y;
+      dragging = true;
+      return;
+    }
+    document.body.classList.remove('dragging');
+    return;
+  }
   if (mobileLayout() && moved && Math.abs(gestureDx) > 48 && Math.abs(gestureDx) > Math.abs(gestureDy)){
     focusIndex(active + (gestureDx < 0 ? 1 : -1));
   }
@@ -758,13 +1103,11 @@ function endDrag(){
 wrap.addEventListener('pointerup', endDrag);
 wrap.addEventListener('pointercancel', endDrag);
 
-window.addEventListener('wheel', (e) => {
+wrap.addEventListener('wheel', (e) => {
   e.preventDefault();
-  if (performance.now() < wheelLock) return;
-  if (Math.abs(e.deltaY) < 12) return;
-  wheelLock = performance.now() + 700;
-  focusIndex(active + (e.deltaY > 0 ? 1 : -1));
-}, { passive:false });
+  e.stopPropagation();
+  viewDist = Math.max(viewDistMin, Math.min(viewDistMax, viewDist + wheelZoomStep(e)));
+}, { passive: false });
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown') focusIndex(active + 1);
@@ -798,7 +1141,7 @@ function tick(now){
   }
   motes.geometry.attributes.position.needsUpdate = true;
 
-  const dist = 5.4;
+  const dist = viewDist;
   camPos.set(Math.sin(orbitY) * dist, 0.15 + orbitX * 1.6, Math.cos(orbitY) * dist);
   camAim.set(0, -0.45, 0);
 

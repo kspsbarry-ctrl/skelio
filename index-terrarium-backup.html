@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<!-- 注意：請用本機伺服器開啟（例如 Cursor 的 Live Server 擴充功能），不要直接雙擊 HTML 檔，否則瀏覽器會封鎖從 file:// 載入 .glb 模型。 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>素樞 SKELIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+<script>
+window.SKELIO_TANK_RESPONSE = fetch('models/%E7%94%9F%E6%85%8B%E7%AE%B1.glb?v=2', { priority: 'high' });
+window.SKELIO_TANK_RESPONSE.catch(function () {});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<style>
+  :root{
+    --ink:#1c1b18;
+    --ink-secondary:#4a4740;
+    --paper:#f6f5f2;
+    --mute:#57534c;
+    --accent:#8b6229;
+    --glass-bg:rgba(252,251,248,0.86);
+    --glass-border:rgba(28,27,24,0.12);
+    --frame-top:56px;
+    --frame-right:48px;
+    --frame-bottom:52px;
+    --frame-left:48px;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ min-height:100%; background:var(--paper); color:var(--ink); overflow-x:hidden; overflow-y:hidden; scrollbar-width:none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar{ display:none; }
+  body.inside{ overflow-y:auto; }
+  body{ font-family:'Noto Serif TC', serif; }
+  canvas{ position:fixed; inset:0; z-index:1; display:block; cursor:pointer; touch-action:none; width:100%; height:100%; max-width:100%; }
+  .scroll-track{
+    position:relative; width:1px; height:100vh; pointer-events:none; z-index:0;
+  }
+  body.inside .scroll-track{ height:560vh; }
+  body.inside canvas{ cursor:grab; }
+  body.inside.dragging canvas{ cursor:grabbing; }
+  .page-nav{
+    position:fixed; z-index:5; pointer-events:auto;
+    top:max(8px, calc((var(--frame-top) - 44px) / 2));
+    left:max(12px, calc(var(--frame-left) * 0.28));
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:44px; min-height:44px; padding:0 16px;
+    border:1px solid rgba(28,27,24,0.22); border-radius:999px;
+    background:rgba(246,245,242,0.94); color:var(--ink);
+    font-family:'Noto Serif TC', serif; font-size:15px; line-height:1;
+    text-decoration:none;
+  }
+  .page-nav:hover{ border-color:var(--accent); color:var(--accent); }
+  .page-nav:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  .mark{
+    position:fixed; top:calc((var(--frame-top) - 14px) / 2); left:calc(max(12px, var(--frame-left) * 0.28) + 132px); z-index:2;
+    font-family:'Cinzel', serif; font-size:12px; font-weight:500; letter-spacing:.32em;
+    color:var(--ink-secondary); pointer-events:none;
+  }
+  .hud{
+    position:fixed; inset:0; z-index:2; pointer-events:none;
+  }
+  .open, .back, .reset{
+    pointer-events:auto; border:0; background:transparent; color:var(--ink);
+    font-family:'Cinzel', serif; letter-spacing:.36em; cursor:pointer;
+  }
+  .open{
+    position:fixed; left:50%; bottom:calc(var(--frame-bottom) + 4.5vh); transform:translateX(-50%);
+    font-size:12px; opacity:0; pointer-events:none;
+    transition:opacity .6s ease;
+  }
+  .open.ready{ opacity:1; color:var(--ink); pointer-events:auto; }
+  .open span{
+    display:block; width:1px; height:36px; margin:14px auto 0; background:var(--ink); opacity:.35;
+    position:relative; overflow:hidden;
+  }
+  .open span::after{
+    content:''; position:absolute; left:0; top:-100%; width:100%; height:100%;
+    background:var(--ink); animation:drip 1.8s ease-in-out infinite;
+  }
+  @keyframes drip{ 0%{ top:-100%; } 70%{ top:100%; } 100%{ top:100%; } }
+  .back, .reset{
+    position:fixed; top:calc((var(--frame-top) - 28px) / 2); right:calc(var(--frame-right) * 0.4); font-size:11px; font-weight:500;
+    padding:6px 12px; border-radius:999px;
+    color:var(--ink-secondary); opacity:0;
+    pointer-events:none; transition:opacity .45s ease, background .2s ease, color .2s ease;
+  }
+  .back:hover, .reset:hover{ background:rgba(28,27,24,0.07); color:var(--ink); }
+  .reset{ right:calc(var(--frame-right) * 0.4 + 86px); }
+  body.inside .back,
+  body.inside.focusing .reset{ opacity:1; pointer-events:auto; }
+  body.inside .open{ opacity:0; pointer-events:none; }
+  .status{
+    position:fixed; left:calc(var(--frame-left) + 16px); bottom:calc(var(--frame-bottom) + 14px);
+    font-family:'Cinzel', serif; font-size:11px; letter-spacing:.22em; opacity:0;
+    transition:opacity .6s ease; pointer-events:none;
+    max-width:min(78vw, 460px); line-height:1.7; color:var(--mute);
+  }
+  .status.on{ opacity:1; }
+  .status.is-tank{
+    left:50%; right:auto; top:50%; bottom:auto; width:auto; max-width:none;
+    transform:translate(-50%, -50%); text-align:center; letter-spacing:0;
+  }
+  .tank-load{
+    position:relative; width:96px; height:96px; color:var(--ink);
+  }
+  .tank-load-spin{
+    display:block; width:100%; height:100%;
+    animation:skelio-spin 1.2s linear infinite;
+  }
+  .tank-load-track, .tank-load-arc{ fill:none; stroke-width:2.5; }
+  .tank-load-track{ stroke:rgba(28,27,24,0.16); }
+  .tank-load-arc{
+    stroke:currentColor; stroke-linecap:round;
+    transform-box:fill-box; transform-origin:center; transform:rotate(-90deg);
+  }
+  .tank-load-pct{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'Cinzel', serif; font-size:15px; font-weight:500; letter-spacing:.04em;
+    font-variant-numeric:tabular-nums; color:var(--ink);
+  }
+  .focus-name{ display:none; }
+  .scroll-hud{
+    position:fixed; left:50%; bottom:calc(var(--frame-bottom) + 16px); transform:translateX(-50%);
+    z-index:3; display:flex; align-items:center; gap:14px;
+    padding:9px 20px; border-radius:999px;
+    background:var(--glass-bg); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--glass-border);
+    box-shadow:0 10px 30px rgba(28,27,24,0.08);
+    opacity:0; pointer-events:none; transition:opacity .45s ease;
+    font-family:'Cinzel', serif; font-size:11px; font-weight:500; letter-spacing:.18em; color:var(--ink);
+  }
+  body.inside .scroll-hud{ opacity:1; }
+  .scroll-hud-bar{
+    width:110px; height:3px; border-radius:999px; background:rgba(28,27,24,0.14);
+    overflow:hidden; position:relative;
+  }
+  .scroll-hud-fill{
+    position:absolute; left:0; top:0; bottom:0; width:0%;
+    background:var(--ink); border-radius:999px; transition:width 0.08s linear;
+  }
+  .specimen-card{
+    position:fixed; left:0; top:0; z-index:4;
+    width:min(316px, 86vw); padding:20px 22px 18px;
+    border-radius:20px;
+    background:var(--glass-bg);
+    backdrop-filter:blur(24px) saturate(140%);
+    -webkit-backdrop-filter:blur(24px) saturate(140%);
+    border:1px solid var(--glass-border);
+    box-shadow:0 20px 44px rgba(28,27,24,0.11), 0 2px 6px rgba(28,27,24,0.05);
+    color:var(--ink);
+    opacity:0; pointer-events:none;
+    transform:translate3d(-9999px,-9999px,0) scale(0.96);
+    transition:opacity .26s cubic-bezier(.22,1,.36,1), box-shadow .26s ease;
+    cursor:pointer;
+  }
+  .specimen-card.visible{
+    opacity:1; pointer-events:auto;
+    transform:translate3d(var(--card-x, 24px), var(--card-y, 24px), 0) scale(1);
+  }
+  .specimen-card:hover{
+    box-shadow:0 24px 52px rgba(28,27,24,0.16), 0 4px 12px rgba(28,27,24,0.08);
+  }
+  .specimen-card-top{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    font-family:'Cinzel', serif; font-size:11px; font-weight:500; letter-spacing:.16em; color:var(--accent);
+  }
+  .specimen-card-name{
+    font-size:21px; font-weight:600; margin-top:6px; letter-spacing:.02em; line-height:1.25; color:var(--ink);
+  }
+  .specimen-card-latin{
+    font-style:italic; font-size:13px; color:var(--ink-secondary); margin-top:3px; line-height:1.35;
+  }
+  .specimen-card-meta{
+    font-size:12px; color:var(--mute); margin-top:10px; letter-spacing:.03em;
+  }
+  .specimen-card-summary{
+    font-size:13px; line-height:1.6; color:var(--ink-secondary); margin-top:8px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .specimen-card-footer{
+    display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:12px;
+    border-top:1px solid rgba(28,27,24,0.1);
+  }
+  .specimen-card-price{
+    font-family:'Cinzel', serif; font-size:15px; font-weight:600; letter-spacing:.06em; color:var(--ink);
+  }
+  .specimen-card-actions{
+    display:flex; align-items:center; gap:10px;
+  }
+  .card-share-btn{
+    border:1px solid rgba(28,27,24,0.22); background:rgba(255,255,255,0.78);
+    color:var(--ink); border-radius:999px; padding:6px 13px;
+    font-size:12px; font-family:'Noto Serif TC', serif; cursor:pointer;
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .card-share-btn:hover{ background:#fff; border-color:var(--ink); }
+  .card-plus-btn{
+    width:36px; height:36px; border-radius:50%; border:0;
+    background:var(--ink); color:#fff; font-size:18px; line-height:1;
+    display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:transform .2s ease, background .2s ease;
+  }
+  .card-plus-btn:hover{ transform:scale(1.08); background:#33312b; }
+  @keyframes skelio-spin{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce){
+    .open span::after, .status.is-loading::before, .tank-load-spin{ animation:none; }
+  }
+  @media (max-width:768px), (max-height:520px) and (pointer:coarse){
+    html, body{ max-width:100%; overflow-x:hidden; }
+    canvas{
+      top:0; right:0; bottom:auto; left:0;
+      width:100%; max-width:100%;
+      height:100vh; height:100dvh;
+    }
+    :root{
+      --frame-top:calc(18px + env(safe-area-inset-top, 0px));
+      --frame-right:calc(12px + env(safe-area-inset-right, 0px));
+      --frame-bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+      --frame-left:calc(12px + env(safe-area-inset-left, 0px));
+    }
+    .page-nav{
+      top:calc(var(--frame-top) + 8px);
+      left:calc(var(--frame-left) + 8px);
+    }
+    .mark{
+      top:calc(var(--frame-top) + 20px);
+      left:calc(var(--frame-left) + 132px);
+      font-size:clamp(11px, 3.2vw, 13px);
+      letter-spacing:.22em;
+    }
+    .open{
+      bottom:calc(var(--frame-bottom) + 14px);
+      min-width:44px; min-height:44px;
+      padding:12px 18px;
+      font-size:clamp(12px, 3.4vw, 14px);
+    }
+    .back, .reset{
+      top:calc(var(--frame-top) + 6px);
+      left:auto;
+      min-width:44px; min-height:44px;
+      padding:0 14px;
+      font-size:12px; letter-spacing:.14em;
+      display:inline-flex; align-items:center; justify-content:center;
+      white-space:nowrap;
+    }
+    .back{ right:calc(var(--frame-right) + 8px); }
+    .reset{ right:calc(var(--frame-right) + 92px); }
+    .status{
+      left:calc(var(--frame-left) + 12px);
+      right:calc(var(--frame-right) + 12px);
+      bottom:calc(var(--frame-bottom) + 108px);
+      max-width:none; text-align:center;
+      font-size:clamp(11px, 3vw, 13px);
+    }
+    body.inside .status{
+      top:calc(var(--frame-top) + 96px);
+      bottom:auto;
+    }
+    .status.is-loading::before{
+      content:"";
+      display:inline-block;
+      width:14px; height:14px; margin-right:8px;
+      border-radius:50%;
+      border:2px solid rgba(28,27,24,.25);
+      border-top-color:currentColor;
+      vertical-align:-2px;
+      animation:skelio-spin .8s linear infinite;
+    }
+    .status.is-tank.is-loading::before{ content:none; display:none; }
+    .scroll-hud{
+      left:calc(var(--frame-left) + 8px);
+      right:calc(var(--frame-right) + 8px);
+      top:calc(var(--frame-top) + 52px);
+      bottom:auto; transform:none; width:auto;
+      gap:8px; padding:8px 12px;
+      font-size:10px; letter-spacing:.1em;
+      pointer-events:none;
+    }
+    .scroll-hud-bar{ flex:1 1 auto; width:auto; min-width:36px; }
+    #scrollStageLabel{
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:42vw;
+    }
+    .specimen-card{
+      left:calc(var(--frame-left) + 8px);
+      right:calc(var(--frame-right) + 8px);
+      top:auto;
+      bottom:calc(var(--frame-bottom) + 8px);
+      width:auto;
+      max-height:min(46dvh, 420px);
+      overflow:auto;
+      -webkit-overflow-scrolling:touch;
+      overscroll-behavior:contain;
+      padding:16px 16px 14px;
+      transform:translate3d(0, 24px, 0);
+    }
+    .specimen-card.visible{ transform:none; }
+    .specimen-card-name{ font-size:clamp(18px, 5vw, 22px); }
+    .specimen-card-summary{ -webkit-line-clamp:4; }
+    .specimen-card-footer{ flex-wrap:wrap; gap:8px; }
+    .card-share-btn, .card-plus-btn{ min-width:44px; min-height:44px; }
+    .card-plus-btn{ width:44px; height:44px; }
+  }
+</style>
+</head>
+<body>
+<div class="hud">
+  <a class="page-nav" id="specimenLink" href="artifacts/merged-no-terrarium.html">標本展示</a>
+  <div class="mark">SKELIO</div>
+  <button class="open" id="open" type="button">OPEN<span></span></button>
+  <button class="reset" id="reset" type="button">RESET</button>
+  <button class="back" id="back" type="button">BACK</button>
+  <div class="focus-name" id="focusName"></div>
+  <div class="specimen-card" id="specimenCard" role="dialog" aria-label="標本資訊卡">
+    <div class="specimen-card-top">
+      <span id="cardCode">#1000</span>
+      <span id="cardOrigin">ORIGIN</span>
+    </div>
+    <div class="specimen-card-name" id="cardName">標本名稱</div>
+    <div class="specimen-card-latin" id="cardLatin">Latin name</div>
+    <div class="specimen-card-meta" id="cardMeta">體長 —</div>
+    <div class="specimen-card-summary" id="cardSummary"></div>
+    <div class="specimen-card-footer">
+      <div class="specimen-card-price" id="cardPrice"></div>
+      <div class="specimen-card-actions">
+        <button class="card-share-btn" id="cardShareBtn" type="button">分享</button>
+        <button class="card-plus-btn" id="cardPlusBtn" type="button" title="查看標本詳情">+</button>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hud" id="scrollHud">
+    <span id="scrollStageLabel">ORBIT · ZOOM</span>
+    <div class="scroll-hud-bar"><div class="scroll-hud-fill" id="scrollHudFill"></div></div>
+    <span id="scrollPctLabel">0%</span>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div>
+<div class="scroll-track" id="scrollTrack" aria-hidden="true"></div>
+<script src="lib/meshopt_decoder.js"></script>
+<script src="specimens.js"></script>
+<script>
+const statusEl = document.getElementById('status');
+function showTankProgress(pct){
+  const shown = Math.max(0, Math.min(100, pct));
+  statusEl.classList.add('on', 'is-tank');
+  statusEl.classList.remove('is-loading');
+  let load = statusEl.querySelector('.tank-load');
+  if (!load) {
+    statusEl.textContent = '';
+    statusEl.insertAdjacentHTML('beforeend',
+      '<div class="tank-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="生態箱載入進度">' +
+      '<svg class="tank-load-spin" viewBox="0 0 80 80" aria-hidden="true">' +
+      '<circle class="tank-load-track" cx="40" cy="40" r="30"></circle>' +
+      '<circle class="tank-load-arc" cx="40" cy="40" r="30" pathLength="100"></circle>' +
+      '</svg><span class="tank-load-pct"></span></div>');
+    load = statusEl.querySelector('.tank-load');
+  }
+  load.setAttribute('aria-valuenow', String(shown));
+  const arc = load.querySelector('.tank-load-arc');
+  arc.setAttribute('stroke-dasharray', Math.max(12, shown) + ' 100');
+  const label = load.querySelector('.tank-load-pct');
+  const next = shown + '%';
+  if (label.textContent !== next) label.textContent = next;
+}
+function showStatus(text){
+  if (!statusEl) return;
+  if (typeof text === 'string' && text.indexOf('LOADING TANK') === 0) {
+    const match = text.match(/(\d+)\s*%/);
+    showTankProgress(match ? Number(match[1]) : 0);
+    return;
+  }
+  statusEl.classList.remove('is-tank');
+  statusEl.textContent = text;
+  statusEl.classList.add('on');
+  statusEl.classList.toggle('is-loading', typeof text === 'string' && /^(LOADING|DETECTING|VERIFYING)/.test(text));
+}
+function loadFailText(){
+  return location.protocol === 'file:' ? '載入失敗 · 請以 Live Server 開啟' : '載入失敗';
+}
+function boot(){
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function mobileLayout(){
+  return matchMedia('(max-width: 768px), (max-height: 520px) and (pointer: coarse)').matches;
+}
+function mobileNow(){
+  return mobileLayout() || matchMedia('(pointer: coarse)').matches;
+}
+function pixelCap(){
+  return mobileNow() ? 1.25 : 1.5;
+}
+const retiredTankModel = { '巴拉望.glb': true, '巨顎叉角.glb': true };
+const beetles = (Array.isArray(SKELIO.tank) ? SKELIO.tank : []).filter(spec => spec && typeof spec.model === 'string' && spec.model && !retiredTankModel[spec.model]);
+let seats = [];
+let contextLost = false;
+let frameId = 0;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf6f5f2);
+const camera = new THREE.PerspectiveCamera(32, innerWidth/innerHeight, 0.2, 100);
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: !mobileNow() });
+} catch (err) {
+  console.error('WebGL 初始化失敗', err);
+  showStatus('此瀏覽器不支援 WebGL');
+  return;
+}
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+if (mobileNow() && renderer.shadowMap) renderer.shadowMap.enabled = false;
+document.body.appendChild(renderer.domElement);
+renderer.domElement.style.touchAction = 'none';
+function fitRenderer(){
+  const w = renderer.domElement.clientWidth || innerWidth;
+  const h = renderer.domElement.clientHeight || innerHeight || 1;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, pixelCap()));
+  if (mobileNow() && renderer.shadowMap) renderer.shadowMap.enabled = false;
+  renderer.setSize(w, h, false);
+}
+fitRenderer();
+requestAnimationFrame(fitRenderer);
+renderer.domElement.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  contextLost = true;
+  cancelAnimationFrame(frameId);
+  showStatus('顯示中斷');
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  contextLost = false;
+  if (statusEl.textContent === '顯示中斷') {
+    statusEl.textContent = '';
+    statusEl.classList.remove('on', 'is-loading', 'is-tank');
+  }
+  cancelAnimationFrame(frameId);
+  frameId = requestAnimationFrame(tick);
+});
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.92));
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe8e4dc, 0.68));
+const key = new THREE.DirectionalLight(0xfff8ee, 0.95);
+key.position.set(3, 6, 4);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xe7ece4, 0.55);
+fill.position.set(-4, 2, -2);
+scene.add(fill);
+const skyMat = new THREE.MeshBasicMaterial({
+  color: 0x1d4a28,
+  side: THREE.BackSide,
+  depthWrite: false,
+  depthTest: false
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(42, 64, 48), skyMat);
+sky.name = 'sky-sphere';
+sky.frustumCulled = false;
+sky.renderOrder = -1;
+sky.rotation.y = Math.PI / 2 + Math.PI / 6;
+scene.add(sky);
+if (location.protocol !== 'file:'){
+  new THREE.TextureLoader().load('backgrounds/moss-seamless.jpg', (tex) => {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(9, 8);
+    tex.offset.set(0, 0.5);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 8;
+    skyMat.map = tex;
+    skyMat.color.setHex(0xffffff);
+    skyMat.needsUpdate = true;
+  });
+}
+
+const loader = new THREE.GLTFLoader();
+const dracoLoader = new THREE.DRACOLoader();
+dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+loader.setDRACOLoader(dracoLoader);
+function fetchModel(file, priority){
+  const url = 'models/' + encodeURIComponent(file) + '?v=2';
+  const init = {};
+  if (priority) init.priority = priority;
+  let lastPct = -1;
+  const pending = (file === '生態箱.glb' && window.SKELIO_TANK_RESPONSE)
+    ? window.SKELIO_TANK_RESPONSE
+    : fetch(url, init);
+  if (file === '生態箱.glb') window.SKELIO_TANK_RESPONSE = null;
+  return pending.then((res) => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const total = Number(res.headers.get('content-length')) || 0;
+    if (priority !== 'high' || !res.body || !total || !res.body.getReader) return res.arrayBuffer();
+    const reader = res.body.getReader();
+    const chunks = [];
+    let received = 0;
+    const read = () => reader.read().then(({ done, value }) => {
+      if (done) {
+        const buf = new Uint8Array(received);
+        let offset = 0;
+        for (let i = 0; i < chunks.length; i++) {
+          buf.set(chunks[i], offset);
+          offset += chunks[i].length;
+        }
+        return buf.buffer;
+      }
+      chunks.push(new Uint8Array(value));
+      received += value.length;
+      const pct = Math.min(99, Math.round(received / total * 100));
+      if (pct !== lastPct) {
+        lastPct = pct;
+        showStatus('LOADING TANK  ' + pct + '%');
+      }
+      return read();
+    });
+    return read();
+  });
+}
+function parseModel(buf){
+  const head = buf ? new Uint8Array(buf, 0, 4) : [];
+  const magic = String.fromCharCode(head[0], head[1], head[2], head[3]);
+  if (magic !== 'glTF') return Promise.reject(new Error('模型資料不完整'));
+  return new Promise((resolve, reject) => {
+    loader.parse(buf, 'models/', resolve, (err) => reject(err));
+  });
+}
+const tankBytes = fetchModel('生態箱.glb', 'high');
+let boxMesh = null;
+let tankMeshes = [];
+let insectGroups = [];
+let seatCatalog = [];
+let tankReady = false;
+let boxSize = new THREE.Vector3(1, 1, 1);
+let phase = 'loading';
+let enterStart = 0;
+let leaveStart = 0;
+let focusedInsect = null;
+let dragMoved = false;
+const homeFocus = new THREE.Vector3();
+let homeRadius = 6;
+const pickRay = new THREE.Raycaster();
+const pickNdc = new THREE.Vector2();
+const coverPos = new THREE.Vector3();
+const insidePos = new THREE.Vector3();
+const lookCover = new THREE.Vector3();
+const lookInside = new THREE.Vector3();
+let orbitYaw = 0, orbitPitch = 0.22, targetOrbitYaw = 0, targetOrbitPitch = 0.22;
+let radius = 6, targetRadius = 6;
+let radiusMin = 1.2, radiusMax = 12;
+const focus = new THREE.Vector3();
+let dragging = false, lastX = 0, lastY = 0, velYaw = 0;
+
+const glbCache = new Map();
+const packedModel = { '巨扁.glb': true, '婆羅洲南洋大兜蟲.glb': true, '龍荔天牛.glb': true };
+const fitRef = {
+  '巨扁.glb': { min:[-0.489777,0,-0.237427], max:[0.489746,0.218399,0.237701], center:[-0.000015,0.1092,0.000137], size:[0.979523,0.218399,0.475128] },
+  '婆羅洲南洋大兜蟲.glb': { min:[-0.2995,0,-0.489349], max:[0.300171,0.350037,0.489472], center:[0.000336,0.175018,0.000061], size:[0.59967,0.350037,0.978821] },
+  '龍荔天牛.glb': { min:[-0.490387,0,-0.343842], max:[0.49115,0.231514,0.344116], center:[0.000381,0.115757,0.000137], size:[0.981537,0.231514,0.687958] }
+};
+function ensureMeshopt(){
+  if (!window.MeshoptDecoder) return Promise.resolve();
+  const ready = MeshoptDecoder.ready;
+  const done = ready && typeof ready.then === 'function' ? ready : Promise.resolve();
+  return done.then(() => { loader.setMeshoptDecoder(MeshoptDecoder); });
+}
+function parseGLB(buf){
+  return new Promise((resolve, reject) => {
+    loader.parse(buf, 'models/', resolve, (err) => reject(err));
+  });
+}
+function ensureBrotli(){
+  if (!window.skelioBrotli){
+    window.skelioBrotli = import(new URL('/lib/brotli/brotli_dec_wasm.js', location.href).href).then((mod) => mod.default().then(() => mod.decompress));
+  }
+  return window.skelioBrotli;
+}
+function loadPlainGLB(file){
+  return new Promise((resolve, reject) => {
+    loader.load('models/' + encodeURIComponent(file) + '?v=2', resolve, undefined, reject);
+  });
+}
+function loadLodGLB(file){
+  return fetch('models/' + encodeURIComponent(file.replace(/\.glb$/i, '.lod.glb')) + '?v=6').then((res) => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.arrayBuffer();
+  }).then(parseGLB);
+}
+function loadBrotliGLB(file){
+  return fetch('models/' + encodeURIComponent(file) + '.br?v=6').then((res) => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.arrayBuffer();
+  }).then((buf) => ensureBrotli().then((decompress) => {
+    const out = decompress(new Uint8Array(buf));
+    return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+  })).then(parseGLB);
+}
+function loadGLB(file){
+  if (!file || typeof file !== 'string' || retiredTankModel[file]){
+    return Promise.reject(new Error('缺少模型'));
+  }
+  if (glbCache.has(file)) return glbCache.get(file);
+  const job = ensureMeshopt().then(() => {
+    if (!packedModel[file]) return loadPlainGLB(file).then((gltf) => { gltf.userData = { quality: 'native' }; return gltf; });
+    return loadLodGLB(file).then((gltf) => { gltf.userData = { quality: 'low' }; return gltf; })
+      .catch((err) => {
+        console.error('低細節載入失敗', file, err);
+        return loadBrotliGLB(file).then((gltf) => { gltf.userData = { quality: 'high' }; return gltf; });
+      });
+  });
+  glbCache.set(file, job);
+  job.catch(() => { glbCache.delete(file); });
+  return job;
+}
+const beetleReady = Promise.all(beetles.map((spec) => loadGLB(spec.model).catch((err) => {
+  console.error('預載失敗', spec.model, err);
+})));
+Promise.all([tankBytes.catch(() => {}), beetleReady]).then(releaseTextures, releaseTextures);
+
+function fitCreature(obj, target, file){
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  const ref = fitRef[file];
+  if (ref){
+    center.fromArray(ref.center);
+    size.fromArray(ref.size);
+  } else {
+    box.getSize(size);
+    box.getCenter(center);
+  }
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const fitted = target / maxDim;
+  obj.scale.setScalar(fitted);
+  if (ref) obj.position.set(-center.x * fitted, -ref.min[1] * fitted, -center.z * fitted);
+  else obj.position.copy(center).multiplyScalar(-fitted);
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    o.castShadow = false;
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    mats.forEach(m => {
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = -1;
+      m.polygonOffsetUnits = -1;
+      if (typeof m.metalness === 'number' && m.metalness > 0.35) m.metalness = 0.35;
+      if (typeof m.roughness === 'number' && m.roughness < 0.32) m.roughness = 0.32;
+    });
+  });
+  const g = new THREE.Group();
+  g.add(obj);
+  g.userData.belly = size.y * fitted * 0.5;
+  g.userData.halfLen = Math.max(size.x, size.z) * fitted * 0.42;
+  g.userData.halfSide = Math.min(size.x, size.z) * fitted * 0.38;
+  g.userData.longAxis = size.x >= size.z ? 'x' : 'z';
+  g.userData.fitFile = file || '';
+  g.userData.fitTarget = target;
+  return g;
+}
+
+const seatPrefs = {
+  '巨扁.glb':     { x: -0.1235, y: 0.5297, z: -0.0905, climb: true,  lift: 1.0277, anchor: [-0.5559, 1.9070, -0.1780], normal: [ 0.7979, 0.2302,  0.5571], mesh: 'tripo_part_4',  patchArea: 0.0390, contactArea: 0.0390 },
+  '彩虹+藍.glb':  { x:  0.2246, y: 0.4299, z:  0.0770, climb: true,  lift: 0.8711, anchor: [ 1.0113, 1.5477,  0.1515], normal: [-0.4979, 0.2405,  0.8332], mesh: 'tripo_part_5',  patchArea: 0.0707, contactArea: 0.0454 },
+  '戰神大兜.glb': { x:  0.0774, y: 0.4202, z: -0.0100, climb: false, lift: 0.9879, anchor: [ 0.3483, 1.5127, -0.0196], normal: [-0.3878, 0.7862,  0.4811], mesh: 'tripo_part_16', patchArea: 0.0519, contactArea: 0.0457 },
+  '婆羅洲南洋大兜蟲.glb': { x:  0.2610, y: 0.6487, z:  0.1685, climb: true,  lift: 1.1411, anchor: [ 1.1753, 2.3354,  0.3313], normal: [ 0.0682, 0.0276,  0.9973], mesh: 'tripo_part_5',  patchArea: 0.0682, contactArea: 0.0680 },
+  '龍荔天牛.glb': { x:  0.02, y: 0.24, z: 0.06, climb: false },
+  '長頸鹿.glb':   { x: -0.3618, y: 0.6402, z:  0.1613, climb: true,  lift: 0.8465, anchor: [-1.6287, 2.3048,  0.3172], normal: [-0.0995, 0.1411,  0.9850], mesh: 'tripo_part_11', patchArea: 0.0432, contactArea: 0.0168 },
+  '泰坦天牛.glb': { x:  0.0003, y: 0.5696, z:  0.1114, climb: false, lift: 0.8487, anchor: [ 0.0015, 2.0507,  0.2191], normal: [ 0.1744, 0.9760,  0.1307], mesh: 'tripo_part_8',  patchArea: 0.0417, contactArea: 0.0417 },
+  '彩虹.glb':     { x:  0.1032, y: 0.5307, z: -0.1648, climb: true,  lift: 0.8385, anchor: [ 0.4647, 1.9104, -0.3240], normal: [-0.6157, 0.0266,  0.7876], mesh: 'tripo_part_16', patchArea: 0.0453, contactArea: 0.0372 },
+  '蠍子.glb':     { x:  0.3351, y: 0.5626, z:  0.1372, climb: true,  lift: 0.9913, anchor: [ 1.5089, 2.0254,  0.2699], normal: [ 0.7313, 0.0621,  0.6793], mesh: 'tripo_part_5',  patchArea: 0.0561, contactArea: 0.0510 },
+  '巨人柱.glb':   { x:  0.3615, y: 0.3438, z: -0.2580, climb: false, lift: 0.9726, anchor: [ 1.6275, 1.2376, -0.5074], normal: [-0.0885, 0.9959, -0.0209], mesh: 'tripo_part_80', patchArea: 0.0433, contactArea: 0.0433 },
+  '兔子.glb':     { x: -0.2664, y: 0.6803, z:  0.1389, climb: false, lift: 0.9873, anchor: [-1.1995, 2.4491,  0.2731], normal: [ 0.3710, 0.8526,  0.3679], mesh: 'tripo_part_17', patchArea: 0.0467, contactArea: 0.0467 },
+  '傑森暴龍.glb': { x:  0.1998, y: 0.6994, z:  0.0013, climb: false, lift: 1.0280, anchor: [ 0.8997, 2.5177,  0.0025], normal: [-0.6354, 0.7674,  0.0858], mesh: 'tripo_part_18', patchArea: 0.0652, contactArea: 0.0453 }
+};
+
+const groundRay = new THREE.Raycaster();
+const groundOrigin = new THREE.Vector3();
+const groundDir = new THREE.Vector3();
+const groundSide = new THREE.Vector3();
+function seatGrounded(seat){
+  if (!seat.mesh) return false;
+  groundRay.near = 0.01;
+  groundRay.far = 0.5;
+  const reach = boxSize.y * 0.055;
+  groundSide.crossVectors(seat.normal, seat.tangent).normalize();
+  groundDir.copy(seat.normal).negate();
+  const checks = [[0, 0], [reach, 0], [-reach, 0], [0, reach * 0.65], [0, -reach * 0.65]];
+  let hits = 0;
+  for (let i = 0; i < checks.length; i++){
+    groundOrigin.copy(seat.point)
+      .addScaledVector(seat.tangent, checks[i][0])
+      .addScaledVector(groundSide, checks[i][1])
+      .addScaledVector(seat.normal, 0.26);
+    groundRay.set(groundOrigin, groundDir);
+    const hit = groundRay.intersectObject(seat.mesh, false)[0];
+    if (!hit || hit.distance > 0.4) continue;
+    hits += 1;
+  }
+  return hits >= 4;
+}
+
+function scanTankMesh(mesh, into){
+  if (!mesh.isMesh || !mesh.userData.isTankPart || !mesh.geometry) return;
+  const box = new THREE.Box3().setFromObject(mesh);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  const dims = [size.x, size.y, size.z].sort((a, b) => a - b);
+  if (dims[2] < boxSize.y * 0.14 || dims[1] < boxSize.y * 0.055) return;
+  const axis = new THREE.Vector3(1, 0, 0);
+  if (size.y >= size.x && size.y >= size.z) axis.set(0, 1, 0);
+  else if (size.z >= size.x && size.z >= size.y) axis.set(0, 0, 1);
+  const pos = mesh.geometry.attributes && mesh.geometry.attributes.position;
+  if (!pos) return;
+  const index = mesh.geometry.index;
+  const triCount = index ? index.count / 3 : pos.count / 3;
+  const step = Math.max(1, Math.floor(triCount / 180));
+  const vA = new THREE.Vector3();
+  const vB = new THREE.Vector3();
+  const vC = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const mid = new THREE.Vector3();
+  const list = [];
+  for (let t = 0; t < triCount; t += step){
+    const i0 = index ? index.getX(t * 3) : t * 3;
+    const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+    vA.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld);
+    vB.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld);
+    vC.fromBufferAttribute(pos, i2).applyMatrix4(mesh.matrixWorld);
+    e1.subVectors(vB, vA);
+    e2.subVectors(vC, vA);
+    n.crossVectors(e1, e2);
+    const area = n.length() * 0.5;
+    if (area < 2e-5) continue;
+    n.multiplyScalar(1 / (area * 2));
+    const span = Math.max(e1.length(), e2.length(), vB.distanceTo(vC));
+    const altitude = span > 1e-6 ? (area * 2) / span : 0;
+    if (altitude < span * 0.12) continue;
+    mid.copy(vA).add(vB).add(vC).multiplyScalar(1 / 3);
+    const outward = e1.copy(mid).sub(center);
+    if (outward.lengthSq() > 1e-4 && n.dot(outward) < -0.15 * outward.length()) n.negate();
+    if (n.y < -0.2) continue;
+    const facing = Math.max(0, n.z) + Math.abs(n.x) * 0.4;
+    if (facing < 0.08 && n.y < 0.3) continue;
+    if (mid.y < boxSize.y * 0.18 || mid.y > boxSize.y * 0.92) continue;
+    if (Math.abs(mid.x) > boxSize.x * 0.42 || Math.abs(mid.z) > boxSize.z * 0.38) continue;
+    let tangent = axis.clone().addScaledVector(n, -axis.dot(n));
+    if (tangent.lengthSq() < 1e-6) tangent = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y);
+    if (tangent.lengthSq() < 1e-6) continue;
+    tangent.normalize();
+    if (tangent.y < 0) tangent.negate();
+    const climb = 1 - Math.abs(n.y);
+    const rest = Math.max(0, n.y);
+    const score = Math.sqrt(area) * (0.4 + climb * 0.75 + rest * 0.35) + facing * 0.3;
+    list.push({
+      point: mid.clone(),
+      normal: n.clone(),
+      tangent: tangent.clone(),
+      score: score,
+      mesh: mesh
+    });
+  }
+  list.sort((a, b) => b.score - a.score);
+  into.push(...list.slice(0, 8));
+}
+
+function scanTankSurfaces(root){
+  return new Promise((resolve) => {
+    root.updateMatrixWorld(true);
+    const parts = tankMeshes.slice();
+    const raw = [];
+    let i = 0;
+    showStatus('DETECTING  0 / ' + parts.length);
+    function step(){
+      const start = performance.now();
+      while (i < parts.length && performance.now() - start < 16){
+        scanTankMesh(parts[i], raw);
+        i += 1;
+      }
+      showStatus('DETECTING  ' + i + ' / ' + parts.length);
+      if (i < parts.length){
+        requestAnimationFrame(step);
+        return;
+      }
+      showStatus('VERIFYING  0 / ' + raw.length);
+      const grounded = [];
+      let g = 0;
+      function groundStep(){
+        const start = performance.now();
+        while (g < raw.length && performance.now() - start < 16){
+          if (seatGrounded(raw[g])) grounded.push(raw[g]);
+          g += 1;
+        }
+        showStatus('VERIFYING  ' + g + ' / ' + raw.length);
+        if (g < raw.length){
+          requestAnimationFrame(groundStep);
+          return;
+        }
+        grounded.sort((a, b) => b.score - a.score);
+        seatCatalog = grounded;
+        resolve(grounded);
+      }
+      requestAnimationFrame(groundStep);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+function makeTangent(normal){
+  const axis = Math.abs(normal.y) < 0.85
+    ? new THREE.Vector3(0, 1, 0)
+    : new THREE.Vector3(1, 0, 0);
+  const tangent = axis.clone().addScaledVector(normal, -axis.dot(normal));
+  if (tangent.lengthSq() < 1e-6) return new THREE.Vector3(1, 0, 0);
+  tangent.normalize();
+  if (tangent.y < 0) tangent.negate();
+  return tangent;
+}
+
+function raySeatNear(aim, wantClimb){
+  if (!tankMeshes.length) return null;
+  const ray = new THREE.Raycaster();
+  ray.far = Math.max(boxSize.x, boxSize.y, boxSize.z) * 1.5;
+  const candidates = [];
+  const addHits = (origin, dir, loose) => {
+    if (dir.lengthSq() < 1e-8) return;
+    ray.set(origin, dir.clone().normalize());
+    const hits = ray.intersectObjects(tankMeshes, false);
+    for (let i = 0; i < Math.min(hits.length, 5); i++){
+      const hit = hits[i];
+      if (hit.object.userData.isFrame || hit.object.userData.isGlass) continue;
+      if (hit.point.z > boxSize.z * 0.2) continue;
+      if (hit.point.y < boxSize.y * 0.16 || hit.point.y > boxSize.y * 0.9) continue;
+      if (Math.abs(hit.point.x) > boxSize.x * 0.45) continue;
+      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+      const toRay = new THREE.Vector3().subVectors(origin, hit.point);
+      if (normal.dot(toRay) < 0) normal.negate();
+      if (normal.y < -0.25) continue;
+      if (!loose && wantClimb && normal.y > 0.75) continue;
+      if (!loose && !wantClimb && normal.y < 0.15) continue;
+      const dist = hit.point.distanceTo(aim);
+      let score = 4.2 - dist / (boxSize.y * 0.36);
+      score += Math.max(0, 0.16 - Math.abs(hit.point.z)) * 2.4;
+      score += Math.max(0, normal.z) * 0.3;
+      if (wantClimb) score += (1 - Math.abs(normal.y - 0.25)) * 1.2;
+      else score += Math.max(0, normal.y) * 1.25;
+      candidates.push({
+        point: hit.point.clone(),
+        normal: normal,
+        tangent: makeTangent(normal),
+        score: score,
+        mesh: hit.object
+      });
+    }
+  };
+
+  const side = Math.abs(aim.x) < 0.04 ? 1 : Math.sign(aim.x);
+  // Cast from the open center of the tank toward each zone.
+  const origins = [
+    new THREE.Vector3(0, aim.y, boxSize.z * 0.06),
+    new THREE.Vector3(aim.x * 0.2, aim.y + boxSize.y * 0.05, boxSize.z * 0.04),
+    new THREE.Vector3(aim.x * 0.2, aim.y - boxSize.y * 0.05, boxSize.z * 0.04),
+    new THREE.Vector3(-side * boxSize.x * 0.08, aim.y, 0),
+    new THREE.Vector3(aim.x, aim.y + boxSize.y * 0.34, 0),
+    new THREE.Vector3(aim.x, aim.y + boxSize.y * 0.22, boxSize.z * 0.02),
+    new THREE.Vector3(aim.x + side * boxSize.x * 0.08, aim.y + boxSize.y * 0.18, -boxSize.z * 0.02)
+  ];
+  origins.forEach(origin => {
+    addHits(origin, new THREE.Vector3(aim.x - origin.x, aim.y - origin.y, aim.z - origin.z - boxSize.z * 0.04), false);
+  });
+  if (!candidates.length){
+    origins.forEach(origin => {
+      addHits(origin, new THREE.Vector3(aim.x - origin.x, aim.y - origin.y, aim.z - origin.z), true);
+    });
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0] || null;
+}
+
+function pickSeatsForBeetles(){
+  const need = beetles.length;
+  const chosen = [];
+  const gap = boxSize.x * 0.17;
+  const zones = [
+    { x: -0.30, y: 0.64, z: 0.08, climb: true },
+    { x: 0.28, y: 0.60, z: 0.06, climb: true },
+    { x: -0.22, y: 0.42, z: 0.12, climb: true },
+    { x: 0.18, y: 0.34, z: 0.10, climb: false },
+    { x: -0.08, y: 0.52, z: 0.14, climb: false },
+    { x: 0.06, y: 0.48, z: 0.02, climb: false },
+    { x: -0.32, y: 0.28, z: 0.04, climb: true },
+    { x: 0.30, y: 0.26, z: 0.08, climb: true },
+    { x: 0.22, y: 0.70, z: 0.00, climb: true },
+    { x: -0.16, y: 0.22, z: 0.16, climb: false },
+    { x: 0.04, y: 0.20, z: 0.18, climb: false }
+  ];
+
+  beetles.forEach((spec, i) => {
+    const pref = seatPrefs[spec.model] || zones[i % zones.length];
+    const zone = zones[i % zones.length];
+    const aim = new THREE.Vector3(
+      (pref.x != null ? pref.x : zone.x) * boxSize.x,
+      (pref.y != null ? pref.y : zone.y) * boxSize.y,
+      (pref.z != null ? pref.z : zone.z) * boxSize.z
+    );
+    const wantClimb = pref.climb != null ? pref.climb : !!zone.climb;
+    const aims = [
+      aim,
+      aim.clone().add(new THREE.Vector3(boxSize.x * 0.04, boxSize.y * 0.03, -boxSize.z * 0.02)),
+      aim.clone().add(new THREE.Vector3(-boxSize.x * 0.04, -boxSize.y * 0.03, -boxSize.z * 0.02))
+    ];
+    let seat = null;
+    for (let a = 0; a < aims.length && !seat; a++){
+      seat = raySeatNear(aims[a], wantClimb);
+      if (seat && chosen.some(c => c.point.distanceTo(seat.point) < gap)) seat = null;
+    }
+    for (let a = 0; a < aims.length && !seat; a++){
+      seat = raySeatNear(aims[a], !wantClimb);
+      if (seat && chosen.some(c => c.point.distanceTo(seat.point) < gap * 0.75)) seat = null;
+    }
+    if (!seat){
+      let best = null;
+      let bestScore = -1e9;
+      seatCatalog.forEach(s => {
+        if (s.point.z > boxSize.z * 0.18) return;
+        if (chosen.some(c => c.point.distanceTo(s.point) < gap * 0.7)) return;
+        const dist = s.point.distanceTo(aim);
+        const score = s.score - dist * 0.9 - Math.abs(s.point.z) * 1.2;
+        if (score > bestScore){
+          bestScore = score;
+          best = s;
+        }
+      });
+      seat = best;
+    }
+    if (seat) chosen.push(seat);
+  });
+  return chosen.slice(0, need);
+}
+
+const sitX = new THREE.Vector3();
+const sitZ = new THREE.Vector3();
+const sitM = new THREE.Matrix4();
+const sitRay = new THREE.Raycaster();
+const sitOrigin = new THREE.Vector3();
+const sitDir = new THREE.Vector3();
+const sitNormal = new THREE.Vector3();
+function orientOn(group, normal, tangent){
+  sitNormal.copy(normal).normalize();
+  let tan = tangent.clone().addScaledVector(sitNormal, -tangent.dot(sitNormal));
+  if (tan.lengthSq() < 1e-6) tan.set(0, 1, 0).addScaledVector(sitNormal, -sitNormal.y);
+  tan.normalize();
+  if (tan.y < -0.05) tan.negate();
+  if (group.userData.longAxis === 'z'){
+    sitX.crossVectors(sitNormal, tan).normalize();
+    sitZ.crossVectors(sitX, sitNormal).normalize();
+  } else {
+    sitX.copy(tan);
+    sitZ.crossVectors(sitNormal, sitX).normalize();
+    sitX.crossVectors(sitZ, sitNormal).normalize();
+  }
+  sitM.makeBasis(sitX, sitNormal, sitZ);
+  group.quaternion.setFromRotationMatrix(sitM);
+}
+const flushModels = {
+  '巨扁.glb': true,
+  '彩虹+藍.glb': true,
+  '戰神大兜.glb': true,
+  '婆羅洲南洋大兜蟲.glb': true,
+  '龍荔天牛.glb': true,
+  '長頸鹿.glb': true,
+  '彩虹.glb': true,
+  '蠍子.glb': true,
+  '兔子.glb': true
+};
+let flushTaken = [];
+let flushCandidates = [];
+const flushSide = new THREE.Vector3();
+const flushHitN = new THREE.Vector3();
+const flushProbe = new THREE.Raycaster();
+const flushZones = {
+  '婆羅洲南洋大兜蟲.glb': new THREE.Vector3(-1.05, 2.15, -0.12),
+  '巨扁.glb': new THREE.Vector3(-0.35, 1.22, 0.02),
+  '兔子.glb': new THREE.Vector3(0.9, 1.32, 0.0),
+  '龍荔天牛.glb': new THREE.Vector3(1.05, 2.05, -0.12),
+  '長頸鹿.glb': new THREE.Vector3(-0.95, 1.55, 0.08),
+  '戰神大兜.glb': new THREE.Vector3(0.15, 1.95, -0.06),
+  '蠍子.glb': new THREE.Vector3(0.55, 2.45, -0.08),
+  '彩虹.glb': new THREE.Vector3(-0.15, 2.55, 0.02),
+  '彩虹+藍.glb': new THREE.Vector3(0.65, 1.65, 0.08)
+};
+const flushOffsets = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]];
+function spunTangent(tangent, normal, turns){
+  flushSide.crossVectors(normal, tangent);
+  if (flushSide.lengthSq() < 1e-8) return tangent.clone();
+  flushSide.normalize();
+  const ang = turns * Math.PI / 2;
+  return tangent.clone().multiplyScalar(Math.cos(ang)).addScaledVector(flushSide, Math.sin(ang)).normalize();
+}
+function pushFlushHit(origin, dir, seen){
+  flushProbe.near = 0.01;
+  flushProbe.far = 6;
+  flushProbe.set(origin, dir);
+  const hits = flushProbe.intersectObjects(tankMeshes, false);
+  for (let i = 0; i < hits.length && i < 5; i++){
+    const hit = hits[i];
+    const obj = hit.object;
+    if (!obj || !hit.face || obj.userData.isGlass || obj.userData.isFrame) continue;
+    flushHitN.copy(hit.face.normal).transformDirection(obj.matrixWorld).normalize();
+    if (flushHitN.dot(dir) > 0) flushHitN.negate();
+    if (flushHitN.y < -0.2) continue;
+    const p = hit.point;
+    if (p.y < 0.92 || p.y > 3.12) continue;
+    if (Math.abs(p.x) > 1.8) continue;
+    if (p.z < -0.78 || p.z > 0.55) continue;
+    if (seen.some(s => s.distanceTo(p) < 0.12)) return;
+    seen.push(p.clone());
+    flushCandidates.push({
+      point: p.clone(),
+      normal: flushHitN.clone(),
+      tangent: makeTangent(flushHitN)
+    });
+    return;
+  }
+}
+function buildFlushCandidates(){
+  flushCandidates = [];
+  if (!tankMeshes.length) return;
+  const seen = [];
+  for (let x = -1.5; x <= 1.5; x += 0.28){
+    for (let z = -0.58; z <= 0.42; z += 0.2){
+      pushFlushHit(new THREE.Vector3(x, 3.4, z), new THREE.Vector3(0, -1, 0), seen);
+    }
+  }
+  for (let x = -1.4; x <= 1.4; x += 0.32){
+    for (let y = 1.08; y <= 2.9; y += 0.24){
+      pushFlushHit(new THREE.Vector3(x, y, 1.25), new THREE.Vector3(0, 0, -1), seen);
+    }
+  }
+  for (let z = -0.48; z <= 0.36; z += 0.21){
+    for (let y = 1.12; y <= 2.85; y += 0.28){
+      pushFlushHit(new THREE.Vector3(-2.2, y, z), new THREE.Vector3(1, 0, 0), seen);
+      pushFlushHit(new THREE.Vector3(2.2, y, z), new THREE.Vector3(-1, 0, 0), seen);
+    }
+  }
+}
+function footprintSupport(point, normal, tangent, len, wide){
+  flushSide.crossVectors(normal, tangent);
+  if (flushSide.lengthSq() < 1e-8) return null;
+  flushSide.normalize();
+  const lift = 0.34;
+  const projs = [];
+  flushProbe.near = 0.001;
+  flushProbe.far = 0.68;
+  for (let i = 0; i < flushOffsets.length; i++){
+    sitOrigin.copy(point)
+      .addScaledVector(tangent, flushOffsets[i][0] * len)
+      .addScaledVector(flushSide, flushOffsets[i][1] * wide)
+      .addScaledVector(normal, lift);
+    sitDir.copy(normal).negate();
+    flushProbe.set(sitOrigin, sitDir);
+    const hits = flushProbe.intersectObjects(tankMeshes, false);
+    let hit = null;
+    for (let h = 0; h < hits.length; h++){
+      const obj = hits[h].object;
+      if (obj.userData.isGlass || obj.userData.isFrame) continue;
+      hit = hits[h];
+      break;
+    }
+    if (!hit || !hit.face) continue;
+    flushHitN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).normalize();
+    if (flushHitN.dot(normal) < 0.7) continue;
+    projs.push(lift - hit.distance);
+  }
+  if (projs.length < 4) return null;
+  let crest = -Infinity;
+  for (let i = 0; i < projs.length; i++) if (projs[i] > crest) crest = projs[i];
+  let support = 0;
+  let minS = Infinity;
+  let maxS = -Infinity;
+  for (let i = 0; i < projs.length; i++){
+    if (crest - projs[i] > 0.022) continue;
+    support += 1;
+    if (projs[i] < minS) minS = projs[i];
+    if (projs[i] > maxS) maxS = projs[i];
+  }
+  if (support < 4) return null;
+  return { spread: maxS - minS, support: support, crest: crest };
+}
+function seatInside(point, normal, tangent, len, wide){
+  flushSide.crossVectors(normal, tangent);
+  if (flushSide.lengthSq() < 1e-8) return false;
+  flushSide.normalize();
+  const checks = [[0, 0], [1, 0], [-1, 0], [0, 0.85], [0, -0.85]];
+  for (let i = 0; i < checks.length; i++){
+    sitOrigin.copy(point)
+      .addScaledVector(tangent, checks[i][0] * len)
+      .addScaledVector(flushSide, checks[i][1] * wide);
+    if (sitOrigin.x < -1.68 || sitOrigin.x > 1.68) return false;
+    if (sitOrigin.y < 1.0 || sitOrigin.y > 3.0) return false;
+    if (sitOrigin.z < -0.68 || sitOrigin.z > 0.48) return false;
+  }
+  return true;
+}
+function lowestAlong(group, anchor, normal){
+  const vWorld = new THREE.Vector3();
+  const rel = new THREE.Vector3();
+  let minProj = Infinity;
+  group.updateMatrixWorld(true);
+  group.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const posAttr = o.geometry.attributes.position;
+    const step = Math.max(1, Math.floor(posAttr.count / 280));
+    for (let k = 0; k < posAttr.count; k += step){
+      vWorld.fromBufferAttribute(posAttr, k).applyMatrix4(o.matrixWorld);
+      const proj = rel.subVectors(vWorld, anchor).dot(normal);
+      if (proj < minProj) minProj = proj;
+    }
+  });
+  return minProj;
+}
+function settleFlush(group, point, normal, tangent){
+  sitNormal.copy(normal).normalize();
+  orientOn(group, sitNormal, tangent);
+  const anchor = point.clone();
+  const len = Math.max(0.05, group.userData.halfLen || 0.1);
+  const wide = Math.max(0.035, group.userData.halfSide || 0.05);
+  group.position.copy(anchor);
+  group.updateMatrixWorld(true);
+  const support = footprintSupport(anchor, sitNormal, tangent, len, wide);
+  const crest = support ? support.crest : 0;
+  const minProj = lowestAlong(group, anchor, sitNormal);
+  const offset = (crest + 0.0025) - (isFinite(minProj) ? minProj : 0);
+  group.position.copy(anchor).addScaledVector(sitNormal, offset);
+  group.updateMatrixWorld(true);
+  group.userData.flushSeat = {
+    point: anchor,
+    normal: sitNormal.clone(),
+    tangent: tangent.clone()
+  };
+  return {
+    spread: support ? support.spread : null,
+    support: support ? support.support : 0,
+    gap: isFinite(minProj) ? (minProj + offset - crest) : null
+  };
+}
+function sitFlush(group, fallback){
+  const spec = group.userData && group.userData.spec;
+  const file = spec && spec.model;
+  const len = Math.max(0.05, group.userData.halfLen || 0.1);
+  const wide = Math.max(0.035, group.userData.halfSide || 0.05);
+  const minGap = Math.max(0.3, len * 2);
+  const prefer = flushZones[file] || new THREE.Vector3();
+  const pool = (seatCatalog.length ? seatCatalog : (fallback ? [fallback] : []))
+    .slice()
+    .sort((a, b) => a.point.distanceTo(prefer) - b.point.distanceTo(prefer))
+    .slice(0, 6);
+  let best = null;
+  let bestScore = 1e9;
+  for (let i = 0; i < pool.length; i++){
+    const seat = pool[i];
+    if (!seat || !seat.point || !seat.normal || seat.normal.y < -0.2) continue;
+    if (flushTaken.some(p => p.distanceTo(seat.point) < minGap)) continue;
+    const tangent = seat.tangent || makeTangent(seat.normal);
+    if (!seatInside(seat.point, seat.normal, tangent, len, wide)) continue;
+    const support = footprintSupport(seat.point, seat.normal, tangent, len, wide);
+    if (!support || support.support < 4 || support.spread > 0.03) continue;
+    const score = support.spread + seat.point.distanceTo(prefer) * 0.03;
+    if (score < bestScore){
+      bestScore = score;
+      best = { point: seat.point, normal: seat.normal, tangent: tangent, spread: support.spread, support: support.support };
+    }
+  }
+  if (!best && fallback && fallback.point && fallback.normal){
+    best = {
+      point: fallback.point,
+      normal: fallback.normal,
+      tangent: fallback.tangent || makeTangent(fallback.normal),
+      spread: null,
+      support: 0
+    };
+  }
+  if (!best) return;
+  settleFlush(group, best.point, best.normal, best.tangent);
+  flushTaken.push(best.point.clone());
+}
+function sitOn(group, seat){
+  const spec = group.userData && group.userData.spec;
+  if (spec && flushModels[spec.model]){
+    sitFlush(group, seat);
+    return;
+  }
+  const pref = spec && seatPrefs[spec.model];
+  const anchor = (pref && pref.anchor)
+    ? new THREE.Vector3(pref.anchor[0], pref.anchor[1], pref.anchor[2])
+    : seat.point.clone();
+  sitNormal.copy(
+    (pref && pref.normal)
+      ? new THREE.Vector3(pref.normal[0], pref.normal[1], pref.normal[2])
+      : seat.normal
+  ).normalize();
+  const tangent = makeTangent(sitNormal);
+  orientOn(group, sitNormal, tangent);
+
+  // Start with the pre-converged normal offset (belly * pref.lift)
+  const baseBelly = group.userData.rawBelly || group.userData.belly;
+  let normalOffset = baseBelly * (pref && pref.lift ? pref.lift : 1.0);
+  group.position.copy(anchor).addScaledVector(sitNormal, normalOffset);
+  group.updateMatrixWorld(true);
+
+  // Iterative Re-scan Loop (up to 4 passes): verify ventral plane contact (|gap| <= 0.002) and strict glass cube bounds
+  const meshes = tankMeshes.length ? tankMeshes : (seat.mesh ? [seat.mesh] : []);
+  const vWorld = new THREE.Vector3();
+  const rel = new THREE.Vector3();
+  for (let iter = 0; iter < 4; iter++){
+    // 1. Measure ventral contact plane distance along sitNormal
+    let minProj = Infinity;
+    group.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const posAttr = o.geometry.attributes.position;
+      const step = Math.max(1, Math.floor(posAttr.count / 250));
+      for (let k = 0; k < posAttr.count; k += step){
+        vWorld.fromBufferAttribute(posAttr, k).applyMatrix4(o.matrixWorld);
+        rel.subVectors(vWorld, anchor);
+        const proj = rel.dot(sitNormal);
+        if (proj < minProj) minProj = proj;
+      }
+    });
+    // Raycast at anchor along -sitNormal to confirm exact surface contact point
+    sitOrigin.copy(anchor).addScaledVector(sitNormal, 0.18);
+    sitDir.copy(sitNormal).negate();
+    sitRay.near = 0.001;
+    sitRay.far = 0.36;
+    sitRay.set(sitOrigin, sitDir);
+    const hit = meshes.length ? sitRay.intersectObjects(meshes, false)[0] : null;
+    const surfProj = hit ? rel.subVectors(hit.point, anchor).dot(sitNormal) : 0;
+    const gap = isFinite(minProj) ? (minProj - surfProj) : 0;
+
+    if (Math.abs(gap) > 0.001){
+      normalOffset -= gap;
+      group.position.copy(anchor).addScaledVector(sitNormal, normalOffset);
+      group.updateMatrixWorld(true);
+    }
+
+    // 2. Enforce strict interior glass cube volume bounds: X in [-1.88, 1.88], Y in [0.94, 3.12], Z in [-0.80, 0.68]
+    const wbox = new THREE.Box3().setFromObject(group);
+    let shiftX = 0, shiftY = 0, shiftZ = 0;
+    if (wbox.min.x < -1.88) shiftX = -1.88 - wbox.min.x;
+    else if (wbox.max.x > 1.88) shiftX = 1.88 - wbox.max.x;
+    if (wbox.min.y < 0.94) shiftY = 0.94 - wbox.min.y;
+    else if (wbox.max.y > 3.12) shiftY = 3.12 - wbox.max.y;
+    if (wbox.min.z < -0.80) shiftZ = -0.80 - wbox.min.z;
+    else if (wbox.max.z > 0.68) shiftZ = 0.68 - wbox.max.z;
+    if (shiftX !== 0 || shiftY !== 0 || shiftZ !== 0){
+      anchor.x += shiftX;
+      anchor.y += shiftY;
+      anchor.z += shiftZ;
+      group.position.copy(anchor).addScaledVector(sitNormal, normalOffset);
+      group.updateMatrixWorld(true);
+    } else if (Math.abs(gap) <= 0.001){
+      break;
+    }
+  }
+}
+
+const canLoadExternalTex = (typeof location !== 'undefined' && location.protocol !== 'file:');
+const texWait = [];
+let texActive = 0;
+let texGate = false;
+function pumpTex(){
+  const slots = mobileNow() ? 3 : 6;
+  while (texGate && texActive < slots && texWait.length) {
+    texActive += 1;
+    const job = texWait.shift();
+    job(() => {
+      texActive -= 1;
+      pumpTex();
+    });
+  }
+}
+function releaseTextures(){
+  texGate = true;
+  pumpTex();
+}
+function loadTiledTex(url, repeatX, repeatY, isColor, onDone){
+  if (!canLoadExternalTex) return null;
+  texWait.push((done) => {
+    const img = new Image();
+    img.decoding = 'async';
+    if ('fetchPriority' in img) img.fetchPriority = mobileNow() ? 'low' : 'auto';
+    img.onload = () => {
+      const tex = new THREE.Texture(img);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX || 2, repeatY || 2);
+      if (isColor) tex.encoding = THREE.sRGBEncoding;
+      tex.needsUpdate = true;
+      if (onDone) onDone(tex);
+      done();
+    };
+    img.onerror = () => done();
+    img.src = url;
+  });
+  pumpTex();
+  return null;
+}
+
+function makePBRSet(name, diffUrl, norUrl, roughUrl, rx, ry, roughVal, metalVal){
+  const mat = new THREE.MeshStandardMaterial({
+    name: name,
+    roughness: roughVal,
+    metalness: metalVal,
+    side: THREE.DoubleSide
+  });
+  mat.userData = { loaded4K: false, pendingMeshes: [] };
+  if (canLoadExternalTex){
+    loadTiledTex(diffUrl, rx, ry, true, (tex) => {
+      mat.map = tex;
+      mat.needsUpdate = true;
+      mat.userData.loaded4K = true;
+      const list = mat.userData.pendingMeshes.splice(0);
+      for (let i = 0; i < list.length; i++){
+        const m = list[i];
+        ensureTriplanarBoxUVs(m.geometry, m.matrixWorld, 0.72);
+        m.material = mat;
+      }
+    });
+    loadTiledTex(norUrl, rx, ry, false, (tex) => {
+      mat.normalMap = tex;
+      mat.needsUpdate = true;
+    });
+    loadTiledTex(roughUrl, rx, ry, false, (tex) => {
+      mat.roughnessMap = tex;
+      mat.needsUpdate = true;
+    });
+  }
+  return mat;
+}
+
+// Silver metal (ambientCG Metal049A, CC0) for tank base / lid / frame.
+function makeMetalEnvMap(){
+  // Minimal studio-like environment so metal reads as silver (applied to metal only).
+  const envScene = new THREE.Scene();
+  const envGeo = new THREE.SphereGeometry(10, 32, 16);
+  const cols = [];
+  const pos = envGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++){
+    const t = THREE.MathUtils.clamp((pos.getY(i) / 10) * 0.5 + 0.5, 0, 1);
+    const c = new THREE.Color(0x3a3f44).lerp(new THREE.Color(0xf4f6f8), Math.pow(t, 0.8));
+    cols.push(c.r, c.g, c.b);
+  }
+  envGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  envScene.add(new THREE.Mesh(envGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  envGeo.dispose();
+  return rt.texture;
+}
+
+function makeMetalSet(name, id, rx, ry){
+  const base = 'textures/' + id + '/' + id + '_4K-JPG_';
+  // roughness 0.16 scales the roughnessMap (Three.js multiplies them) so the plate stays polished.
+  const mat = makePBRSet(name, base + 'Color.jpg', base + 'NormalGL.jpg', base + 'Roughness.jpg', rx, ry, 0.16, 1.0);
+  mat.color.set(0xd9dde2);
+  mat.envMap = makeMetalEnvMap();
+  mat.envMapIntensity = 1.0;
+  loadTiledTex(base + 'Metalness.jpg', rx, ry, false, (tex) => {
+    mat.metalnessMap = tex;
+    mat.needsUpdate = true;
+  });
+  return mat;
+}
+
+const pbrSets = {
+  moss:     makePBRSet('moss',     'textures/moss_01/moss_01_diff_4k.jpg',                         'textures/moss_01/moss_01_nor_gl_4k.jpg',                         'textures/moss_01/moss_01_rough_4k.jpg',                         2.5, 2.5, 0.92, 0.02),
+  mossAlt:  makePBRSet('mossAlt',  'textures/Moss002/Moss002_4K-JPG_Color.jpg',                    'textures/Moss002/Moss002_4K-JPG_NormalGL.jpg',                    'textures/Moss002/Moss002_4K-JPG_Roughness.jpg',                   2.8, 2.8, 0.90, 0.02),
+  bark:     makePBRSet('bark',     'textures/bark_willow/bark_willow_diff_4k.jpg',                 'textures/bark_willow/bark_willow_nor_gl_4k.jpg',                 'textures/bark_willow/bark_willow_rough_4k.jpg',                 2.0, 2.6, 0.88, 0.03),
+  barkAlt:  makePBRSet('barkAlt',  'textures/Bark012/Bark012_4K-JPG_Color.jpg',                    'textures/Bark012/Bark012_4K-JPG_NormalGL.jpg',                    'textures/Bark012/Bark012_4K-JPG_Roughness.jpg',                   2.2, 2.6, 0.86, 0.03),
+  rock:     makePBRSet('rock',     'textures/rock_boulder_dry/rock_boulder_dry_diff_4k.jpg',       'textures/rock_boulder_dry/rock_boulder_dry_nor_gl_4k.jpg',       'textures/rock_boulder_dry/rock_boulder_dry_rough_4k.jpg',       2.2, 2.2, 0.85, 0.04),
+  rockAlt:  makePBRSet('rockAlt',  'textures/Rock035/Rock035_4K-JPG_Color.jpg',                    'textures/Rock035/Rock035_4K-JPG_NormalGL.jpg',                    'textures/Rock035/Rock035_4K-JPG_Roughness.jpg',                   2.2, 2.2, 0.86, 0.04),
+  leaves:   makePBRSet('leaves',   'textures/brown_mud_leaves_01/brown_mud_leaves_01_diff_4k.jpg', 'textures/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_4k.jpg', 'textures/brown_mud_leaves_01/brown_mud_leaves_01_rough_4k.jpg', 2.6, 2.6, 0.90, 0.02),
+  leafCard: makePBRSet('leafCard', 'textures/LeafSet023/LeafSet023_4K-JPG_Color.jpg',              'textures/LeafSet023/LeafSet023_4K-JPG_NormalGL.jpg',              'textures/LeafSet023/LeafSet023_4K-JPG_Roughness.jpg',             1.8, 1.8, 0.84, 0.02),
+  soil:     makePBRSet('soil',     'textures/forrest_ground_01/forrest_ground_01_diff_4k.jpg',     'textures/forrest_ground_01/forrest_ground_01_nor_gl_4k.jpg',     'textures/forrest_ground_01/forrest_ground_01_rough_4k.jpg',     2.5, 2.5, 0.94, 0.02),
+  soilAlt:  makePBRSet('soilAlt',  'textures/Ground054/Ground054_4K-JPG_Color.jpg',                'textures/Ground054/Ground054_4K-JPG_NormalGL.jpg',                'textures/Ground054/Ground054_4K-JPG_Roughness.jpg',               2.5, 2.5, 0.95, 0.02),
+  metal:    makeMetalSet('metal', 'Metal049A', 1.5, 1.5)
+};
+
+const glassMat = new THREE.MeshStandardMaterial({
+  name: 'glass',
+  color: 0xe7f1ea,
+  transparent: true,
+  opacity: 0.16,
+  roughness: 0.14,
+  bumpScale: 0.004,
+  metalness: 0,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+loadTiledTex('textures/SurfaceImperfections003/SurfaceImperfections003_4K-JPG_Color.jpg', 1.5, 1.5, false, (tex) => {
+  glassMat.roughnessMap = tex;
+  glassMat.needsUpdate = true;
+});
+loadTiledTex('textures/SurfaceImperfections001/SurfaceImperfections001_4K-JPG_Color.jpg', 1.5, 1.5, false, (tex) => {
+  glassMat.bumpMap = tex;
+  glassMat.needsUpdate = true;
+});
+
+function ensureTriplanarBoxUVs(geometry, worldMatrix, scale){
+  if (!geometry || !geometry.attributes || !geometry.attributes.position) return;
+  if (!geometry.attributes.normal) geometry.computeVertexNormals();
+  const pos = geometry.attributes.position;
+  const nor = geometry.attributes.normal;
+  const uvs = new Float32Array(pos.count * 2);
+  const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const s = scale || 0.85;
+  for (let i = 0; i < pos.count; i++){
+    v.fromBufferAttribute(pos, i);
+    if (worldMatrix) v.applyMatrix4(worldMatrix);
+    n.fromBufferAttribute(nor, i);
+    if (worldMatrix) n.transformDirection(worldMatrix);
+    const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    if (ay >= ax && ay >= az){
+      uvs[i * 2] = v.x * s;
+      uvs[i * 2 + 1] = v.z * s;
+    } else if (ax >= ay && ax >= az){
+      uvs[i * 2] = v.z * s;
+      uvs[i * 2 + 1] = v.y * s;
+    } else {
+      uvs[i * 2] = v.x * s;
+      uvs[i * 2 + 1] = v.y * s;
+    }
+  }
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+}
+
+function assignTerrariumPBRMaterial(mesh, part){
+  if (!mesh || !mesh.geometry) return;
+  const box = new THREE.Box3().setFromObject(mesh);
+  const c = new THREE.Vector3();
+  box.getCenter(c);
+  const ny = c.y / Math.max(boxSize.y, 1e-6);
+  const nor = mesh.geometry.attributes.normal;
+  let avgNy = 0;
+  if (nor && nor.count > 0){
+    const step = Math.max(1, Math.floor(nor.count / 120));
+    let sum = 0, cnt = 0;
+    const n = new THREE.Vector3();
+    for (let i = 0; i < nor.count; i += step){
+      n.fromBufferAttribute(nor, i).transformDirection(mesh.matrixWorld);
+      sum += n.y;
+      cnt += 1;
+    }
+    avgNy = cnt ? sum / cnt : 0;
+  }
+  const idx = parseInt((mesh.name || '').replace(/\D+/g, ''), 10) || 0;
+  let targetMat = null;
+  if (part === 'base'){
+    targetMat = pbrSets.metal;
+  } else if (part === 'lid'){
+    targetMat = pbrSets.metal;
+  } else if (part === 'frame'){
+    targetMat = pbrSets.metal;
+  } else if (part === 'ground' || (ny < 0.365 && part !== 'trunk' && part !== 'trunk_left' && part !== 'trunk_right')){
+    if (avgNy > 0.38){
+      targetMat = (idx % 2 === 0) ? pbrSets.leaves : pbrSets.leafCard;
+    } else {
+      targetMat = (idx % 2 === 0) ? pbrSets.soil : pbrSets.soilAlt;
+    }
+  } else if (ny < 0.46){
+    if (avgNy > 0.45){
+      targetMat = (idx % 2 === 0) ? pbrSets.moss : pbrSets.mossAlt;
+    } else if (part === 'trunk' || part === 'trunk_left' || part === 'trunk_right'){
+      targetMat = (idx % 2 === 0) ? pbrSets.bark : pbrSets.barkAlt;
+    } else {
+      targetMat = (idx % 2 === 0) ? pbrSets.rock : pbrSets.rockAlt;
+    }
+  } else {
+    if (avgNy > 0.42 || part === 'vine'){
+      targetMat = (idx % 2 === 0) ? pbrSets.mossAlt : pbrSets.moss;
+    } else {
+      targetMat = (idx % 2 === 0) ? pbrSets.bark : pbrSets.barkAlt;
+    }
+  }
+  const hasBakedMap = Boolean(mesh.material && mesh.material.map);
+  if (!hasBakedMap || (targetMat && targetMat.userData && targetMat.userData.loaded4K)){
+    ensureTriplanarBoxUVs(mesh.geometry, mesh.matrixWorld, 0.72);
+    mesh.material = targetMat;
+  } else if (targetMat && targetMat.userData && canLoadExternalTex){
+    if (! mesh.geometry.attributes.uv){
+      ensureTriplanarBoxUVs(mesh.geometry, mesh.matrixWorld, 0.72);
+    }
+    targetMat.userData.pendingMeshes.push(mesh);
+  }
+}
+
+function panelLike(mesh){
+  const geo = mesh.geometry;
+  if (!geo) return false;
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  if (!geo.boundingBox) return false;
+  const s = new THREE.Vector3();
+  geo.boundingBox.getSize(s);
+  const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
+  return (dims[0] < dims[2] * 0.045 && dims[2] > 0.08) || (dims[0] < 0.012 && dims[1] > 0.15 && dims[2] > 0.15);
+}
+
+function exteriorShellPart(mesh){
+  const box = new THREE.Box3().setFromObject(mesh);
+  const c = new THREE.Vector3();
+  const s = new THREE.Vector3();
+  box.getCenter(c);
+  box.getSize(s);
+  const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
+  const minX = -boxSize.x * 0.5;
+  const maxX = boxSize.x * 0.5;
+  const minY = 0;
+  const maxY = boxSize.y;
+  const minZ = -boxSize.z * 0.5;
+  const maxZ = boxSize.z * 0.5;
+  const ny = (c.y - minY) / Math.max(boxSize.y, 1e-6);
+  if (box.min.y <= minY + boxSize.y * 0.04 && s.x > boxSize.x * 0.62 && s.z > boxSize.z * 0.62 && s.y < boxSize.y * 0.45) return 'base';
+  const onTop = box.max.y >= maxY - boxSize.y * 0.06;
+  const wideCap = s.x > boxSize.x * 0.65 && s.z > boxSize.z * 0.7;
+  const flat = s.y < boxSize.y * 0.14;
+  if ((onTop || ny > 0.88) && wideCap && flat) return 'lid';
+  const slender = dims[0] < boxSize.y * 0.05 && (dims[0] / Math.max(dims[2], 1e-6)) < 0.12 && dims[2] > boxSize.x * 0.3;
+  const margin = 0.03;
+  const onShell = box.min.x <= minX + boxSize.x * margin || box.max.x >= maxX - boxSize.x * margin ||
+    box.min.y <= minY + boxSize.y * margin || box.max.y >= maxY - boxSize.y * margin ||
+    box.min.z <= minZ + boxSize.z * margin || box.max.z >= maxZ - boxSize.z * margin;
+  if (slender && onShell) return 'frame';
+  return null;
+}
+
+function classifyTankPart(mesh){
+  const box = new THREE.Box3().setFromObject(mesh);
+  const c = new THREE.Vector3();
+  const s = new THREE.Vector3();
+  box.getCenter(c);
+  box.getSize(s);
+  const dims = [s.x, s.y, s.z].sort((a, b) => a - b);
+  const ny = c.y / Math.max(boxSize.y, 1e-6);
+  const nx = c.x / Math.max(boxSize.x * 0.5, 1e-6);
+  const thinRatio = dims[0] / Math.max(dims[2], 1e-6);
+  if (panelLike(mesh) || thinRatio < 0.045) return 'glass';
+  if (s.x > boxSize.x * 0.7 && s.y > boxSize.y * 0.45 && s.z > boxSize.z * 0.6) return 'body';
+  const shell = exteriorShellPart(mesh);
+  if (shell) return shell;
+  if (s.y > boxSize.y * 0.32 && Math.max(s.x, s.z) > boxSize.x * 0.12){
+    if (nx < -0.18) return 'trunk_left';
+    if (nx > 0.18) return 'trunk_right';
+    return 'trunk';
+  }
+  if (ny < 0.28 && Math.max(s.x, s.z) > boxSize.x * 0.1) return 'ground';
+  if (dims[0] < boxSize.y * 0.035 && dims[2] > boxSize.y * 0.08) return 'vine';
+  if (s.y < boxSize.y * 0.22 && Math.max(s.x, s.z) > boxSize.x * 0.12) return 'branch';
+  return 'detail';
+}
+
+function verticalSides(v){
+  const hx = boxSize.x * 0.5;
+  const hz = boxSize.z * 0.5;
+  return [
+    { k: 'L', axis: 'x', sign: -1, d: v.x + hx },
+    { k: 'R', axis: 'x', sign: 1, d: hx - v.x },
+    { k: 'F', axis: 'z', sign: -1, d: v.z + hz },
+    { k: 'B', axis: 'z', sign: 1, d: hz - v.z }
+  ];
+}
+function nearestVertical(v){
+  const sides = verticalSides(v);
+  let side = sides[0];
+  for (let i = 1; i < sides.length; i++) if (sides[i].d < side.d) side = sides[i];
+  const dy = Math.min(Math.max(v.y, 0), Math.max(boxSize.y - v.y, 0));
+  return { side: side, vertical: side.d < dy };
+}
+function analyzeSideSkin(mesh){
+  const geom = mesh.geometry;
+  const pos = geom && geom.attributes && geom.attributes.position;
+  if (!pos) return null;
+  const index = geom.index;
+  const triCount = index ? index.count / 3 : pos.count / 3;
+  const pa = new THREE.Vector3();
+  const pb = new THREE.Vector3();
+  const pc = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  let wallArea = 0;
+  let otherArea = 0;
+  let sideSamples = 0;
+  let samples = 0;
+  const insets = [];
+  const wallTris = [];
+  const otherTris = [];
+  const wallInsets = { L: [], R: [], F: [], B: [] };
+  const wallAreaBySide = { L: 0, R: 0, F: 0, B: 0 };
+  for (let t = 0; t < triCount; t++){
+    const i0 = index ? index.getX(t * 3) : t * 3;
+    const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+    pa.fromBufferAttribute(pos, i0).applyMatrix4(mesh.matrixWorld);
+    pb.fromBufferAttribute(pos, i1).applyMatrix4(mesh.matrixWorld);
+    pc.fromBufferAttribute(pos, i2).applyMatrix4(mesh.matrixWorld);
+    e1.subVectors(pb, pa);
+    e2.subVectors(pc, pa);
+    n.crossVectors(e1, e2);
+    const area = n.length() * 0.5;
+    if (!(area > 1e-8)){
+      otherTris.push(t);
+      continue;
+    }
+    n.multiplyScalar(1 / (area * 2));
+    c.copy(pa).add(pb).add(pc).multiplyScalar(1 / 3);
+    const hit = nearestVertical(c);
+    const axisComp = hit.side.axis === 'x' ? n.x : n.z;
+    const aligned = Math.abs(axisComp * hit.side.sign);
+    samples += 1;
+    insets.push(hit.side.d);
+    if (hit.vertical) sideSamples += 1;
+    if (hit.vertical && hit.side.d < 0.24 && aligned > 0.65){
+      wallArea += area;
+      wallTris.push(t);
+      wallInsets[hit.side.k].push(hit.side.d);
+      wallAreaBySide[hit.side.k] += area;
+    } else {
+      otherArea += area;
+      otherTris.push(t);
+    }
+  }
+  insets.sort((a, b) => a - b);
+  const p90 = insets.length ? insets[Math.min(insets.length - 1, Math.floor(0.9 * (insets.length - 1)))] : 1;
+  const tot = wallArea + otherArea;
+  return {
+    wallArea: wallArea,
+    otherArea: otherArea,
+    wf: tot ? wallArea / tot : 0,
+    sideFrac: samples ? sideSamples / samples : 0,
+    p90: p90,
+    wallTris: wallTris,
+    otherTris: otherTris,
+    wallInsets: wallInsets,
+    wallAreaBySide: wallAreaBySide
+  };
+}
+function geometryFromTris(source, tris){
+  const geom = source.clone();
+  const index = source.index;
+  const next = new Array(tris.length * 3);
+  for (let i = 0; i < tris.length; i++){
+    const t = tris[i];
+    if (index){
+      next[i * 3] = index.getX(t * 3);
+      next[i * 3 + 1] = index.getX(t * 3 + 1);
+      next[i * 3 + 2] = index.getX(t * 3 + 2);
+    } else {
+      next[i * 3] = t * 3;
+      next[i * 3 + 1] = t * 3 + 1;
+      next[i * 3 + 2] = t * 3 + 2;
+    }
+  }
+  geom.setIndex(next);
+  geom.groups = [];
+  if (geom.clearGroups) geom.clearGroups();
+  geom.computeVertexNormals();
+  geom.computeBoundingBox();
+  geom.computeBoundingSphere();
+  return geom;
+}
+function dominantSide(areaBySide){
+  let best = '';
+  let bestV = 0;
+  ['L', 'R', 'F', 'B'].forEach((key) => {
+    if (areaBySide[key] > bestV){
+      best = key;
+      bestV = areaBySide[key];
+    }
+  });
+  return best;
+}
+function skinDecision(info){
+  if (!info) return 'wood';
+  const broad = info.sideFrac >= 0.8 && info.wallTris.length >= 80;
+  if (info.p90 < 0.16 && info.wf >= 0.6 && info.sideFrac >= 0.9 && info.wallArea >= 1.2 && info.wallTris.length >= 40) return 'shell';
+  if (broad && info.wf >= 0.55 && info.wallArea >= 2) return info.otherTris.length >= 8 ? 'split' : 'shell';
+  return 'wood';
+}
+function markSidewall(mesh){
+  mesh.updateMatrixWorld(true);
+  ensureTriplanarBoxUVs(mesh.geometry, mesh.matrixWorld, 0.72);
+  mesh.material = pbrSets.metal;
+  mesh.renderOrder = 1;
+  mesh.frustumCulled = false;
+  mesh.userData.isTankPart = true;
+  mesh.userData.isWall = true;
+  mesh.userData.isFrame = false;
+  mesh.userData.isGlass = false;
+  mesh.userData.part = 'sidewall';
+  tankMeshes.push(mesh);
+}
+function percentile(values, p){
+  if (!values.length) return null;
+  const sorted = values.slice().sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(p * (sorted.length - 1)))];
+}
+function woodTrianglesAgainstWall(meshes, wallInset, margin){
+  const v = new THREE.Vector3();
+  let triangles = 0;
+  let crossing = 0;
+  const insideVerts = { L: 0, R: 0, F: 0, B: 0 };
+  meshes.forEach((mesh) => {
+    const geom = mesh.geometry;
+    const pos = geom && geom.attributes && geom.attributes.position;
+    if (!pos) return;
+    const index = geom.index;
+    const triCount = index ? index.count / 3 : pos.count / 3;
+    for (let t = 0; t < triCount; t++){
+      const ids = [
+        index ? index.getX(t * 3) : t * 3,
+        index ? index.getX(t * 3 + 1) : t * 3 + 1,
+        index ? index.getX(t * 3 + 2) : t * 3 + 2
+      ];
+      triangles += 1;
+      let crosses = false;
+      for (let k = 0; k < 3; k++){
+        v.fromBufferAttribute(pos, ids[k]).applyMatrix4(mesh.matrixWorld);
+        const sides = verticalSides(v);
+        for (let s = 0; s < sides.length; s++){
+          const limit = wallInset[sides[s].k];
+          if (limit == null || !isFinite(limit)) continue;
+          if (sides[s].d < limit + margin - 1e-4){
+            crosses = true;
+            insideVerts[sides[s].k] += 1;
+          }
+        }
+      }
+      if (crosses) crossing += 1;
+    }
+  });
+  return { triangles: triangles, crossing: crossing, insideVerts: insideVerts };
+}
+function insetOnSide(v, key){
+  const hx = boxSize.x * 0.5;
+  const hz = boxSize.z * 0.5;
+  if (key === 'L') return v.x + hx;
+  if (key === 'R') return hx - v.x;
+  if (key === 'F') return v.z + hz;
+  return hz - v.z;
+}
+function collectDeeperWallFaces(root, plane){
+  const faces = [];
+  const pa = new THREE.Vector3();
+  const pb = new THREE.Vector3();
+  const pc = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.userData.isWall || !o.geometry) return;
+    const pos = o.geometry.attributes.position;
+    const index = o.geometry.index;
+    if (!pos) return;
+    const triCount = index ? index.count / 3 : pos.count / 3;
+    for (let t = 0; t < triCount; t++){
+      const i0 = index ? index.getX(t * 3) : t * 3;
+      const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+      pa.fromBufferAttribute(pos, i0).applyMatrix4(o.matrixWorld);
+      pb.fromBufferAttribute(pos, i1).applyMatrix4(o.matrixWorld);
+      pc.fromBufferAttribute(pos, i2).applyMatrix4(o.matrixWorld);
+      const c = pa.clone().add(pb).add(pc).multiplyScalar(1 / 3);
+      const hit = nearestVertical(c);
+      if (!hit.vertical || plane[hit.side.k] == null) continue;
+      const d0 = insetOnSide(pa, hit.side.k);
+      const d1 = insetOnSide(pb, hit.side.k);
+      const d2 = insetOnSide(pc, hit.side.k);
+      const deep = Math.max(d0, d1, d2);
+      if (deep <= plane[hit.side.k] + 0.001) continue;
+      const ys = [pa.y, pb.y, pc.y];
+      const others = hit.side.axis === 'x' ? [pa.z, pb.z, pc.z] : [pa.x, pb.x, pc.x];
+      faces.push({
+        k: hit.side.k,
+        axis: hit.side.axis,
+        sign: hit.side.sign,
+        deep: deep,
+        y0: Math.min(ys[0], ys[1], ys[2]),
+        y1: Math.max(ys[0], ys[1], ys[2]),
+        a0: Math.min(others[0], others[1], others[2]),
+        a1: Math.max(others[0], others[1], others[2])
+      });
+    }
+  });
+  return faces;
+}
+function deeperFaceBuckets(faces, margin){
+  const buckets = new Map();
+  faces.forEach((face) => {
+    const a = Math.floor((face.y0 - margin) / 0.15);
+    const b = Math.floor((face.y1 + margin) / 0.15);
+    for (let y = a; y <= b; y++){
+      let list = buckets.get(y);
+      if (!list){
+        list = [];
+        buckets.set(y, list);
+      }
+      list.push(face);
+    }
+  });
+  return buckets;
+}
+function deeperFaceTargets(v, buckets, margin){
+  const list = buckets.get(Math.floor(v.y / 0.15));
+  const need = { x: null, z: null, sx: 0, sz: 0 };
+  if (!list) return need;
+  for (let i = 0; i < list.length; i++){
+    const face = list[i];
+    if (v.y < face.y0 - margin || v.y > face.y1 + margin) continue;
+    const other = face.axis === 'x' ? v.z : v.x;
+    if (other < face.a0 - margin || other > face.a1 + margin) continue;
+    const d = insetOnSide(v, face.k);
+    const target = face.deep + margin;
+    if (d >= target - 1e-4) continue;
+    if (face.axis === 'x'){
+      if (need.x == null || target > need.x){
+        need.x = target;
+        need.sx = face.sign;
+      }
+    } else if (need.z == null || target > need.z){
+      need.z = target;
+      need.sz = face.sign;
+    }
+  }
+  return need;
+}
+function pushWoodPastDeeperFaces(mesh, faces, margin){
+  if (!faces.length) return 0;
+  const src = mesh.geometry;
+  const pos0 = src && src.attributes && src.attributes.position;
+  const used0 = usedVertices(src);
+  if (!pos0 || !used0) return 0;
+  const buckets = deeperFaceBuckets(faces, margin);
+  const v = new THREE.Vector3();
+  let needs = false;
+  for (let i = 0; i < pos0.count; i++){
+    if (!used0[i]) continue;
+    v.fromBufferAttribute(pos0, i).applyMatrix4(mesh.matrixWorld);
+    const need = deeperFaceTargets(v, buckets, margin);
+    if (need.x != null || need.z != null){
+      needs = true;
+      break;
+    }
+  }
+  if (!needs) return 0;
+  const geom = src.clone();
+  mesh.geometry = geom;
+  const pos = geom.attributes.position;
+  const used = usedVertices(geom);
+  const inv = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+  const hx = boxSize.x * 0.5;
+  const hz = boxSize.z * 0.5;
+  let moved = 0;
+  for (let i = 0; i < pos.count; i++){
+    if (!used[i]) continue;
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    const need = deeperFaceTargets(v, buckets, margin);
+    if (need.x == null && need.z == null) continue;
+    if (need.x != null) v.x = need.sx < 0 ? -hx + need.x : hx - need.x;
+    if (need.z != null) v.z = need.sz < 0 ? -hz + need.z : hz - need.z;
+    moved += 1;
+    v.applyMatrix4(inv);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  geom.computeVertexNormals();
+  geom.computeBoundingBox();
+  geom.computeBoundingSphere();
+  mesh.updateMatrixWorld(true);
+  if (src !== geom && src.dispose) src.dispose();
+  return moved;
+}
+function countDeeperFaceHits(meshes, faces, margin){
+  if (!faces.length) return 0;
+  const buckets = deeperFaceBuckets(faces, margin);
+  const v = new THREE.Vector3();
+  let hits = 0;
+  meshes.forEach((mesh) => {
+    const pos = mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.position;
+    const used = usedVertices(mesh.geometry);
+    if (!pos || !used) return;
+    for (let i = 0; i < pos.count; i++){
+      if (!used[i]) continue;
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      const need = deeperFaceTargets(v, buckets, margin);
+      if (need.x != null || need.z != null) hits += 1;
+    }
+  });
+  return hits;
+}
+function usedVertices(geom){
+  const pos = geom && geom.attributes && geom.attributes.position;
+  if (!pos) return null;
+  const used = new Uint8Array(pos.count);
+  const index = geom.index;
+  if (index){
+    for (let i = 0; i < index.count; i++) used[index.getX(i)] = 1;
+  } else {
+    used.fill(1);
+  }
+  return used;
+}
+function tallyWoodClearance(mesh, inner){
+  const pos = mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.position;
+  const used = usedVertices(mesh.geometry);
+  if (!pos || !used) return null;
+  const v = new THREE.Vector3();
+  let intersection = 0;
+  let contact = 0;
+  const bySide = { L: 0, R: 0, F: 0, B: 0 };
+  const minInset = { L: Infinity, R: Infinity, F: Infinity, B: Infinity };
+  for (let i = 0; i < pos.count; i++){
+    if (!used[i]) continue;
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    const sides = verticalSides(v);
+    let penetrated = false;
+    let touching = false;
+    for (let s = 0; s < sides.length; s++){
+      const side = sides[s];
+      const limit = inner[side.k];
+      if (limit == null || !isFinite(limit)) continue;
+      if (side.d < minInset[side.k]) minInset[side.k] = side.d;
+      if (side.d < limit - 0.004){
+        penetrated = true;
+        bySide[side.k] += 1;
+      } else if (side.d <= limit + 0.014) touching = true;
+    }
+    if (penetrated) intersection += 1;
+    else if (touching) contact += 1;
+  }
+  return { intersection: intersection, contact: contact, minInset: minInset, bySide: bySide };
+}
+function pushWoodInsideSkin(mesh, inner){
+  const src = mesh.geometry;
+  const pos0 = src && src.attributes && src.attributes.position;
+  const used0 = usedVertices(src);
+  if (!pos0 || !used0) return 0;
+  const v = new THREE.Vector3();
+  let needs = false;
+  for (let i = 0; i < pos0.count; i++){
+    if (!used0[i]) continue;
+    v.fromBufferAttribute(pos0, i).applyMatrix4(mesh.matrixWorld);
+    const sides = verticalSides(v);
+    for (let s = 0; s < sides.length; s++){
+      const limit = inner[sides[s].k];
+      if (limit != null && sides[s].d < limit + 0.008 - 1e-4){
+        needs = true;
+        break;
+      }
+    }
+    if (needs) break;
+  }
+  if (!needs) return 0;
+  const geom = src.clone();
+  mesh.geometry = geom;
+  const pos = geom.attributes.position;
+  const used = usedVertices(geom);
+  const inv = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+  const hx = boxSize.x * 0.5;
+  const hz = boxSize.z * 0.5;
+  let moved = 0;
+  for (let i = 0; i < pos.count; i++){
+    if (!used[i]) continue;
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    const sides = verticalSides(v);
+    let changed = false;
+    for (let s = 0; s < sides.length; s++){
+      const side = sides[s];
+      const limit = inner[side.k];
+      if (limit == null) continue;
+      const target = limit + 0.008;
+      if (side.d >= target - 1e-4) continue;
+      if (side.axis === 'x') v.x = side.sign < 0 ? -hx + target : hx - target;
+      else v.z = side.sign < 0 ? -hz + target : hz - target;
+      changed = true;
+    }
+    if (!changed) continue;
+    moved += 1;
+    v.applyMatrix4(inv);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  geom.computeVertexNormals();
+  geom.computeBoundingBox();
+  geom.computeBoundingSphere();
+  mesh.updateMatrixWorld(true);
+  if (src !== geom && src.dispose) src.dispose();
+  return moved;
+}
+
+showStatus('LOADING TANK');
+tankBytes.then(parseModel).catch((err) => {
+  console.error('生態箱改由一般方式載入', err);
+  return loadGLB('生態箱.glb');
+}).then((gltf) => {
+  const obj = gltf.scene;
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    if (panelLike(o)){
+      o.material = glassMat;
+      o.renderOrder = 2;
+      o.userData.isTankPart = false;
+      o.userData.isGlass = true;
+      o.userData.part = 'glass';
+    } else if (o.material){
+      o.material.side = THREE.DoubleSide;
+      o.userData.isTankPart = true;
+    }
+  });
+  const bounds = new THREE.Box3().setFromObject(obj);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  bounds.getSize(size);
+  bounds.getCenter(center);
+  if (!(size.y > 0)) throw new Error('生態箱尺寸無效');
+  obj.position.sub(center);
+  const wrap = new THREE.Group();
+  wrap.add(obj);
+  const height = 3.6;
+  const s = height / (size.y || 1);
+  wrap.scale.setScalar(s);
+  wrap.position.y = height / 2;
+  scene.add(wrap);
+  boxMesh = wrap;
+  boxSize.set(size.x * s, height, size.z * s);
+  tankMeshes = [];
+  const partCounts = {};
+  const silverMeshes = [];
+  const skinRows = [];
+  const pendingWalls = [];
+  const wallInsetSamples = { L: [], R: [], F: [], B: [] };
+  wrap.updateMatrixWorld(true);
+  wrap.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.userData.isGlass){
+      ensureTriplanarBoxUVs(o.geometry, o.matrixWorld, 0.72);
+      o.material = glassMat;
+      o.renderOrder = 2;
+      o.userData.isTankPart = false;
+      partCounts.glass = (partCounts.glass || 0) + 1;
+      return;
+    }
+    const part = classifyTankPart(o);
+    o.userData.part = part;
+    if (part === 'glass'){
+      ensureTriplanarBoxUVs(o.geometry, o.matrixWorld, 0.72);
+      o.material = glassMat;
+      o.renderOrder = 2;
+      o.userData.isTankPart = false;
+      o.userData.isGlass = true;
+      partCounts.glass = (partCounts.glass || 0) + 1;
+      return;
+    }
+    if (part === 'lid' || part === 'base' || part === 'frame'){
+      o.userData.isTankPart = false;
+      o.userData.isFrame = true;
+      o.userData.isWall = false;
+      assignTerrariumPBRMaterial(o, part);
+      silverMeshes.push((o.name || part) + ':' + part);
+      partCounts[part] = (partCounts[part] || 0) + 1;
+      return;
+    }
+    const info = analyzeSideSkin(o);
+    const decision = skinDecision(info);
+    if (info && (decision !== 'wood' || info.wallArea >= 0.2)){
+      skinRows.push({
+        name: o.name || part,
+        part: part,
+        decision: decision,
+        wf: Math.round(info.wf * 100) / 100,
+        wallArea: Math.round(info.wallArea * 100) / 100,
+        woodArea: Math.round(info.otherArea * 100) / 100,
+        p90: Math.round(info.p90 * 1000) / 1000,
+        side: dominantSide(info.wallAreaBySide)
+      });
+    }
+    if (decision === 'shell'){
+      ['L', 'R', 'F', 'B'].forEach((key) => { wallInsetSamples[key] = wallInsetSamples[key].concat(info.wallInsets[key]); });
+      markSidewall(o);
+      silverMeshes.push((o.name || part) + ':shell');
+      partCounts.sidewall = (partCounts.sidewall || 0) + 1;
+      return;
+    }
+    if (decision === 'split'){
+      const src = o.geometry;
+      const wallGeom = geometryFromTris(src, info.wallTris);
+      const woodGeom = geometryFromTris(src, info.otherTris);
+      o.geometry = woodGeom;
+      if (src.dispose) src.dispose();
+      const wallMesh = new THREE.Mesh(wallGeom, pbrSets.metal);
+      wallMesh.name = (o.name || part) + ':sidewall';
+      wallMesh.position.copy(o.position);
+      wallMesh.quaternion.copy(o.quaternion);
+      wallMesh.scale.copy(o.scale);
+      pendingWalls.push({ parent: o.parent, mesh: wallMesh, insets: info.wallInsets });
+      silverMeshes.push((o.name || part) + ':split');
+    }
+    o.userData.isTankPart = true;
+    o.userData.isWall = false;
+    assignTerrariumPBRMaterial(o, part);
+    tankMeshes.push(o);
+    partCounts[part] = (partCounts[part] || 0) + 1;
+  });
+  pendingWalls.forEach((entry) => {
+    entry.parent.add(entry.mesh);
+    ['L', 'R', 'F', 'B'].forEach((key) => { wallInsetSamples[key] = wallInsetSamples[key].concat(entry.insets[key]); });
+    markSidewall(entry.mesh);
+    partCounts.sidewall = (partCounts.sidewall || 0) + 1;
+  });
+  wrap.updateMatrixWorld(true);
+  const inner = { L: null, R: null, F: null, B: null };
+  const innerSamples = {};
+  const centroidMax = { L: null, R: null, F: null, B: null };
+  ['L', 'R', 'F', 'B'].forEach((key) => {
+    innerSamples[key] = wallInsetSamples[key].length;
+    centroidMax[key] = wallInsetSamples[key].length ? percentile(wallInsetSamples[key], 1) : null;
+  });
+  ['L', 'R', 'F', 'B'].forEach((key) => { inner[key] = centroidMax[key]; });
+  const wallGap = 0.008;
+  const round3 = (n) => Math.round(n * 1000) / 1000;
+  const sumClearance = (rows) => {
+    const out = { intersection: 0, contact: 0, bySide: { L: 0, R: 0, F: 0, B: 0 }, minInset: { L: null, R: null, F: null, B: null } };
+    rows.forEach((row) => {
+      out.intersection += row.intersection;
+      out.contact += row.contact;
+      if (row.bySide) ['L', 'R', 'F', 'B'].forEach((key) => { out.bySide[key] += row.bySide[key]; });
+      ['L', 'R', 'F', 'B'].forEach((key) => {
+        if (!isFinite(row.minInset[key])) return;
+        if (out.minInset[key] == null || row.minInset[key] < out.minInset[key]) out.minInset[key] = round3(row.minInset[key]);
+      });
+    });
+    return out;
+  };
+  const woodMeshes = [];
+  wrap.traverse(o => {
+    if (!o.isMesh || o.userData.isWall || o.userData.isGlass || o.userData.isFrame) return;
+    woodMeshes.push(o);
+  });
+  const beforeRows = woodMeshes.map((mesh) => tallyWoodClearance(mesh, inner)).filter(Boolean);
+  let movedVerts = 0;
+  const movedMeshes = [];
+  woodMeshes.forEach((mesh) => {
+    const moved = pushWoodInsideSkin(mesh, inner);
+    if (moved){
+      movedVerts += moved;
+      movedMeshes.push({ name: mesh.name, verts: moved });
+    }
+  });
+  wrap.updateMatrixWorld(true);
+  const deeperFaces = collectDeeperWallFaces(wrap, inner);
+  let footprintMoved = 0;
+  for (let pass = 0; pass < 3; pass++){
+    let passMoved = 0;
+    woodMeshes.forEach((mesh) => {
+      const moved = pushWoodPastDeeperFaces(mesh, deeperFaces, wallGap);
+      if (!moved) return;
+      passMoved += moved;
+      footprintMoved += moved;
+      movedVerts += moved;
+      const prior = movedMeshes.find((row) => row.name === mesh.name);
+      if (prior) prior.verts += moved;
+      else movedMeshes.push({ name: mesh.name, verts: moved });
+    });
+    wrap.updateMatrixWorld(true);
+    if (!passMoved) break;
+  }
+  const afterRows = woodMeshes.map((mesh) => tallyWoodClearance(mesh, inner)).filter(Boolean);
+  const triangleClearance = woodTrianglesAgainstWall(woodMeshes, inner, wallGap);
+  const footprintLeft = countDeeperFaceHits(woodMeshes, deeperFaces, wallGap);
+  const mats = {};
+  const woodMetal = [];
+  wrap.traverse(o => {
+    if (!o.isMesh) return;
+    const matName = o.material && o.material.name;
+    mats[o.name || 'mesh'] = { mat: matName, wall: !!o.userData.isWall, frame: !!o.userData.isFrame, part: o.userData.part || '' };
+    if (matName === 'metal' && !o.userData.isWall && !o.userData.isFrame) woodMetal.push(o.name || 'mesh');
+  });
+  const before = sumClearance(beforeRows);
+  const after = sumClearance(afterRows);
+  window.SKELIO_WALL_FIT = {
+    method: 'deepest-wall-face-plus-local-margin',
+    band: 0.24,
+    align: 0.65,
+    gap: wallGap,
+    inner: {
+      L: inner.L == null ? null : round3(inner.L),
+      R: inner.R == null ? null : round3(inner.R),
+      F: inner.F == null ? null : round3(inner.F),
+      B: inner.B == null ? null : round3(inner.B)
+    },
+    centroidMax: {
+      L: centroidMax.L == null ? null : round3(centroidMax.L),
+      R: centroidMax.R == null ? null : round3(centroidMax.R),
+      F: centroidMax.F == null ? null : round3(centroidMax.F),
+      B: centroidMax.B == null ? null : round3(centroidMax.B)
+    },
+    deeperFaces: deeperFaces.length,
+    footprintHits: footprintLeft,
+    samples: innerSamples,
+    skins: skinRows,
+    before: before,
+    after: after,
+    triangles: {
+      checked: triangleClearance.triangles,
+      crossing: triangleClearance.crossing + footprintLeft,
+      planeCrossing: triangleClearance.crossing,
+      footprintHits: footprintLeft,
+      vertsInsideDeepest: triangleClearance.insideVerts
+    },
+    movedVerts: movedVerts,
+    movedMeshes: movedMeshes,
+    woodMetal: woodMetal,
+    materials: mats
+  };
+  window.SKELIO_TANK_PARTS = partCounts;
+  window.SKELIO_SILVER_MESHES = silverMeshes;
+  console.log('生態箱部位', partCounts);
+  console.log('拋光銀外殼', silverMeshes);
+
+  const front = boxSize.z * 0.5;
+  coverPos.set(0, boxSize.y * 0.5, front + boxSize.y * 1.65);
+  insidePos.set(0, boxSize.y * 0.55, front + boxSize.y * 1.35);
+  lookCover.set(0, boxSize.y * 0.46, 0);
+  lookInside.set(0, boxSize.y * 0.44, -boxSize.z * 0.08);
+  focus.set(0, boxSize.y * 0.46, 0);
+  const offset = new THREE.Vector3().subVectors(insidePos, focus);
+  radius = targetRadius = offset.length();
+  radiusMin = Math.max(boxSize.y * 0.7, Math.min(boxSize.x, boxSize.z) * 0.85);
+  radiusMax = Math.max(boxSize.y * 3.4, radius * 1.85);
+  orbitYaw = targetOrbitYaw = Math.atan2(offset.x, offset.z);
+  orbitPitch = targetOrbitPitch = Math.asin(Math.max(-0.95, Math.min(0.95, offset.y / radius)));
+  camera.position.copy(coverPos);
+  camera.lookAt(lookCover);
+  phase = 'detecting';
+  return scanTankSurfaces(wrap).then((catalog) => {
+    seats = pickSeatsForBeetles();
+    tankReady = seats.length > 0;
+    phase = 'cover';
+    if (!tankReady){
+      showStatus('偵測失敗');
+      return;
+    }
+    showStatus('READY  ' + seats.length + ' SEATS');
+    setTimeout(() => {
+      if (statusEl.textContent.indexOf('READY') === 0) statusEl.classList.remove('on', 'is-loading');
+    }, 1400);
+    const openBtn = document.getElementById('open');
+    if (openBtn) openBtn.classList.add('ready');
+  });
+}).catch((err) => {
+  console.error('生態箱模型載入失敗', err);
+  showStatus(loadFailText());
+});
+
+function disposeMeshTree(root){
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (!obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach((mat) => {
+      Object.keys(mat).forEach((key) => {
+        const value = mat[key];
+        if (value && value.isTexture) value.dispose();
+      });
+      mat.dispose();
+    });
+  });
+}
+function swapCreature(group, sceneObj, file){
+  const fitted = fitCreature(sceneObj, group.userData.fitTarget, file);
+  const inner = fitted.children[0];
+  if (!inner) return;
+  fitted.remove(inner);
+  while (group.children.length){
+    const old = group.children[0];
+    group.remove(old);
+    disposeMeshTree(old);
+  }
+  group.add(inner);
+  group.userData.belly = fitted.userData.belly;
+  group.userData.rawBelly = fitted.userData.belly;
+  group.userData.halfLen = fitted.userData.halfLen;
+  group.userData.halfSide = fitted.userData.halfSide;
+  group.userData.longAxis = fitted.userData.longAxis;
+}
+function upgradePacked(index){
+  const group = insectGroups[index];
+  if (!group) return;
+  const spec = group.userData && group.userData.spec;
+  if (!spec || !packedModel[spec.model] || group.userData.quality === 'high' || group.userData.quality === 'native'){
+    upgradePacked(index + 1);
+    return;
+  }
+  group.userData.quality = 'loading';
+  loadBrotliGLB(spec.model).then((gltf) => {
+    if (!group.parent || !gltf || !gltf.scene) return;
+    const pos = group.position.clone();
+    const quat = group.quaternion.clone();
+    swapCreature(group, gltf.scene, spec.model);
+    group.position.copy(pos);
+    group.quaternion.copy(quat);
+    const flushSeat = group.userData.flushSeat;
+    if (flushSeat) settleFlush(group, flushSeat.point, flushSeat.normal, flushSeat.tangent);
+    group.userData.quality = 'high';
+  }).catch((err) => {
+    console.error('高細節載入失敗', spec.model, err);
+    if (group.userData.quality === 'loading') group.userData.quality = 'low';
+  }).then(() => upgradePacked(index + 1));
+}
+function placeBeetles(){
+  if (!beetles.length){
+    showStatus('沒有可放置的模型');
+    return Promise.resolve();
+  }
+  if (!tankReady || !seats.length){
+    showStatus('生態箱尚未偵測完成');
+    return Promise.resolve();
+  }
+  const target = boxSize.y * 0.095;
+  showStatus('LOADING  0 / ' + beetles.length);
+  let loaded = 0;
+  insectGroups.forEach(g => scene.remove(g));
+  insectGroups = [];
+  flushTaken = [];
+  const assigned = beetles.map((_, i) => seats[i] || seats[seats.length - 1] || null);
+  const loadOne = (spec, i) => loadGLB(spec.model).then((gltf) => {
+    if (!gltf || !gltf.scene) throw new Error('模型是空的');
+    const g = fitCreature(gltf.scene, target, spec.model);
+    g.userData.isInsect = true;
+    g.userData.spec = spec;
+    g.userData.quality = (gltf.userData && gltf.userData.quality) || 'native';
+    g.userData.rawBelly = g.userData.belly;
+    const seat = assigned[i];
+    if (seat) sitOn(g, seat);
+    scene.add(g);
+    insectGroups.push(g);
+    showStatus('LOADING  ' + (++loaded) + ' / ' + beetles.length);
+  }).catch((err) => {
+    console.error('甲蟲模型載入失敗', spec.model, err);
+    throw err;
+  });
+  const finish = (results) => {
+    const failed = results.filter(result => result.status === 'rejected').length;
+    if (!loaded){
+      showStatus(loadFailText());
+      return;
+    }
+    if (failed) showStatus('已載入 ' + loaded + ' / ' + beetles.length);
+    else showStatus('ORBIT · ZOOM');
+    setTimeout(() => { if (statusEl && statusEl.textContent.indexOf('LOADING') !== 0) statusEl.classList.remove('on', 'is-loading'); }, 1600);
+    upgradePacked(0);
+  };
+  return Promise.allSettled(beetles.map((spec, i) => loadOne(spec, i))).then(finish);
+}
+
+// --- Scroll-Driven Camera Choreography (GSAP ScrollTrigger + Lenis) + Manual Orbit Coexistence ---
+const cameraPath = Array.isArray(SKELIO.cameraPath) && SKELIO.cameraPath.length ? SKELIO.cameraPath : [
+  { p: 0.00, yaw: 0.00, pitch: 0.34, radiusRatio: 1.00, heightOffset:  0.10, label: 'CANOPY OVERVIEW' },
+  { p: 0.25, yaw: 1.57, pitch: 0.22, radiusRatio: 0.78, heightOffset:  0.04, label: 'UPPER TRUNK' },
+  { p: 0.50, yaw: 3.14, pitch: 0.12, radiusRatio: 0.64, heightOffset: -0.02, label: 'HEART OF TERRARIUM' },
+  { p: 0.75, yaw: 4.71, pitch: 0.18, radiusRatio: 0.74, heightOffset: -0.08, label: 'MOSS FLOOR' },
+  { p: 1.00, yaw: 6.283, pitch: 0.28, radiusRatio: 0.95, heightOffset:  0.00, label: 'FULL ORBIT' }
+];
+
+let baseHomeYaw = 0;
+let baseHomePitch = 0.22;
+let scrollProgress = 0;
+let userYawOffset = 0;
+let userPitchOffset = 0;
+let userRadiusOffset = 0;
+let lenis = null;
+let scrollTriggerInstance = null;
+
+function sampleCameraPath(p){
+  const clamped = Math.max(0, Math.min(1, p));
+  for (let i = 0; i < cameraPath.length - 1; i++){
+    const a = cameraPath[i];
+    const b = cameraPath[i + 1];
+    if (clamped >= a.p && clamped <= b.p){
+      const span = (b.p - a.p) || 1;
+      const t = (clamped - a.p) / span;
+      const s = t * t * (3 - 2 * t);
+      return {
+        yaw: a.yaw + (b.yaw - a.yaw) * s,
+        pitch: a.pitch + (b.pitch - a.pitch) * s,
+        radiusRatio: a.radiusRatio + (b.radiusRatio - a.radiusRatio) * s,
+        heightOffset: a.heightOffset + (b.heightOffset - a.heightOffset) * s,
+        label: t < 0.5 ? a.label : b.label
+      };
+    }
+  }
+  return cameraPath[cameraPath.length - 1];
+}
+
+const scrollHudFill = document.getElementById('scrollHudFill');
+const scrollPctLabel = document.getElementById('scrollPctLabel');
+const scrollStageLabel = document.getElementById('scrollStageLabel');
+const frameFitCam = new THREE.PerspectiveCamera(42, 1, 0.2, 100);
+const frameFitPoint = new THREE.Vector3();
+const frameAim = new THREE.Vector3();
+
+function viewBoreNdc(){
+  const w = Math.max(1, innerWidth);
+  const h = Math.max(1, innerHeight);
+  const rectOf = (sel) => {
+    const el = document.querySelector(sel);
+    return el ? el.getBoundingClientRect() : null;
+  };
+  const top = rectOf('.view-mount-t');
+  const bottom = rectOf('.view-mount-b');
+  const left = rectOf('.view-mount-l');
+  const right = rectOf('.view-mount-r');
+  const padX = (14 / w) * 2;
+  const padY = (14 / h) * 2;
+  return {
+    minX: ((left ? left.width : 0) / w) * 2 - 1 + padX,
+    maxX: ((w - (right ? right.width : 0)) / w) * 2 - 1 - padX,
+    maxY: 1 - ((top ? top.height : 0) / h) * 2 - padY,
+    minY: 1 - ((h - (bottom ? bottom.height : 0)) / h) * 2 + padY
+  };
+}
+
+function tankInsideBore(yaw, pitch, aim, radius, bore){
+  if (!(boxSize.y > 0) || !boxMesh) return true;
+  const cy = Math.cos(pitch);
+  frameFitCam.fov = camera.fov;
+  frameFitCam.aspect = camera.aspect || (innerWidth / Math.max(innerHeight, 1));
+  frameFitCam.position.set(
+    aim.x + Math.sin(yaw) * cy * radius,
+    aim.y + Math.sin(pitch) * radius,
+    aim.z + Math.cos(yaw) * cy * radius
+  );
+  frameFitCam.lookAt(aim);
+  frameFitCam.updateProjectionMatrix();
+  frameFitCam.updateMatrixWorld(true);
+  const hx = boxSize.x * 0.5;
+  const hz = boxSize.z * 0.5;
+  const hy = boxSize.y * 0.5;
+  const rot = boxMesh.rotation.y;
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  const xs = [-hx, hx];
+  const ys = [-hy, hy];
+  const zs = [-hz, hz];
+  for (let ix = 0; ix < 2; ix++){
+    for (let iy = 0; iy < 2; iy++){
+      for (let iz = 0; iz < 2; iz++){
+        const lx = xs[ix];
+        const lz = zs[iz];
+        frameFitPoint.set(
+          boxMesh.position.x + lx * c + lz * s,
+          boxMesh.position.y + ys[iy],
+          boxMesh.position.z - lx * s + lz * c
+        );
+        frameFitPoint.project(frameFitCam);
+        if (frameFitPoint.z < -1 || frameFitPoint.z > 1) return false;
+        if (frameFitPoint.x < bore.minX || frameFitPoint.x > bore.maxX) return false;
+        if (frameFitPoint.y < bore.minY || frameFitPoint.y > bore.maxY) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function radiusInsideFrame(yaw, pitch, aim, requested){
+  const bore = viewBoreNdc();
+  if (tankInsideBore(yaw, pitch, aim, requested, bore)) return requested;
+  let lo = requested;
+  let hi = Math.max(requested * 8, boxSize.y * 12, 48);
+  if (!tankInsideBore(yaw, pitch, aim, hi, bore)) return hi;
+  for (let i = 0; i < 18; i++){
+    const mid = (lo + hi) * 0.5;
+    if (tankInsideBore(yaw, pitch, aim, mid, bore)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+function aimForSample(sample){
+  frameAim.set(
+    homeFocus.x,
+    homeFocus.y + sample.heightOffset * boxSize.y,
+    homeFocus.z
+  );
+  return frameAim;
+}
+
+function applyFramedRadius(yaw, pitch, aim, pathRadius){
+  const framed = radiusInsideFrame(yaw, pitch, aim, Math.max(pathRadius, radiusMin));
+  const wanted = framed + userRadiusOffset;
+  const cap = Math.max(radiusMax, framed) + Math.max(0, userRadiusOffset);
+  targetRadius = Math.max(radiusMin, Math.min(cap, wanted));
+}
+
+function applyScrollChoreography(p){
+  scrollProgress = Math.max(0, Math.min(1, p));
+  const sample = sampleCameraPath(scrollProgress);
+  if (scrollHudFill) scrollHudFill.style.width = Math.round(scrollProgress * 100) + '%';
+  if (scrollPctLabel) scrollPctLabel.textContent = Math.round(scrollProgress * 100) + '%';
+  if (scrollStageLabel && sample.label) scrollStageLabel.textContent = sample.label;
+
+  if (phase !== 'inside' || focusedInsect) return;
+  targetOrbitYaw = baseHomeYaw + sample.yaw + userYawOffset;
+  targetOrbitPitch = Math.max(-0.12, Math.min(1.28, sample.pitch + userPitchOffset));
+  aimForSample(sample);
+  focus.copy(frameAim);
+  applyFramedRadius(targetOrbitYaw, targetOrbitPitch, frameAim, homeRadius * sample.radiusRatio);
+}
+
+function wheelZoomStep(e){
+  const line = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+  return Math.max(-0.55, Math.min(0.55, e.deltaY * line * 0.0045));
+}
+function applyZoomStep(step){
+  if (phase === 'cover' || phase === 'detecting'){
+    const dir = camera.position.clone().sub(lookCover);
+    if (dir.lengthSq() < 1e-4) return;
+    const len = Math.max(2.2, Math.min(16, dir.length() + step));
+    dir.setLength(len);
+    coverPos.copy(lookCover).add(dir);
+    camera.position.copy(coverPos);
+    return;
+  }
+  if (phase !== 'inside') return;
+  userRadiusOffset += step;
+  if (focusedInsect){
+    targetRadius = Math.max(radiusMin, Math.min(radiusMax, targetRadius + step));
+  } else if (boxMesh){
+    const sample = sampleCameraPath(scrollProgress);
+    applyFramedRadius(targetOrbitYaw, targetOrbitPitch, aimForSample(sample), homeRadius * sample.radiusRatio);
+  }
+}
+function initScrollChoreography(){
+  if (!window.__skelioZoomBound){
+    window.__skelioZoomBound = true;
+    window.addEventListener('wheel', (e) => {
+      if (phase !== 'cover' && phase !== 'inside' && phase !== 'detecting' && phase !== 'entering' && phase !== 'leaving') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (phase === 'cover' || phase === 'inside' || phase === 'detecting') applyZoomStep(wheelZoomStep(e));
+    }, { passive: false, capture: true });
+  }
+  if (window.Lenis && !lenis){
+    lenis = new Lenis({
+      lerp: reduce ? 1 : 0.085,
+      smoothWheel: false,
+      wheelMultiplier: 0
+    });
+    if (window.ScrollTrigger){
+      lenis.on('scroll', ScrollTrigger.update);
+    } else {
+      lenis.on('scroll', (e) => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+        applyScrollChoreography((e && typeof e.scroll === 'number' ? e.scroll : window.scrollY) / maxScroll);
+      });
+    }
+  }
+  if (window.gsap && window.ScrollTrigger && !scrollTriggerInstance){
+    gsap.registerPlugin(ScrollTrigger);
+    scrollTriggerInstance = ScrollTrigger.create({
+      trigger: '#scrollTrack',
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: true,
+      onUpdate: (self) => {
+        applyScrollChoreography(self.progress);
+      }
+    });
+  }
+}
+initScrollChoreography();
+document.addEventListener('DOMContentLoaded', initScrollChoreography);
+
+function rememberHomeView(){
+  homeFocus.copy(focus);
+  homeRadius = radius;
+  baseHomeYaw = orbitYaw;
+  baseHomePitch = orbitPitch;
+  userYawOffset = 0;
+  userPitchOffset = 0;
+  userRadiusOffset = 0;
+}
+
+const cardEl = document.getElementById('specimenCard');
+const cardCodeEl = document.getElementById('cardCode');
+const cardOriginEl = document.getElementById('cardOrigin');
+const cardNameEl = document.getElementById('cardName');
+const cardLatinEl = document.getElementById('cardLatin');
+const cardMetaEl = document.getElementById('cardMeta');
+const cardSummaryEl = document.getElementById('cardSummary');
+const cardPriceEl = document.getElementById('cardPrice');
+const cardShareBtn = document.getElementById('cardShareBtn');
+const cardPlusBtn = document.getElementById('cardPlusBtn');
+let activeCardSpec = null;
+const projVec = new THREE.Vector3();
+const groupBox = new THREE.Box3();
+const groupCenter = new THREE.Vector3();
+
+function populateCard(spec){
+  if (!spec || !cardEl) return;
+  if (activeCardSpec === spec) return;
+  activeCardSpec = spec;
+  if (cardCodeEl) cardCodeEl.textContent = spec.code ? '#' + spec.code : '#SKELIO';
+  if (cardOriginEl) cardOriginEl.textContent = spec.origin || 'SPECIMEN';
+  if (cardNameEl) cardNameEl.textContent = spec.name || '';
+  if (cardLatinEl) cardLatinEl.textContent = spec.latin || '';
+  if (cardMetaEl) cardMetaEl.textContent = (spec.size ? '體長 ' + spec.size : '') + (spec.origin ? ' · ' + spec.origin : '');
+  if (cardSummaryEl) cardSummaryEl.textContent = spec.summary || '';
+  if (cardPriceEl) cardPriceEl.textContent = typeof spec.price === 'number' && isFinite(spec.price) ? 'NT$ ' + spec.price.toLocaleString('en-US') : '';
+  const specimenLink = document.getElementById('specimenLink');
+  if (specimenLink) specimenLink.href = specimenPageHref(spec);
+}
+
+function specimenPageHref(spec){
+  const base = 'artifacts/merged-no-terrarium.html';
+  if (!spec) return base;
+  const key = spec.code || spec.name || '';
+  return key ? base + '?id=' + encodeURIComponent(key) : base;
+}
+function navigateToSpecimen(spec){
+  if (!spec) return;
+  location.href = specimenPageHref(spec);
+}
+
+if (cardEl){
+  cardEl.addEventListener('click', () => {
+    if (activeCardSpec) navigateToSpecimen(activeCardSpec);
+  });
+}
+if (cardPlusBtn){
+  cardPlusBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (activeCardSpec) navigateToSpecimen(activeCardSpec);
+  });
+}
+if (cardShareBtn){
+  cardShareBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!activeCardSpec) return;
+    const shareUrl = new URL(specimenPageHref(activeCardSpec), location.href).href;
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        cardShareBtn.textContent = '已複製連結';
+        setTimeout(() => { cardShareBtn.textContent = '分享'; }, 1500);
+      }).catch(() => {});
+    }
+  });
+}
+
+function updateFloatingCard(){
+  if (!cardEl || phase !== 'inside' || !insectGroups.length){
+    if (cardEl) cardEl.classList.remove('visible');
+    return;
+  }
+  let candidate = focusedInsect;
+  if (!candidate){
+    let bestScore = Infinity;
+    const proximityLimit = boxSize.y * 0.92;
+    for (let i = 0; i < insectGroups.length; i++){
+      const g = insectGroups[i];
+      if (!g.visible) continue;
+      groupCenter.copy(g.position);
+      const dist = camera.position.distanceTo(groupCenter);
+      projVec.copy(groupCenter).project(camera);
+      if (projVec.z < -1 || projVec.z > 1) continue;
+      const screenDist = Math.hypot(projVec.x, projVec.y);
+      if ((dist < proximityLimit || radius < homeRadius * 0.84) && screenDist < 0.42){
+        const score = screenDist * 2.0 + (dist / proximityLimit);
+        if (score < bestScore){
+          bestScore = score;
+          candidate = g;
+        }
+      }
+    }
+  }
+  if (!candidate || !candidate.userData || !candidate.userData.spec){
+    cardEl.classList.remove('visible');
+    activeCardSpec = null;
+    return;
+  }
+  populateCard(candidate.userData.spec);
+  groupCenter.copy(candidate.position);
+  projVec.copy(groupCenter).project(camera);
+  const rawX = (projVec.x * 0.5 + 0.5) * innerWidth + 28;
+  const rawY = (-projVec.y * 0.5 + 0.5) * innerHeight - 80;
+  const cardW = Math.min(300, innerWidth * 0.84);
+  const cardH = 210;
+  const clampedX = Math.max(16, Math.min(innerWidth - cardW - 16, rawX));
+  const clampedY = Math.max(64, Math.min(innerHeight - cardH - 64, rawY));
+  cardEl.style.setProperty('--card-x', Math.round(clampedX) + 'px');
+  cardEl.style.setProperty('--card-y', Math.round(clampedY) + 'px');
+  cardEl.classList.add('visible');
+}
+
+function clearFocus(){
+  focusedInsect = null;
+  document.body.classList.remove('focusing');
+  const nameEl = document.getElementById('focusName');
+  if (nameEl) nameEl.textContent = '';
+  applyScrollChoreography(scrollProgress);
+}
+
+function focusInsect(group){
+  if (!group) return;
+  focusedInsect = group;
+  document.body.classList.add('focusing');
+  const spec = group.userData.spec || {};
+  const nameEl = document.getElementById('focusName');
+  if (nameEl) nameEl.textContent = (spec.name || '').toUpperCase();
+  const box = new THREE.Box3().setFromObject(group);
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+  focus.copy(center);
+  targetRadius = Math.max(radiusMin, Math.min(radiusMax, Math.max(size.x, size.y, size.z) * 2.8 + boxSize.y * 0.18));
+}
+
+function pickInsect(clientX, clientY){
+  pickNdc.x = (clientX / innerWidth) * 2 - 1;
+  pickNdc.y = -(clientY / innerHeight) * 2 + 1;
+  pickRay.setFromCamera(pickNdc, camera);
+  const meshes = [];
+  insectGroups.forEach(g => g.traverse(o => { if (o.isMesh) meshes.push(o); }));
+  const hits = pickRay.intersectObjects(meshes, false);
+  if (!hits.length) return null;
+  let node = hits[0].object;
+  while (node && !node.userData.isInsect) node = node.parent;
+  return node && node.userData.isInsect ? node : null;
+}
+
+function openBox(){
+  if (phase !== 'cover' || !tankReady) return;
+  phase = 'entering';
+  enterStart = performance.now();
+  document.body.classList.add('inside');
+  if (window.ScrollTrigger) setTimeout(() => ScrollTrigger.refresh(), 60);
+  if (insectGroups.length){
+    insectGroups.forEach(g => { g.visible = true; });
+  } else {
+    placeBeetles();
+  }
+}
+
+function leaveBox(){
+  if (phase !== 'inside' && phase !== 'entering') return;
+  clearFocus();
+  if (cardEl) cardEl.classList.remove('visible');
+  phase = 'leaving';
+  leaveStart = performance.now();
+  document.body.classList.remove('inside');
+  if (lenis) lenis.scrollTo(0, { immediate: true });
+  else window.scrollTo(0, 0);
+  insectGroups.forEach(g => { g.visible = false; });
+}
+
+const openButton = document.getElementById('open');
+const backButton = document.getElementById('back');
+const resetButton = document.getElementById('reset');
+if (openButton) openButton.addEventListener('click', openBox);
+if (backButton) backButton.addEventListener('click', leaveBox);
+if (resetButton) resetButton.addEventListener('click', () => {
+  if (phase === 'inside'){
+    userYawOffset = 0;
+    userPitchOffset = 0;
+    userRadiusOffset = 0;
+    clearFocus();
+    if (lenis) lenis.scrollTo(0);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
+const pointers = new Map();
+let pinch = null;
+function pointerSpan(){
+  const pts = [...pointers.values()];
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size >= 2){
+    pinch = { span: Math.max(pointerSpan(), 1) };
+    dragging = false;
+    dragMoved = true;
+    return;
+  }
+  if (phase === 'cover'){ openBox(); return; }
+  if (phase !== 'inside') return;
+  dragging = true;
+  dragMoved = false;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  velYaw = 0;
+  renderer.domElement.setPointerCapture(e.pointerId);
+  document.body.classList.add('dragging');
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size >= 2){
+    const span = pointerSpan();
+    if (pinch.span > 8 && span > 8){
+      const grow = span / pinch.span;
+      applyZoomStep((1 - grow) * 2.8);
+      pinch.span = span;
+    }
+    return;
+  }
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  if (mobileLayout() && phase === 'inside' && !focusedInsect && Math.abs(dy) > Math.abs(dx)){
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    if (lenis && typeof lenis.scrollTo === 'function'){
+      const current = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
+      lenis.scrollTo(Math.max(0, Math.min(maxScroll, current - dy)), { immediate: true });
+    } else {
+      const next = Math.max(0, Math.min(1, scrollProgress - dy / Math.max(innerHeight, 1)));
+      applyScrollChoreography(next);
+      window.scrollTo(0, next * maxScroll);
+    }
+    return;
+  }
+  const yawStep = -dx * 0.005;
+  const pitchStep = dy * 0.0035;
+  userYawOffset += yawStep;
+  userPitchOffset = Math.max(-0.5, Math.min(0.8, userPitchOffset + pitchStep));
+  targetOrbitYaw += yawStep;
+  targetOrbitPitch = Math.max(-0.12, Math.min(1.28, targetOrbitPitch + pitchStep));
+  velYaw = yawStep;
+  if (phase === 'inside' && !focusedInsect && boxMesh){
+    const sample = sampleCameraPath(scrollProgress);
+    applyFramedRadius(targetOrbitYaw, targetOrbitPitch, aimForSample(sample), homeRadius * sample.radiusRatio);
+  }
+});
+function endDrag(e){
+  const pinching = pointers.size >= 2;
+  if (e && e.pointerId != null) pointers.delete(e.pointerId);
+  if (pinching){
+    pinch = null;
+    dragMoved = true;
+    if (pointers.size === 1){
+      const rest = [...pointers.values()][0];
+      lastX = rest.x;
+      lastY = rest.y;
+      dragging = phase === 'inside';
+      return;
+    }
+    dragging = false;
+    document.body.classList.remove('dragging');
+    return;
+  }
+  if (dragging && !dragMoved && phase === 'inside'){
+    const hit = pickInsect(e.clientX, e.clientY);
+    if (hit) focusInsect(hit);
+    else if (focusedInsect) clearFocus();
+  }
+  dragging = false;
+  document.body.classList.remove('dragging');
+}
+renderer.domElement.addEventListener('pointerup', endDrag);
+renderer.domElement.addEventListener('pointercancel', endDrag);
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape'){
+    if (focusedInsect) clearFocus();
+    else if (phase === 'inside') leaveBox();
+  }
+});
+
+const camNow = new THREE.Vector3();
+const lookNow = new THREE.Vector3();
+const insideTone = new THREE.Color(0xe7e3da);
+const coverFov = 32;
+const insideFov = 42;
+
+function setOrbitCamera(){
+  const cy = Math.cos(orbitPitch);
+  camera.position.set(
+    focus.x + Math.sin(orbitYaw) * cy * radius,
+    focus.y + Math.sin(orbitPitch) * radius,
+    focus.z + Math.cos(orbitYaw) * cy * radius
+  );
+  camera.lookAt(focus);
+}
+
+let t0 = performance.now();
+function tick(now){
+  frameId = requestAnimationFrame(tick);
+  if (contextLost) return;
+  if (lenis) lenis.raf(now);
+  const t = (now - t0) / 1000;
+  if (boxMesh && phase === 'cover' && !reduce){
+    boxMesh.rotation.y = 0.42 + Math.sin(t * 0.35) * 0.06;
+  }
+  if (phase === 'entering'){
+    const u = Math.min(1, (now - enterStart) / (reduce ? 1 : 1700));
+    const e = u * u * (3 - 2 * u);
+    camNow.lerpVectors(coverPos, insidePos, e);
+    lookNow.lerpVectors(lookCover, lookInside, e);
+    camera.position.copy(camNow);
+    camera.lookAt(lookNow);
+    camera.fov = coverFov + (insideFov - coverFov) * e;
+    camera.updateProjectionMatrix();
+    if (boxMesh) boxMesh.rotation.y += (0 - boxMesh.rotation.y) * 0.08;
+    scene.background.lerp(insideTone, 0.04);
+    if (u >= 1){
+      const offset = camera.position.clone().sub(focus);
+      radius = targetRadius = Math.max(radiusMin, offset.length());
+      orbitYaw = targetOrbitYaw = Math.atan2(offset.x, offset.z);
+      orbitPitch = targetOrbitPitch = Math.asin(Math.max(-0.95, Math.min(0.95, offset.y / radius)));
+      rememberHomeView();
+      phase = 'inside';
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+      applyScrollChoreography(scrollProgress);
+    }
+  }
+  if (phase === 'leaving'){
+    const u = Math.min(1, (now - leaveStart) / (reduce ? 1 : 1200));
+    const e = u * u * (3 - 2 * u);
+    camera.position.lerpVectors(insidePos, coverPos, e);
+    lookNow.lerpVectors(homeFocus, lookCover, e);
+    camera.lookAt(lookNow);
+    camera.fov = insideFov + (coverFov - insideFov) * e;
+    camera.updateProjectionMatrix();
+    scene.background.lerp(new THREE.Color(0xf6f5f2), reduce ? 1 : 0.08);
+    if (boxMesh) boxMesh.rotation.y += (0.42 - boxMesh.rotation.y) * 0.06;
+    if (u >= 1){
+      camera.position.copy(coverPos);
+      camera.lookAt(lookCover);
+      camera.fov = coverFov;
+      camera.updateProjectionMatrix();
+      scene.background.set(0xf6f5f2);
+      phase = 'cover';
+    }
+  }
+  if (phase === 'inside'){
+    if (!dragging && !reduce){
+      userYawOffset += velYaw;
+      targetOrbitYaw += velYaw;
+    }
+    velYaw *= 0.94;
+    const k = reduce ? 1 : 0.1;
+    orbitYaw += (targetOrbitYaw - orbitYaw) * k;
+    orbitPitch += (targetOrbitPitch - orbitPitch) * k;
+    radius += (targetRadius - radius) * (reduce ? 1 : 0.16);
+    setOrbitCamera();
+    updateFloatingCard();
+  }
+  try {
+    renderer.render(scene, camera);
+  } catch (err) {
+    contextLost = true;
+    cancelAnimationFrame(frameId);
+    console.error('畫面更新中斷', err);
+    showStatus('畫面更新中斷');
+  }
+}
+tick(t0);
+
+window.addEventListener('resize', () => {
+  fitRenderer();
+  if (phase === 'inside') applyScrollChoreography(scrollProgress);
+});
+}
+
+function startPage(){
+  if (!window.THREE || !THREE.GLTFLoader || !THREE.WebGLRenderer){
+    showStatus('3D 程式庫載入失敗');
+  } else if (!window.SKELIO || !Array.isArray(SKELIO.tank)){
+    showStatus('標本資料載入失敗');
+  } else {
+    if (location.protocol === 'file:') showStatus('請以 Live Server 開啟，否則無法載入模型');
+    boot();
+  }
+}
+if (window.THREE && THREE.GLTFLoader && THREE.WebGLRenderer) startPage();
+else document.addEventListener('DOMContentLoaded', startPage);
+</script>
+</body>
+</html>
