@@ -36,7 +36,7 @@
     --lime:#74c934;       /* 主視覺萊姆綠 */
     --leaf:#d3e6c4;       /* 淡葉綠 */
     --wood:#9a4630;       /* 木紋紅（第四張圖） */
-    --mute:#7b8478;
+    --mute:#5f675c;       /* 小字：加深到對白底約 5.8:1，手機戶外也讀得到 */
     --line:rgba(44,66,25,0.16);
     /* 稀有度顏色 */
     --r:#8e9699;
@@ -91,10 +91,10 @@
   .bottom{ display:flex; justify-content:space-between; align-items:flex-end; gap:32px; }
   .info{ max-width:400px; transition:opacity .35s ease, transform .35s ease; }
   .info.swap{ opacity:0; transform:translateY(6px); }
-  .rank{ display:flex; align-items:center; gap:10px; font-size:13px; }
+  .rank{ display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; font-size:13px; }
   .tag{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:17px; line-height:1; padding:6px 13px 5px; border-radius:var(--blob-a); color:#fff; background:var(--rc, var(--r)); }
   .stars{ color:var(--rc, var(--r)); letter-spacing:0.1em; font-size:14px; }
-  .own{ color:var(--mute); letter-spacing:0.12em; }
+  .own{ color:var(--mute); letter-spacing:0.08em; white-space:nowrap; }
   .code{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:14px; letter-spacing:0.12em; color:var(--wood); }
   .name{ font-size:clamp(30px, 3.6vw, 46px); letter-spacing:0.06em; margin:12px 0 4px; line-height:1.2; }
   .info.locked .name{ color:var(--grey); letter-spacing:0.3em; }
@@ -381,6 +381,9 @@
   .done-title{ display:block; font-weight:400; font-size:30px; letter-spacing:0.3em; margin-bottom:8px; }
 
   /* ── 系列收集 ── */
+  .bk-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .bk-text{ display:block; width:100%; min-height:84px; margin-bottom:10px; padding:10px 12px; border:0; border-radius:14px; background:var(--pale); font:12px/1.4 ui-monospace, Consolas, monospace; color:var(--ink); resize:vertical; word-break:break-all; }
+  .bk-text[hidden], .bk-row[hidden]{ display:none; }
   .m-sec{ font-size:14px; letter-spacing:0.24em; margin:4px 0 8px; }
   .series{ list-style:none; display:grid; gap:8px; margin-bottom:18px; }
   .ser{ display:flex; align-items:center; gap:12px; padding:9px 14px; border-radius:var(--blob-b); background:rgba(142,150,153,.12); }
@@ -490,7 +493,7 @@
   .mini.shiny{ outline:2px solid #c9a227; outline-offset:1px; }
   .mini.shiny .m-r::after{ content:' ✦'; color:#c9a227; }
   @keyframes holo{ to{ background-position:300% 0; } }
-  .shiny-btn{ margin-left:8px; padding:3px 10px; border:0; border-radius:var(--blob-b); font:inherit; font-size:12px; letter-spacing:.12em; cursor:pointer; color:var(--ink); background:var(--pale); }
+  .shiny-btn{ margin-left:8px; padding:3px 10px; white-space:nowrap; border:0; border-radius:var(--blob-b); font:inherit; font-size:12px; letter-spacing:.12em; cursor:pointer; color:var(--ink); background:var(--pale); }
   .shiny-btn.on{ background:linear-gradient(110deg, #e8c25a, #c9f29a, #9fd8ea, #f2b6c6); }
   .shiny-btn[hidden]{ display:none; }
   @media (max-width: 600px){ .shiny-btn{ font-size:0; margin-left:4px; padding:3px 8px; } .shiny-btn::before{ content:'✦'; font-size:12px; } }
@@ -576,7 +579,28 @@
   .raised li{ display:flex; align-items:center; gap:10px; padding:7px 12px; border-radius:var(--blob-b); background:var(--pale); font-size:12px; }
   .raised .mm{ margin-left:auto; font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:15px; }
   .raised .best{ color:#c9a227; }
-  .bx-tabs{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:4px 0 12px; }
+  .bx-guide{ margin:0 0 14px; padding:14px 16px; border-radius:18px; background:#eef6e4; }
+  .bx-guide > b{ display:block; font-weight:400; font-size:15px; letter-spacing:.12em; color:var(--ink); margin-bottom:8px; }
+  .bx-guide ol{ list-style:none; margin:0 0 12px; padding:0; display:grid; gap:8px; }
+  .bx-guide li{ display:flex; gap:10px; align-items:flex-start; font-size:13px; line-height:1.55; color:var(--ink); }
+  .bx-guide li .ico{ flex:none; width:28px; height:28px; color:var(--moss, #5fb428); margin-top:2px; }
+  .bx-guide li em{ display:block; font-style:normal; font-size:14px; letter-spacing:.14em; color:#4f9e22; }
+  .bx-tabs{ display:grid; grid-template-columns:repeat(3, 1fr) .8fr; gap:6px; margin:4px 0 12px; }
+  .bcards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:10px; margin-bottom:14px; }
+  .bcard{ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; padding:10px 10px 12px; border-radius:18px; background:linear-gradient(170deg, #fff, var(--pale)); box-shadow:inset 0 0 0 2.5px var(--rc), 0 2px 0 rgba(0,0,0,.05); text-align:center; }
+  .bc-top{ align-self:stretch; display:flex; justify-content:space-between; align-items:center; font-size:11px; }
+  .bc-rar{ padding:1px 8px; border-radius:var(--blob-a); background:var(--rc); color:#fff; letter-spacing:.06em; }
+  .bc-grade{ color:var(--rc); letter-spacing:-.05em; }
+  .bc-grade i{ font-style:normal; color:var(--grey); opacity:.45; }
+  .bc-ico{ width:62px; height:62px; margin:8px 0 6px; color:var(--ink); }
+  .bc-name{ font-weight:400; font-size:14px; letter-spacing:.06em; color:var(--ink); line-height:1.3; }
+  .bc-name em{ display:inline-block; white-space:nowrap; font-style:normal; font-size:10px; padding:1px 5px; border-radius:8px; background:var(--lime, #7fc241); color:#fff; vertical-align:2px; }
+  .bc-sub{ font-size:10px; color:var(--mute); margin:2px 0 8px; }
+  .bc-stats{ align-self:stretch; display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; }
+  .bc-stats span{ display:flex; flex-direction:column; align-items:center; padding:5px 2px; border-radius:10px; background:var(--paper); font-size:15px; color:var(--ink); line-height:1.15; }
+  .bc-stats small{ font-size:9px; color:var(--mute); letter-spacing:.08em; }
+  .bcard.bad .bc-ico{ opacity:.55; }
+  .bc-stamp{ position:absolute; top:42px; right:-6px; transform:rotate(14deg); padding:2px 10px; border:2px solid #c0392b; border-radius:6px; color:#c0392b; font-size:12px; letter-spacing:.12em; background:rgba(255,255,255,.75); }
   .bx-tabs button{ position:relative; border:0; border-radius:var(--blob-b); padding:7px 6px; background:var(--pale); font:inherit; font-size:12px; letter-spacing:.1em; color:var(--mute); cursor:pointer; }
   .bx-tabs button small{ display:block; font-size:10px; letter-spacing:0; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .bx-tabs button.on{ background:var(--ink); color:var(--paper); }
@@ -781,6 +805,11 @@
     <ul class="series" id="seriesList"></ul>
     <div class="m-sec">成就</div>
     <ul class="ach-list" id="achList"></ul>
+    <div class="m-sec">存檔備份</div>
+    <div class="m-sub" style="margin-bottom:10px">進度只存在這個瀏覽器裡。換手機、換瀏覽器或清除瀏覽資料前，先匯出備份碼存起來；在新的裝置貼上就能接著玩。</div>
+    <div class="bk-row"><button class="btn" id="bkExport" type="button">匯出備份碼</button><button class="btn" id="bkImport" type="button">匯入備份碼</button></div>
+    <textarea class="bk-text" id="bkText" hidden spellcheck="false" autocomplete="off" aria-label="備份碼" placeholder="把備份碼貼在這裡"></textarea>
+    <div class="bk-row" id="bkApplyRow" hidden><button class="btn go" id="bkApply" type="button">用這個備份碼還原</button></div>
   </div>
 </div>
 
@@ -2117,7 +2146,8 @@ function rollShiny(results, j){
   if (j === 'perfect') save.perfects++;
   persist();
 }
-/* ── 立體甲蟲蛹：先從土堆裡鑽出來，再懸浮擺動，羽化時從中間裂成兩半 ── */
+/* ── 立體甲蟲蛹：土堆剖面裡看得到地底的蛹室，蛹在蛹室裡脫殼羽化，成蟲再挖開土鑽出地面
+      （真實的順序：甲蟲不會帶著蛹爬出來，而是在地底的蛹室羽化，等身體變硬後才出土） ── */
 const pupa3d = (function(){
   const canvas = $('pupa3d');
   let r3;
@@ -2130,13 +2160,13 @@ const pupa3d = (function(){
   r3.localClippingEnabled = true;
   const sc = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
-  cam.position.set(0, 2.0, 6.5);
-  cam.lookAt(0, 1.0, 0);
+  cam.position.set(0, 1.35, 4.1);
+  cam.lookAt(0, 0.4, 0);
   sc.environment = studioEnv(r3);
   sc.add(new THREE.HemisphereLight(0xfffbe8, 0x3a2a18, sc.environment ? 0.35 : 0.6));
   const key = new THREE.DirectionalLight(0xfff0d6, 1.35); key.position.set(3, 5, 4); sc.add(key);
   const rim = new THREE.DirectionalLight(0xe8ffd0, 0.85); rim.position.set(-4, 3, -3); sc.add(rim);
-  const glowLight = new THREE.PointLight(0xffffff, 0, 6); glowLight.position.set(0, 1.2, 1.1); sc.add(glowLight);
+  const glowLight = new THREE.PointLight(0xffffff, 0, 6); glowLight.position.set(0, 0.45, 1.2); sc.add(glowLight);
 
   // 地面：只寫入深度，讓還在地底的蛹看不見
   const occ = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ colorWrite:false }));
@@ -2156,11 +2186,34 @@ const pupa3d = (function(){
     mp.setXYZ(k, x * n, y * n, z * n);
   }
   moundGeo.computeVertexNormals();
-  const mound = new THREE.Mesh(moundGeo, soilMat);
+  // 剖面：土堆前半切掉，露出切面和蛹室
+  const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  const moundMat = soilMat.clone(); moundMat.clippingPlanes = [cutPlane]; moundMat.side = THREE.DoubleSide;
+  const mound = new THREE.Mesh(moundGeo, moundMat);
   sc.add(mound);
+  const MY = 0.75, CH = { y:0.5, rx:0.56, ry:0.36 };   // 土堆高度比例；蛹室位置與大小（土堆本身的座標）
+  const faceTex = (function(){
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#7a5634'; g.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 12; k++){ g.fillStyle = 'rgba(40,25,12,' + (0.06 + Math.random() * 0.1) + ')'; g.fillRect(0, k * 22 + Math.random() * 10, 256, 6 + Math.random() * 10); }   // 一層層的土
+    for (let k = 0; k < 900; k++){ g.fillStyle = Math.random() < 0.6 ? 'rgba(30,18,8,.45)' : 'rgba(255,240,210,.25)'; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 3, 1 + Math.random() * 2); }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  })();
+  const faceShape = new THREE.Shape();
+  faceShape.absarc(0, 0, MR * 0.98, 0, Math.PI, false);
+  faceShape.lineTo(MR * 0.98, 0);
+  const chPath = new THREE.Path(); chPath.absellipse(0, CH.y, CH.rx, CH.ry, 0, Math.PI * 2, true); faceShape.holes.push(chPath);
+  const face = new THREE.Mesh(new THREE.ShapeGeometry(faceShape, 48), new THREE.MeshStandardMaterial({ map:faceTex, roughness:1 }));
+  mound.add(face);
+  // 蛹室：幼蟲用體液把內壁抹得很光滑
+  const cave = new THREE.Mesh(new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color:new THREE.Color(0x8a6340).convertSRGBToLinear(), roughness:0.55, side:THREE.DoubleSide }));
+  cave.scale.set(CH.rx, CH.ry, 0.34); cave.position.y = CH.y;
+  mound.add(cave);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.48, 20), new THREE.MeshStandardMaterial({ color:new THREE.Color(0x24170b).convertSRGBToLinear(), roughness:1 }));
   hole.rotation.x = -Math.PI / 2; hole.position.y = MR + 0.02;
-  mound.add(hole);
+  mound.add(hole); hole.visible = false;
   const grassMat = new THREE.MeshStandardMaterial({ color:new THREE.Color(0x6aa83a).convertSRGBToLinear(), roughness:0.8, flatShading:true });
   const grass = [];
   for (let t = 0; t < 6; t++){
@@ -2176,6 +2229,7 @@ const pupa3d = (function(){
     grass.push(tuft);
   }
 
+  grass.forEach(t => { if (t.position.z > -0.15) t.visible = false; });   // 切掉的前半邊不長草
   // 噴出來的土塊
   const clumpGeo = new THREE.IcosahedronGeometry(0.09, 0);
   const clumps = [];
@@ -2192,7 +2246,7 @@ const pupa3d = (function(){
   }
   function resetClumps(){
     clumps.forEach(c => {
-      const a = Math.random() * Math.PI * 2, rr = 0.15 + Math.random() * 0.6;
+      const a = Math.PI + Math.random() * Math.PI, rr = 0.15 + Math.random() * 0.6;   // 只放在後半邊
       c.home.set(Math.cos(a) * rr, 0, Math.sin(a) * rr);
       c.home.y = groundY(c.home.x, c.home.z) + 0.04 * c.s;
       c.m.position.copy(c.home);
@@ -2289,16 +2343,15 @@ const pupa3d = (function(){
   function glow(c){ glowCol.set(c).convertSRGBToLinear(); core.material.color.copy(glowCol); }
 
   let running = false, T = 0, last3 = 0, openT = 0, readyK = 0, burstDone = false;
-  const DIG = 1.0, OUT = 1.75;
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   function begin(){
     const w = canvas.clientWidth || 340, hh = canvas.clientHeight || 340;
     r3.setSize(w, hh, false);
     cam.aspect = w / hh; cam.updateProjectionMatrix();
-    mound.scale.set(1, 0.42, 1);
+    mound.scale.set(0.001, 0.001, 0.001);
     resetClumps();
     T = reduce ? 3 : 0; openT = 0; readyK = 0; burstDone = reduce;
-    if (reduce){ mound.scale.set(1.25, 0.16, 1.25); }
+    if (reduce){ mound.scale.set(1.1, MY, 1.1); }
     halfR.position.set(0, 0, 0); halfL.position.set(0, 0, 0); halfR.rotation.set(0, 0, 0); halfL.rotation.set(0, 0, 0);
     halfR.visible = halfL.visible = true;
     core.material.opacity = 0;
@@ -2310,26 +2363,31 @@ const pupa3d = (function(){
     last3 = now; T += dt;
     const st = crateEl.classList, opening = st.contains('open'), ready = st.contains('ready'), shaking = st.contains('shake');
 
-    // 1. 土堆在抖、土塊跳動 → 2. 破土噴出 → 3. 蛹鑽出來浮在土堆上
-    if (T < DIG){
-      mound.position.x = (Math.random() - 0.5) * 0.05 * T;
-      if (Math.random() < dt * 7){ const c = clumps[Math.floor(Math.random() * clumps.length)]; if (!c.live) launch(c, 1.2 + Math.random(), 0.25); }
-    } else mound.position.x = 0;
-    if (!burstDone && T >= DIG){
+    // 1. 土堆隆起，剖面裡看得到蛹躺在蛹室 → 2. 點一下，蛹會扭動腹部（真的蛹被碰到就會這樣）
+    // → 3. 可以羽化時背上的裂縫發光 → 4. 在蛹室裡脫殼，成蟲接著挖開土堆鑽出地面
+    const grow = reduce ? 1 : Math.max(0.001, easeBack(Math.min(1, T / 0.6)));
+    const flat = opening && !reduce ? Math.min(1, openT / 0.5) : 0;
+    if (!reduce || opening) mound.scale.set(1.1 * grow * (1 + 0.15 * flat), MY * grow * (1 - 0.4 * flat), 1.1 * grow * (1 + 0.15 * flat));
+    mound.position.x = shaking ? (Math.random() - 0.5) * 0.025 : 0;
+    grass.forEach(t => { t.scale.set(grow / mound.scale.x, grow * 0.6 / mound.scale.y, grow / mound.scale.z); });
+    if (!burstDone && opening){
+      // 成蟲挖開土：土塊從土堆頂端往上噴
       burstDone = true;
-      clumps.forEach(c => launch(c, 2.4 + Math.random() * 2.4, 0.5 + Math.random() * 1.1));
+      clumps.forEach(c => {
+        const a = Math.PI + Math.random() * Math.PI, rr = Math.random() * 0.55;
+        c.m.position.set(Math.cos(a) * rr, 0, Math.sin(a) * rr);
+        c.m.position.y = groundY(c.m.position.x, c.m.position.z) + 0.04 * c.s;
+        launch(c, 2.2 + Math.random() * 2.6, 0.4 + Math.random() * 1.0);
+      });
       sfx.dig();
     }
-    const flat = Math.min(1, Math.max(0, (T - DIG) / 0.45));
-    if (!reduce) mound.scale.set(1 + 0.25 * flat, 0.42 - 0.26 * flat, 1 + 0.25 * flat);
-    grass.forEach(t => { t.scale.set(1 / mound.scale.x, 0.42 / mound.scale.y * 0.9, 1 / mound.scale.z); });
-    const rise = Math.min(1, Math.max(0, (T - DIG) / (OUT - DIG)));
-    const settled = rise >= 1;
-    pupa.position.y = -2.1 + 2.5 * easeBack(rise) + (settled ? Math.sin((T - OUT) * 2.1) * 0.12 : 0);
-    pupa.rotation.y = Math.sin(T * 0.9) * 0.6;
-    pupa.rotation.z = !settled ? Math.sin(T * 34) * 0.1 : shaking ? Math.sin(T * 17) * 0.09 : ready ? Math.sin(T * 6) * 0.03 : 0;
+    const S = 0.5 * grow;
+    const twist = shaking ? Math.sin(T * 17) * 0.28 : ready ? Math.sin(T * 6) * 0.08 : Math.sin(T * 1.3) * 0.05;
+    const wiggle = shaking ? Math.sin(T * 23) * 0.07 : 0;
+    pupa.position.set(1.12 * S, CH.y * mound.scale.y, -0.1);
+    pupa.rotation.set(twist, 0, Math.PI / 2 + wiggle);   // 橫躺在蛹室裡，頭朝左、背朝鏡頭
     const breathe = 1 + Math.sin(T * (shaking ? 14 : 3)) * (shaking ? 0.03 : 0.015);
-    pupa.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
+    pupa.scale.set(S / Math.sqrt(breathe), S * breathe, S / Math.sqrt(breathe));
 
     // 土塊：重力、彈一下、停在地面或土堆上
     clumps.forEach(c => {
@@ -2906,6 +2964,41 @@ function openAch(){
 function closeAch(){ document.body.classList.remove('modal-open'); achModal.classList.remove('on'); achModal.setAttribute('aria-hidden', 'true'); }
 $('achBtn').addEventListener('click', openAch);
 $('achClose').addEventListener('click', closeAch);
+/* 存檔備份：整份存檔轉成一串備份碼，可以貼到別的裝置還原 */
+const BK_PREFIX = 'SKELIO1.';
+function bkEncode(){ return BK_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(save)))); }
+function bkDecode(text){
+  const s = String(text || '').replace(/\s+/g, '');
+  if (!s.startsWith(BK_PREFIX)) throw new Error('prefix');
+  const data = JSON.parse(decodeURIComponent(escape(atob(s.slice(BK_PREFIX.length)))));
+  if (!data || typeof data !== 'object' || !data.owned || typeof data.owned !== 'object') throw new Error('shape');
+  return data;
+}
+$('bkExport').addEventListener('click', () => {
+  persist();
+  const t = $('bkText'), code = bkEncode();
+  t.hidden = false; $('bkApplyRow').hidden = true; t.readOnly = true; t.value = code;
+  t.focus(); t.select();
+  const done = () => toast('備份碼已複製，貼到記事本或傳給自己保存', 2600);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, () => toast('請長按或 Ctrl+C 複製上面的備份碼', 2600));
+  else toast('請長按或 Ctrl+C 複製上面的備份碼', 2600);
+  sfx.tap();
+});
+$('bkImport').addEventListener('click', () => {
+  const t = $('bkText');
+  t.hidden = false; t.readOnly = false; t.value = ''; t.focus();
+  $('bkApplyRow').hidden = false;
+  sfx.tap();
+});
+$('bkApply').addEventListener('click', () => {
+  let data;
+  try { data = bkDecode($('bkText').value); }
+  catch (e){ sfx.wrong(); toast('這不是有效的備份碼，請確認有完整貼上', 2600); return; }
+  const n = Object.keys(data.owned).length;
+  if (!confirm('還原後會覆蓋目前這個瀏覽器的進度（備份裡收藏了 ' + n + ' 種）。確定要還原嗎？')) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e){ toast('瀏覽器不允許寫入存檔', 2600); return; }
+  location.reload();
+});
 achModal.addEventListener('click', e => { if (e.target === achModal) closeAch(); });
 
 /* ══ 飼育：從卵養到成蟲出土 ══
@@ -3009,7 +3102,33 @@ function renderBreedBadge(){
   el.classList.toggle('alert', !!need && need !== 'egg');
   el.textContent = need === 'out' ? '出土' : need && need !== 'egg' ? '!' : save.breed.eggs.length ? '卵' + save.breed.eggs.length : busy ? busy + '/3' : '';
 }
-let breedSel = 0;
+let breedSel = 0, breedView = 'box';   // breedView：'box' 飼育箱、'cards' 卡冊
+// 飼育卡：每隻養出來的個體一張。體長就是力量，照顧品質換成星等，羽化不全會蓋章
+function cardStats(r){
+  const spec = specByCode(r.code), info = spec ? breedInfo(spec) : { group:'rhino' };
+  const pct = Math.max(0, Math.min(1, r.pct || 0));
+  return {
+    spec, rar: spec ? rarityOf(spec) : 'R', group: BREED_GROUPS[info.group] ? BREED_GROUPS[info.group].name : '',
+    pow: Math.round(r.mm),
+    grade: Math.min(5, 1 + Math.floor(pct * 5)),
+    vig: Math.round((r.bad ? 35 : 60) + pct * 40)   // 活力：照顧越好越高，羽化不全扣分
+  };
+}
+function cardsHtml(){
+  const list = save.breed.raised.map((r, n) => ({ r, n, s:cardStats(r) })).sort((a, b) => b.s.pow - a.s.pow || a.n - b.n);
+  if (!list.length) return '<div class="fact">還沒有飼育卡。把卵養到出土、收進標本櫃，那隻個體就會變成一張卡：體長是力量，照顧得越好星等越高。</div>';
+  return '<div class="m-sub">共 ' + list.length + ' 張 · 依力量排序 · 體長就是力量，照顧品質決定星等</div><div class="bcards">' + list.map(({ r, s }) => {
+    const i = s.spec ? specimens.indexOf(s.spec) : -1, best = save.breed.best[r.code] === r.mm;
+    return '<div class="bcard' + (r.bad ? ' bad' : '') + '" style="--rc:' + RARITY[s.rar].color + '">'
+      + '<div class="bc-top"><span class="bc-rar">' + s.rar + '</span><span class="bc-grade">' + '★'.repeat(s.grade) + '<i>' + '★'.repeat(5 - s.grade) + '</i></span></div>'
+      + '<i class="ico bc-ico" style="--i:url(assets/icons/icon-' + (i >= 0 ? iconOf(s.spec, i) : '44') + '.png)"></i>'
+      + '<b class="bc-name">' + esc(s.spec ? s.spec.name : r.code) + (best ? ' <em>最大</em>' : '') + '</b>'
+      + '<span class="bc-sub">' + esc(s.group) + ' · ' + r.date + '</span>'
+      + '<div class="bc-stats"><span><small>力量</small>' + s.pow + '</span><span><small>體長</small>' + r.mm.toFixed(1) + '<small>mm</small></span><span><small>活力</small>' + s.vig + '</span></div>'
+      + (r.bad ? '<span class="bc-stamp">羽化不全</span>' : '')
+      + '</div>';
+  }).join('') + '</div>';
+}
 const hrsText = h => h >= 1 ? '約 ' + Math.max(1, Math.round(h)) + ' 小時' : '約 ' + Math.max(5, Math.round(h * 60 / 5) * 5) + ' 分鐘';
 /* ── 立體飼育箱：壓克力箱、食材層、貼著箱壁的幼蟲隧道與蛹室，出土後換成真的標本模型 ── */
 const breed3d = (function(){
@@ -3201,11 +3320,18 @@ const breed3d = (function(){
   // 真的標本模型（出土後、或掀開看到剛羽化的成蟲）
   const beetle = new THREE.Group(); sub.add(beetle);
   let beetleCode = '', beetleGroup = null, beetleReq = 0;
+  // 箱子裡的標本模型：視窗開著時留著同一份，換別隻或關掉視窗就整份釋放
+  // （主展台和飼育箱是兩個獨立的 WebGL 畫面，模型不能直接共用，所以這裡另外載入一份）
+  function releaseBeetle(){
+    ++beetleReq;
+    if (beetleGroup){ beetle.remove(beetleGroup); dispose(beetleGroup); beetleGroup = null; }
+    beetleCode = '';
+  }
   function setBeetle(spec){
     if (beetleCode === spec.code) return;
+    releaseBeetle();
     beetleCode = spec.code;
-    if (beetleGroup){ beetle.remove(beetleGroup); dispose(beetleGroup); beetleGroup = null; }
-    const req = ++beetleReq;
+    const req = beetleReq;
     loadModel(spec).then(({ group }) => {
       if (req !== beetleReq){ dispose(group); return; }
       group.rotation.y = 0;
@@ -3321,16 +3447,33 @@ const breed3d = (function(){
       size(); update(b, o || {});
       if (!raf){ last = performance.now(); raf = requestAnimationFrame(frame); }
     },
-    stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; }
+    stop(){
+      if (raf) cancelAnimationFrame(raf); raf = 0;
+      releaseBeetle();                 // 關掉視窗就放掉標本複本
+      r4.renderLists.dispose();
+    }
   };
 })();
 function renderBreed(){
   const body = $('breedBody'), b = save.breed.boxes[breedSel];
   let html = '<div class="bx-tabs">' + save.breed.boxes.map((x, n) => {
     const nd = boxNeed(x);
-    return '<button type="button" data-box="' + n + '" class="' + (n === breedSel ? 'on' : '') + '">飼育箱 ' + (n + 1) + '<small>'
+    return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">飼育箱 ' + (n + 1) + '<small>'
       + (x ? esc(specByCode(x.code) ? specByCode(x.code).name : '') + ' · ' + STAGES[x.si].short : '空') + '</small>' + (nd && nd !== 'egg' ? '<em></em>' : '') + '</button>';
-  }).join('') + '</div>';
+  }).join('') + '<button type="button" data-view="cards" class="' + (breedView === 'cards' ? 'on' : '') + '">卡冊<small>' + save.breed.raised.length + ' 張</small></button></div>';
+  if (breedView === 'cards'){
+    body.innerHTML = html + cardsHtml();
+    if (breed3d) breed3d.stop();
+    return;
+  }
+  if (!save.breedHinted){
+    // 第一次打開：三個照顧重點
+    html += '<div class="bx-guide"><b>第一次飼育？記住三件事</b><ol>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-44.png)"></i><span><em>食材</em>幼蟲期要吃東西。鍬形蟲、兜蟲、天牛愛吃的不一樣，選對了才長得大；大約 8 小時吃完，記得補。</span></li>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span><em>溫度</em>室溫比較高，箱子會慢慢變熱。回來看看，用 − ＋ 調回綠色的適合範圍。</span></li>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-48.png)"></i><span><em>別吵蛹</em>前蛹到羽化躲在蛹室裡，掀開看會打擾牠。打擾 3 次以上，可能羽化不全。</span></li>'
+      + '</ol><button class="btn go" type="button" id="bxGuideOk">知道了</button></div>';
+  }
   if (!b){
     if (breed3d) html += '<div class="bx is3d"><span class="bx-hint">拖曳旋轉</span></div>';
     html += '<div class="m-sub">開箱抽到的卵會放在「我的卵」。選一顆放進這個飼育箱，照顧食材和溫度，最後養出一隻獨一無二的個體收進標本櫃。照顧得越好，牠長得越大。</div>';
@@ -3449,8 +3592,12 @@ breedModal.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
   const b = save.breed.boxes[breedSel];
-  if (t.dataset.box != null){
-    breedSel = +t.dataset.box; breedPeek = 0; sfx.tap(); renderBreed();
+  if (t.dataset.view === 'cards'){
+    breedView = 'cards'; breedPeek = 0; sfx.tap(); renderBreed();
+  } else if (t.id === 'bxGuideOk'){
+    save.breedHinted = 1; persist(); sfx.tap(); renderBreed();
+  } else if (t.dataset.box != null){
+    breedSel = +t.dataset.box; breedView = 'box'; breedPeek = 0; sfx.tap(); renderBreed();
   } else if (t.dataset.egg != null){
     const egg = save.breed.eggs.splice(+t.dataset.egg, 1)[0];
     if (egg) startBox(egg.code, egg.grade);
