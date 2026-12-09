@@ -580,6 +580,99 @@
 
   /* ══ 飼育箱 ══ */
   .breed-sheet{ width:min(560px, 94vw); }
+  .wchart{ margin:0 0 12px; padding:8px 12px 4px; border-radius:8px; border:1.5px dashed rgba(110,74,44,.45); background:#f6ecd6; }
+  .wc-head{ display:flex; justify-content:space-between; align-items:baseline; font-size:13px; }
+  .wc-head b{ font-weight:400; letter-spacing:.15em; color:var(--mute); }
+  .wc-head small{ font-size:11px; color:var(--mute); }
+  .wchart svg{ width:100%; height:56px; display:block; }
+  .wc-head small.up{ color:#4f7a1e; }
+  .wc-head small.down{ color:#a4502a; }
+  .wc-key i{ display:inline-block; width:14px; height:3px; margin:0 4px 2px 0; vertical-align:middle; background:#7fa83c; border-radius:2px; }
+  .wc-key i.a{ background:repeating-linear-gradient(90deg, #a08a68 0 4px, transparent 4px 7px); }
+  .wc-foot{ display:flex; justify-content:space-between; font-size:11px; color:var(--mute); padding:2px 0 2px; }
+  #breedCount.fresh{ background:var(--lime); color:var(--ink); }
+  /* ── 飼育室：全螢幕的 3D 房間，照顧面板從下方（桌機是右側）滑出來 ── */
+  .broom{ position:fixed; inset:0; z-index:8; background:#ebe4d2; opacity:0; pointer-events:none; transition:opacity .35s; }
+  .broom.on{ opacity:1; pointer-events:auto; }
+  .broom canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  html.pixel .broom canvas{ image-rendering:pixelated; }
+  .br-top{ position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px; padding:12px 14px; z-index:2; pointer-events:none; }
+  .br-top > *{ pointer-events:auto; white-space:nowrap; flex-shrink:0; }
+  @media (max-width:520px){
+    .br-top{ gap:6px; padding:10px; }
+    .br-top .btn{ padding:6px 12px; font-size:13px; }
+    .br-title{ font-size:15px; padding:5px 10px; letter-spacing:.08em; }
+    .br-clock{ display:none; }
+    .br-title{ margin-right:auto; }
+    .br-tip{ top:58px; font-size:13px; }
+  }
+  .br-title{ display:flex; align-items:center; gap:6px; font-size:18px; letter-spacing:.14em; padding:6px 14px; background:rgba(246,243,232,.85); border-radius:16px; }
+  .br-title .ico{ width:22px; height:22px; }
+  .br-clock{ margin-right:auto; font-size:12px; letter-spacing:.1em; color:var(--mute); background:rgba(246,243,232,.75); padding:4px 10px; border-radius:12px; }
+  .br-tip{ position:absolute; left:50%; top:66px; transform:translate(-50%, -6px); max-width:min(92vw, 560px); padding:8px 16px; border-radius:16px; background:rgba(44,58,34,.88); color:#f6f3e8; font-size:14px; letter-spacing:.06em; text-align:center; opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; z-index:2; }
+  .br-tip.on{ opacity:1; transform:translate(-50%, 0); }
+  .br-tools{ position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:8px; align-items:center; z-index:2; transition:bottom .3s, transform .3s; }
+  .br-tools .btn{ white-space:nowrap; }
+  .br-chip{ position:absolute; z-index:1; transform:translate(-50%, -100%) translateY(6px); display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 12px 6px; font:inherit; color:#3a2814; background:#efe3c8; border:1.5px solid #6e4a2c; border-top:4px solid var(--lc); border-radius:8px; box-shadow:0 3px 0 #6e4a2c; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; white-space:nowrap; }
+  .br-chip i{ position:absolute; top:-11px; left:-10px; padding:1px 6px; border-radius:6px; background:var(--lime, #7fa83c); color:#1f2a10; font-style:normal; font-size:10px; font-weight:700; letter-spacing:.06em; animation:chipNew 1.2s ease-in-out infinite; }
+  @keyframes chipNew{ 50%{ transform:translateY(-3px); } }
+  .br-hint{ position:absolute; z-index:1; transform:translate(-50%, -100%); padding:4px 10px; border-radius:8px; background:#3a2814; color:#f6ecd6; font-size:12px; letter-spacing:.08em; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .3s; }
+  .br-hint::after{ content:''; position:absolute; left:50%; bottom:-5px; margin-left:-5px; border:5px solid transparent; border-bottom:0; border-top-color:#3a2814; }
+  .br-hint.on{ opacity:1; animation:hintBob 1.4s ease-in-out infinite; }
+  @keyframes hintBob{ 50%{ transform:translate(-50%, calc(-100% - 5px)); } }
+  .br-chip.big{ transform:translate(-50%, 0) translateY(6px); padding:7px 18px 8px; }
+  .br-chip.big.on{ transform:translate(-50%, 0); }
+  .br-chip.big b{ font-size:17px; }
+  .br-chip.big small{ font-size:12px; }
+  .br-chip.on{ opacity:1; pointer-events:auto; transform:translate(-50%, -100%); }
+  .br-chip b{ font-size:13px; letter-spacing:.08em; }
+  .br-chip small{ font-size:10.5px; color:#6e5638; }
+  .br-chip em{ position:absolute; top:-9px; right:-8px; width:18px; height:18px; border-radius:50%; background:#c0442a; color:#fff; font-style:normal; font-size:12px; font-weight:700; line-height:18px; text-align:center; }
+  @media (max-width:520px){ .br-chip{ padding:3px 7px 4px; } .br-chip b{ font-size:11px; } .br-chip small{ font-size:9px; } }
+  /* 飼育室裡的介面全部換成同一套：牛皮紙、木頭色、深棕墨水，和瓶子上的標籤一樣 */
+  .broom, body.room-on #breedModal .sheet{
+    --paper:#efe3c8; --pale:#e3d1ab; --ink:#3a2814; --mute:#6e5638; --lime:#7fa83c; --grey:#8a7458; --line:rgba(58,40,20,.2);
+    --kraft:#d9bd8c; --woodD:#6e4a2c;
+  }
+  .broom .btn, .broom .mini-btn, body.room-on #breedModal .btn{ border:1.5px solid var(--woodD); border-radius:8px; background:var(--paper); color:var(--ink); box-shadow:0 3px 0 var(--woodD); font-family:inherit; }
+  .broom .btn:active, .broom .mini-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--woodD); }
+  .broom .btn.go, body.room-on #breedModal .btn.go{ background:var(--lime); color:#1f2a10; }
+  .broom .btn.go:hover{ background:#93bd4c; color:#1f2a10; }
+  .broom .mini-btn{ width:34px; height:32px; font-size:18px; }
+  .br-title, .br-clock{ background:var(--kraft); color:var(--ink); border:1.5px dashed var(--woodD); border-radius:8px; }
+  .br-clock{ color:var(--mute); }
+  .br-tip{ background:rgba(58,40,20,.92); color:var(--paper); border-radius:8px; border:1.5px solid #9a744a; }
+  body.room-on #breedModal .sheet{
+    color:var(--ink); border:2px solid var(--woodD);
+    background:
+      repeating-linear-gradient(0deg, transparent 0 27px, rgba(110,74,44,.09) 27px 28px),
+      radial-gradient(circle at 20% 30%, rgba(120,80,40,.06), transparent 40%),
+      var(--paper);
+    box-shadow:0 -6px 0 var(--woodD) inset, 0 -10px 40px rgba(20,14,6,.35);
+  }
+  /* 筆記本的裝訂邊 */
+  body.room-on #breedModal .sheet::before{ content:''; position:sticky; display:block; top:-26px; margin:-26px -24px 14px; height:14px; z-index:2;
+    background:repeating-linear-gradient(90deg, var(--woodD) 0 14px, #8a6440 14px 16px); border-radius:6px 6px 0 0; }
+  body.room-on #breedModal .m-head b{ font-size:20px; }
+  body.room-on #breedModal .bx-row, body.room-on #breedModal .food, body.room-on #breedModal .eggs button,
+  body.room-on #breedModal .adopt button, body.room-on #breedModal .bx-tabs button{ border-radius:8px; border:1.5px dashed rgba(110,74,44,.45); }
+  body.room-on #breedModal .bx-tabs button.on{ background:var(--kraft); color:var(--ink); border-style:solid; border-color:var(--woodD); }
+  body.room-on #breedModal .bar{ background:#f8f0dd; border:1px solid rgba(110,74,44,.35); border-radius:3px; }
+  body.room-on #breedModal .bar i{ border-radius:2px; }
+  body.room-on #breedModal .fact{ background:#f6ecd6; border-left:4px solid var(--lime); border-radius:4px 8px 8px 4px; }
+  body.room-on #breedModal .food.on{ outline:2px solid var(--woodD); background:var(--kraft); }
+  body.room-on #breedModal .eggs button:hover, body.room-on #breedModal .adopt button:hover{ background:var(--kraft); }
+  @media (min-width:821px){ body.room-on #breedModal .sheet{ box-shadow:6px 0 0 var(--woodD) inset, -10px 0 40px rgba(20,14,6,.35); } }
+  body.room-on #breedModal{ z-index:9; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; place-items:end center; clip-path:none; transition:opacity .25s; }
+  body.room-on #breedModal.on .sheet{ pointer-events:auto; }
+  body.room-on #breedModal .sheet{ width:min(560px, 100vw); max-height:48vh; border-radius:28px 28px 0 0; padding-top:26px; box-shadow:0 -10px 40px rgba(44,66,25,.18); transform:translateY(30px); transition:transform .3s; }
+  body.room-on #breedModal.on .sheet{ transform:none; }
+  @media (max-width:820px){ body.room-on:has(#breedModal.on) .br-tools{ bottom:calc(48vh + 12px); } }
+  @media (min-width:821px){
+    body.room-on #breedModal{ place-items:stretch end; }
+    body.room-on #breedModal .sheet{ width:420px; max-height:none; height:100vh; border-radius:28px 0 0 28px; transform:translateX(30px); }
+    body.room-on:has(#breedModal.on) .br-tools{ transform:translateX(calc(-50% - 210px)); }
+  }
   .bx{ position:relative; margin:2px 0 12px; }
   .bx svg{ display:block; width:100%; height:auto; }
   .bx canvas.bx3d{ display:block; width:100%; cursor:grab; touch-action:pan-y; border-radius:var(--blob-b); background:radial-gradient(ellipse at 50% 30%, #fff, var(--pale)); }
@@ -918,6 +1011,18 @@
   </div>
 </div>
 
+<div class="broom" id="broom" aria-hidden="true">
+  <canvas id="broomCv"></canvas>
+  <div class="br-top">
+    <button class="btn" id="brBack" type="button" hidden>‹ 層架</button>
+    <b class="br-title"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i>飼育室</b>
+    <span class="br-clock" id="brClock"></span>
+    <button class="btn" id="brCards" type="button">卡冊</button>
+    <button class="btn" id="brClose" type="button">離開</button>
+  </div>
+  <div class="br-tip" id="brTip"></div>
+  <div class="br-tools" id="brTools"></div>
+</div>
 <div class="modal" id="breedModal" aria-hidden="true">
   <div class="sheet breed-sheet" role="dialog" aria-label="飼育箱">
     <div class="m-head"><b><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i>飼育箱</b><button class="btn" id="breedClose" type="button">關閉</button></div>
@@ -3893,6 +3998,7 @@ window.addEventListener('keydown', e => {
     if (act || e.key === 'Escape'){ e.preventDefault(); if (act && flipRest && flipRest()) return; resultClose(false); }
     return;
   }
+  if (roomOn()){ if (e.key === 'Escape') closeBreed(); return; }
   if (breedModal.classList.contains('on')){ if (e.key === 'Escape') closeBreed(); return; }
   if (achModal.classList.contains('on')){ if (e.key === 'Escape') closeAch(); return; }
   if (ratesModal.classList.contains('on')){ if (e.key === 'Escape') closeRates(); return; }
@@ -4341,7 +4447,7 @@ function simBox(b, n, now){
     let rate;
     if (st.eats){
       b.food.amt = Math.max(0, b.food.amt - 100 / (FOOD_HOURS * 6));
-      const ff = b.food.amt > 0 ? (g.foods[b.food.type] || 0.3) : 0.15;
+      const ff = (b.food.amt > 0 ? (g.foods[b.food.type] || 0.3) : 0.15) * (b.pest ? 0.85 : 1);
       b.nutr += ff * tf; b.n++;
       rate = 0.45 + 0.55 * ff * tf;
     } else rate = 0.6 + 0.4 * tf;
@@ -4356,18 +4462,31 @@ function boxNeed(b){
   if (!b) return save.breed.eggs.length ? 'egg' : '';
   const st = STAGES[b.si], g = BREED_GROUPS[breedInfo(specByCode(b.code)).group];
   if (st.id === 'out') return 'out';
+  if (b.pest) return 'pest';
   if (st.eats && b.food.amt < 25) return 'food';
   if (b.temp < g.temp[0] - 0.5 || b.temp > g.temp[1] + 0.5) return 'temp';
   return '';
 }
 function breedNeeds(){
   const needs = save.breed.boxes.map(boxNeed);
-  return ['out', 'food', 'temp', 'egg'].find(k => needs.includes(k)) || '';
+  return ['out', 'pest', 'food', 'temp', 'egg'].find(k => needs.includes(k)) || '';
+}
+// 偶發事件：每小時最多擲一次，同一瓶至少隔 4 小時
+function rollPests(){
+  const now = Date.now();
+  if (now - (save.breed.pestRoll || 0) < 3600e3) return;
+  save.breed.pestRoll = now;
+  save.breed.boxes.forEach(b => { if (b && STAGES[b.si].eats && !b.pest && now - (b.pestT || 0) > 4 * 3600e3 && Math.random() < 0.15){ b.pest = Math.random() < 0.5 ? 'mite' : 'mold'; b.pestT = now; } });
+  persist();
 }
 function renderBreedBadge(){
+  rollPests();
   const need = breedNeeds(), el = $('breedCount'), busy = save.breed.boxes.filter(Boolean).length;
   el.classList.toggle('alert', !!need && need !== 'egg');
-  el.textContent = need === 'out' ? '出土' : need && need !== 'egg' ? '!' : save.breed.eggs.length ? '卵' + save.breed.eggs.length : busy ? busy + '/3' : '';
+  const pb = save.breed.boxes.find(b => b && b.pest), fresh = save.breed.boxes.some(b => b && b.seen != null && b.si > b.seen);
+  el.textContent = need === 'out' ? '出土' : need === 'pest' ? (pb && pb.pest === 'mite' ? '有蟎' : '發霉') : need === 'food' ? '餵食' : need === 'temp' ? '溫度'
+    : fresh ? '長大' : save.breed.eggs.length ? '卵' + save.breed.eggs.length : busy ? busy + '/3' : '';
+  el.classList.toggle('fresh', !need && fresh);
 }
 let breedSel = 0, breedView = 'box';   // breedView：'box' 飼育箱、'cards' 卡冊
 // 飼育卡：每隻養出來的個體一張。體長就是力量，照顧品質換成星等，羽化不全會蓋章
@@ -4721,6 +4840,35 @@ const breed3d = (function(){
     }
   };
 })();
+// 體重成長曲線：每次上磅秤的紀錄
+// 一般照顧下，這個種類在某個齡期、某個進度的體重（和飼育室秤出來的算法一樣，只是用平均體型）
+function avgGrubWeight(code, si, p){
+  const info = breedInfo(specByCode(code)), k = info.group === 'rhino' ? 0.0046 : info.group === 'longhorn' ? 0.002 : 0.0026;
+  const st = STAGES[si] && STAGES[si].id;
+  const f = st === 'l1' ? 0.03 + 0.07 * p : st === 'l2' ? 0.1 + 0.22 * p : 0.32 + 0.68 * p;
+  return Math.max(0.2, k * Math.pow(breedBase(info), 2) * f);
+}
+// 體重成長曲線：每次上磅秤的紀錄，虛線是一般照顧下的體重
+function weightChart(list, code){
+  const n = list.length, avg = list.map(x => x.si != null && code ? avgGrubWeight(code, x.si, x.p || 0) : null);
+  const W = 300, H = 74, P = 14, max = Math.max(...list.map(x => x.w), ...avg.filter(v => v != null)) * 1.15 || 1;
+  const X = k => n === 1 ? W / 2 : P + (W - P * 2) * k / (n - 1), Y = w => H - 8 - (H - 18) * w / max;
+  const dot = (k, w, col, sw) => '<line x1="' + X(k).toFixed(1) + '" y1="' + Y(w).toFixed(1) + '" x2="' + X(k).toFixed(1) + '" y2="' + Y(w).toFixed(1) + '" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+  const pts = list.map((x, k) => X(k).toFixed(1) + ',' + Y(x.w).toFixed(1)).join(' ');
+  const apts = avg.map((v, k) => v == null ? null : X(k).toFixed(1) + ',' + Y(v).toFixed(1)).filter(Boolean);
+  const last = list[n - 1], first = list[0], la = avg[n - 1];
+  let cmp = '';
+  if (la){ const r = Math.round((last.w / la - 1) * 100); cmp = Math.abs(r) < 5 ? '和一般差不多' : r > 0 ? '比一般重 ' + r + '%' : '比一般輕 ' + (-r) + '%'; }
+  else if (n > 1) cmp = '比第一次 +' + (last.w - first.w).toFixed(1) + ' g';
+  return '<div class="wchart"><div class="wc-head"><b>體重紀錄</b><span>' + last.w.toFixed(1) + ' g' + (cmp ? '<small class="' + (/重/.test(cmp) ? 'up' : /輕/.test(cmp) ? 'down' : '') + '">（' + cmp + '）</small>' : '') + '</span></div>'
+    + '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><line x1="' + P + '" y1="' + (H - 8) + '" x2="' + (W - P) + '" y2="' + (H - 8) + '" stroke="rgba(110,74,44,.35)" vector-effect="non-scaling-stroke"/>'
+    + (apts.length > 1 ? '<polyline points="' + apts.join(' ') + '" fill="none" stroke="#a08a68" stroke-width="2" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>' : '')
+    + avg.map((v, k) => v == null ? '' : dot(k, v, '#a08a68', 5)).join('')
+    + (n > 1 ? '<polyline points="' + pts + '" fill="none" stroke="#7fa83c" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>' : '')
+    + list.map((x, k) => dot(k, x.w, k === n - 1 ? '#3a2814' : '#7fa83c', k === n - 1 ? 10 : 7)).join('')
+    + '</svg><div class="wc-foot"><span>' + first.s + '</span><span class="wc-key">' + (apts.length ? '<i></i>你養的　<i class="a"></i>一般照顧' : n + ' 次紀錄') + '</span><span>' + last.s + '</span></div></div>';
+}
+const roomOn = () => typeof breedRoom !== 'undefined' && breedRoom && breedRoom.on;
 function renderBreed(){
   const body = $('breedBody'), b = save.breed.boxes[breedSel];
   let html = '<div class="bx-tabs">' + save.breed.boxes.map((x, n) => {
@@ -4742,7 +4890,7 @@ function renderBreed(){
       + '</ol><button class="btn go" type="button" id="bxGuideOk">知道了</button></div>';
   }
   if (!b){
-    if (breed3d) html += '<div class="bx is3d"><span class="bx-hint">拖曳旋轉</span></div>';
+    if (breed3d && !roomOn()) html += '<div class="bx is3d"><span class="bx-hint">拖曳旋轉</span></div>';
     html += '<div class="m-sub">開箱抽到的卵會放在「我的卵」。選一顆放進這個飼育箱，照顧食材和溫度，最後養出一隻獨一無二的個體收進標本櫃。照顧得越好，牠長得越大。</div>';
     if (save.breed.eggs.length){
       html += '<div class="m-sec">我的卵</div><div class="eggs">' + save.breed.eggs.map((e, n) => {
@@ -4779,7 +4927,10 @@ function renderBreed(){
     if (st.id === 'out') creature = '<i class="ico bx-c out" style="--s:58px;--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i>';
     const tag = hidden && !peek ? '<span class="bx-tag">蛹室</span>' : '';
     html += '<div class="m-sub">' + esc(spec.name) + ' · ' + g.name + ' · ' + EGG_GRADES[b.grade || 'n'].name + '</div>';
-    html += breed3d ? '<div class="bx is3d">' + tag + '<span class="bx-hint">拖曳旋轉</span></div>' : '<div class="bx">' + svg + creature + tag + '</div>';
+    if (b.pest) html += '<div class="fact"><b>' + (b.pest === 'mite' ? '瓶壁上爬了一些小蟎' : '木屑表面長了一點霉') + '</b><br>' + (b.pest === 'mite' ? '木屑太濕或有剩下的食物就容易長蟎。牠們不會吃幼蟲，但會跟牠搶食物。' : '通風不夠、太潮濕就會發霉。一點點霉不要緊，但放著會讓木屑變質。') + (roomOn() ? '' : '<small>到飼育室裡把牠清乾淨。</small>') + '</div>';
+    if (!roomOn()) html += breed3d ? '<div class="bx is3d">' + tag + '<span class="bx-hint">拖曳旋轉</span></div>' : '<div class="bx">' + svg + creature + tag + '</div>';
+    else if (b.wts && b.wts.length) html += weightChart(b.wts, b.code);
+    else if (b.wt && st.eats) html += '<div class="m-sub">上次秤重 ' + b.wt.toFixed(1) + ' g</div>';
     html += '<div class="stg">' + STAGES.map((s, n) => '<span class="' + (n < b.si ? 'done' : n === b.si ? 'now' : '') + '">' + s.short + '</span>').join('') + '</div>';
     if (st.id === 'out'){
       const pct = (b.mm - info.min) / (info.max - info.min);
@@ -4811,6 +4962,7 @@ function renderBreed(){
     }).join('') + '</ul>';
   }
   body.innerHTML = html;
+  if (roomOn()) breedRoom.renderTools();
   const host = body.querySelector('.bx');
   if (breed3d && host){
     const spec = b && specByCode(b.code), info = spec && breedInfo(spec), st = b && STAGES[b.si];
@@ -4837,13 +4989,15 @@ function startBox(code, grade){
   persist();
   sfx.up();
   renderBreed(); renderBreedBadge();
+  if (roomOn()) breedRoom.focus(breedSel);
 }
 function openBreed(){
   if (pulling || quiz) return;
   sfx.tap();
+  if (breedRoom){ breedRoom.open(); return; }
   breedSim(Date.now()); persist();
   const needs = save.breed.boxes.map(boxNeed);
-  const pick = ['out', 'food', 'temp'].map(k => needs.indexOf(k)).find(n => n >= 0);
+  const pick = ['out', 'pest', 'food', 'temp'].map(k => needs.indexOf(k)).find(n => n >= 0);
   if (pick != null) breedSel = pick;
   else if (save.breed.eggs.length && save.breed.boxes[breedSel]){ const empty = save.breed.boxes.indexOf(null); if (empty >= 0) breedSel = empty; }
   renderBreed();
@@ -4851,11 +5005,877 @@ function openBreed(){
   breedModal.classList.add('on');
   breedModal.setAttribute('aria-hidden', 'false');
 }
-function closeBreed(){ if (breed3d) breed3d.stop(); document.body.classList.remove('modal-open'); breedModal.classList.remove('on'); breedModal.setAttribute('aria-hidden', 'true'); renderBreedBadge(); }
+function closeBreed(){ if (breedRoom) breedRoom.close(); if (breed3d) breed3d.stop(); document.body.classList.remove('modal-open'); breedModal.classList.remove('on'); breedModal.setAttribute('aria-hidden', 'true'); renderBreedBadge(); }
+/* ── 飼育室：不是彈出來的視窗，而是一個房間。層架上擺著三個飼育瓶、磅秤和幾包木屑；
+      點一個瓶子鏡頭推近，可以親手挖掉舊木屑、倒進新的，或把幼蟲拿到磅秤上秤重 ── */
+const breedRoom = (function(){
+  const el = $('broom'), canvas = $('broomCv');
+  let r;
+  try { r = new THREE.WebGLRenderer({ canvas, antialias:true }); } catch (e){ return null; }
+  r.setPixelRatio(pixelRatioFor(1.5));
+  r.outputEncoding = THREE.sRGBEncoding;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  const draw = pixelPass(r);
+  let fitKey = '';
+  pixelHooks.push(() => { r.setPixelRatio(pixelRatioFor(1.5)); fitKey = ''; });
+  const sc = new THREE.Scene();
+  const envTex = studioEnv(r);
+  sc.environment = envTex;
+  sc.background = new THREE.Color(0x26301f);
+  const cam = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
+  const L = c => new THREE.Color(c).convertSRGBToLinear();
+  const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color:L(c), roughness:0.9, flatShading:true }, o || {}));
+
+  // ── 燈光：跟著你那邊的真實時間，白天窗外是亮的，晚上只剩一盞小檯燈（甲蟲是夜行性的）
+  const hemi = new THREE.HemisphereLight(0xfff6e8, 0x3a2e22, 0.8); sc.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff0d8, 1.0); sun.position.set(-4, 5, 4); sc.add(sun);
+  const lamp = new THREE.PointLight(0xffc27a, 0, 3, 1.5); lamp.position.set(3.95, 1.75, -0.25); sc.add(lamp);
+  const spot = new THREE.SpotLight(0xffc883, 0, 14, 0.72, 0.7, 1); spot.position.set(4.0, 1.85, -0.3); spot.target.position.set(-1.1, 0.4, 0.3); sc.add(spot, spot.target);
+
+  // ── 房間：牆、窗、層架、檯燈
+  const wallTex = (function(){ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#5c6b53'; g.fillRect(0, 0, 128, 128); for (let k = 0; k < 60; k++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(30,40,25,.03)' : 'rgba(220,230,200,.025)'; g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 14, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 12), new THREE.MeshStandardMaterial({ map:wallTex, roughness:1 })); wall.position.set(0, 2.5, -1.1); sc.add(wall);
+  const floorM = new THREE.Mesh(new THREE.PlaneGeometry(22, 8), M(0x2e251e)); floorM.rotation.x = -Math.PI / 2; floorM.position.set(0, -2.6, 2); sc.add(floorM);
+  const win = new THREE.Group(); win.position.set(-4.3, 2.4, -1.05); sc.add(win);
+  const skyMat = new THREE.MeshBasicMaterial({ color:0xbfe0f0, toneMapped:false });
+  win.add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.6), skyMat));
+  const frameM = M(0x8a6a48);
+  [[0, 1.33, 2.4, 0.1], [0, -1.33, 2.4, 0.1], [-1.13, 0, 0.1, 2.76], [1.13, 0, 0.1, 2.76], [0, 0, 0.06, 2.6], [0, 0, 2.2, 0.06]].forEach(([x, y, w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), frameM); b.position.set(x, y, 0.04); win.add(b); });
+  function glowTex(w, hh, draw){ const c = document.createElement('canvas'); c.width = w; c.height = hh; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
+  const beamMat = new THREE.MeshBasicMaterial({ color:0xffe2a8, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending,
+    map:glowTex(64, 256, g => { const a = g.createLinearGradient(0, 0, 64, 0); a.addColorStop(0, 'rgba(255,255,255,0)'); a.addColorStop(0.5, '#fff'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 256); const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.15, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = v; g.fillRect(0, 0, 64, 256); }) });
+  const beams = [[-3.25, 1.2, -0.5, 1.5], [-2.85, 1.25, -0.45, 0.8]].map(([x, y, z, w]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.6), beamMat); m.position.set(x, y, z); m.rotation.set(0, 0.25, 0.72); m.renderOrder = 4; sc.add(m); return m; });
+  const patchMat = new THREE.MeshBasicMaterial({ color:0xffd890, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending,
+    map:glowTex(128, 64, g => { const a = g.createRadialGradient(64, 32, 4, 64, 32, 60); a.addColorStop(0, '#fff'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.save(); g.scale(1, 0.5); g.fillRect(0, 0, 128, 128); g.restore(); }) });
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), patchMat); patch.rotation.x = -Math.PI / 2; patch.position.set(-2.0, 0.006, -0.2); sc.add(patch);
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color:0xfff2c8, toneMapped:false })); moon.position.set(0.5, 0.7, 0.01); win.add(moon);
+  const woodM = M(0xc8915a), woodD = M(0x6e4a2c);
+  // 層架下方的護牆板和腰線，牆面才不會空一大片
+  const wains = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), M(0x3e3022)); wains.position.set(0, -1.45, -1.08); sc.add(wains);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(22, 0.08, 0.06), M(0x7a5a3a)); rail.position.set(0, -0.25, -1.05); sc.add(rail);
+  for (let x = -10; x <= 10; x += 1.1){ const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.3, 0.02), M(0x322619)); s.position.set(x, -1.45, -1.07); sc.add(s); }
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.16, 1.5), woodM); plank.position.set(0.3, -0.08, -0.25); sc.add(plank);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.1, 0.06), woodD); lip.position.set(0.3, -0.12, 0.5); sc.add(lip);
+  [-3.4, 3.9].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 1.2), woodD); br.position.set(x, -0.76, -0.4); sc.add(br); });
+  // 檯燈
+  const lampG = new THREE.Group(); lampG.position.set(4.15, 0, -0.6); sc.add(lampG);
+  const lampMetal = M(0x3c4a34, { roughness:0.5, metalness:0.3 });
+  const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.06, 16), lampMetal); lb.position.y = 0.03; lampG.add(lb);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 8), lampMetal); arm.position.y = 0.98; lampG.add(arm);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.32, 16, 1, true), M(0x4a6a3a, { side:THREE.DoubleSide })); shade.position.set(-0.12, 1.9, 0.3); shade.rotation.z = 0.5; lampG.add(shade);
+  const bulbMat = new THREE.MeshBasicMaterial({ color:0xfff0c8, toneMapped:false });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), bulbMat); bulb.position.set(-0.18, 1.8, 0.33); lampG.add(bulb);
+  // 小盆栽，房間比較有生活感
+  const pot = new THREE.Group(); pot.position.set(-3.5, 0, -0.5); sc.add(pot);
+  const potM = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.36, 12), M(0xb8673e)); potM.position.y = 0.18; pot.add(potM);
+  const leafG = new THREE.SphereGeometry(1, 6, 4);
+  for (let k = 0; k < 7; k++){ const lf = new THREE.Mesh(leafG, M(k % 2 ? 0x5a9a3a : 0x6aaa44)); lf.scale.set(0.07, 0.26, 0.03); lf.position.set(Math.cos(k) * 0.09, 0.55, Math.sin(k) * 0.09); lf.rotation.set(Math.sin(k * 2) * 0.6, k, Math.cos(k) * 0.6); pot.add(lf); }
+
+  // ── 木屑的顆粒貼圖（菌絲瓶多一些白色菌絲）
+  function grainTex(hex, fungus){
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'); g.fillStyle = hex; g.fillRect(0, 0, 128, 128);
+    for (let k = 0; k < 900; k++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(40,25,10,.28)' : 'rgba(255,240,210,.18)'; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+    if (fungus){ g.strokeStyle = 'rgba(255,255,250,.75)'; g.lineWidth = 2; for (let k = 0; k < 26; k++){ g.beginPath(); let x = Math.random() * 128, y = Math.random() * 128; g.moveTo(x, y); for (let s = 0; s < 4; s++){ x += (Math.random() - 0.5) * 30; y += (Math.random() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); } }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2);
+    return t;
+  }
+  const matMats = {};
+  const topMats = {};
+  Object.keys(FOODS).forEach(k => { matMats[k] = new THREE.MeshStandardMaterial({ map:grainTex(FOODS[k].color, k === 'fungus'), roughness:1 }); topMats[k] = new THREE.MeshStandardMaterial({ map:matMats[k].map, roughness:1, flatShading:true }); });
+  function topGeo(){
+    const g = new THREE.RingGeometry(0.001, R - 0.021, 28, 5), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++){ const rr = Math.hypot(p.getX(k), p.getY(k)); if (rr < R - 0.04) p.setZ(k, Math.random() * 0.035 * (1 - rr / R * 0.6)); }
+    g.computeVertexNormals(); return g;
+  }
+  function jitterGeo(g){ const p = g.attributes.position; for (let k = 0; k < p.count; k++){ const x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = 1 + 0.07 * Math.sin(x * 9 + y * 5) * Math.cos(z * 7); p.setXYZ(k, x * n, y * n, z * n); } g.computeVertexNormals(); return g; }
+
+  // ── 小動物：幼蟲（一節一節的 C 形）、卵、蛹
+  const grubMat = M(0xf1e7cf, { roughness:0.6, flatShading:false }), headMat = M(0xb5651d, { roughness:0.5 }), preMat = M(0xe8cf8a, { roughness:0.6, flatShading:false });
+  function makeGrub(){
+    const g = new THREE.Group(), N = 9, sph = new THREE.SphereGeometry(1, 10, 8);
+    for (let k = 0; k < N; k++){
+      const t = k / (N - 1), a = -1.25 + t * 2.6, rad = 0.045 * (0.75 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 1.15)));
+      const s = new THREE.Mesh(sph, k === N - 1 ? headMat : grubMat); s.userData.head = k === N - 1;
+      s.scale.set(rad, rad, rad * 0.8); s.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0); g.add(s);
+    }
+    return g;
+  }
+  const pupaGeo = (function(){ const pts = []; for (let k = 0; k <= 12; k++){ const t = k / 12; pts.push(new THREE.Vector2(0.06 * Math.sin(Math.PI * Math.pow(t, 0.8)) * (1 + 0.15 * Math.sin(t * 20)) + 0.001, t * 0.24 - 0.12)); } return new THREE.LatheGeometry(pts, 10); })();
+  const pupaMat = M(0xc98a3a, { roughness:0.4 });
+  const tunnelMat = new THREE.MeshBasicMaterial({ color:0x2a1a0e, transparent:true, opacity:0.75, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
+
+  // ── 瓶壁：每瓶一張自己的木屑貼圖，上面畫出幼蟲一路鑽過的通道（越大鑽得越長越粗），最後是蛹室
+  const TW = 512, TH = 196, grainCv = {};   // 寬高比和瓶身展開後一樣，通道才不會被拉扁
+  function grainCanvas(k){
+    if (grainCv[k]) return grainCv[k];
+    const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+    const g = c.getContext('2d'); g.fillStyle = FOODS[k].color; g.fillRect(0, 0, TW, TH);
+    for (let i = 0; i < 2600; i++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(40,25,10,.3)' : 'rgba(255,240,210,.2)'; g.fillRect(Math.random() * TW, Math.random() * TH, 2 + (Math.random() < 0.25 ? 2 : 0), 2); }
+    if (k === 'fungus'){ g.strokeStyle = 'rgba(255,255,250,.7)'; g.lineWidth = 2; for (let i = 0; i < 60; i++){ g.beginPath(); let x = Math.random() * TW, y = Math.random() * TH; g.moveTo(x, y); for (let s = 0; s < 4; s++){ x += (Math.random() - 0.5) * 34; y += (Math.random() - 0.5) * 24; g.lineTo(x, y); } g.stroke(); } }
+    return grainCv[k] = c;
+  }
+  function seeded(s){ return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // 通道只畫在朝向鏡頭的那一面（u 0.37～0.63）
+  function makePath(seed){
+    const rn = seeded(seed), pts = [];
+    let u = 0.44 + rn() * 0.12, v = 0.3 + rn() * 0.2, a = rn() * 6.28;
+    for (let k = 0; k < 46; k++){
+      pts.push({ u, v });
+      a += (rn() - 0.5) * 0.7;
+      u += Math.cos(a) * 0.012; v += Math.sin(a) * 0.031;
+      if (u < 0.37 || u > 0.63){ a = Math.PI - a; u = Math.min(0.63, Math.max(0.37, u)); }
+      if (v < 0.16 || v > 0.84){ a = -a; v = Math.min(0.84, Math.max(0.16, v)); }
+    }
+    return pts;
+  }
+  const fracOf = (b, st) => Math.round((st === 'egg' ? 0 : st === 'l1' ? 0.12 + 0.23 * b.prog : st === 'l2' ? 0.35 + 0.3 * b.prog : st === 'l3' ? 0.65 + 0.35 * b.prog : 1) * 20) / 20;
+  const CHAMBER = ['pre', 'pupa', 'adult', 'out'];
+  function drawJar(j, food, b, st, show){
+    const fr = show ? fracOf(b, st) : 0, w = show ? Math.round(28 * (CHAMBER.includes(st) ? 1 : stageScale(st)) * grubScale(b)) : 0;
+    const dirt = show && STAGES[b.si].eats ? Math.round((1 - b.food.amt / 100) * 5) / 5 : 0;
+    const room = show && CHAMBER.includes(st), key = [food, fr, w, room, j.pathKey, dirt, st].join('|');
+    if (key === j.tex.key) return;
+    j.tex.key = key;
+    const g = j.tex.c.getContext('2d'), P = j.path, n = Math.round(P.length * fr), xy = p => [p.u * TW, (1 - p.v) * TH];
+    g.drawImage(grainCanvas(food), 0, 0);
+    if (dirt){ g.fillStyle = 'rgba(42,26,12,' + (dirt * 0.5).toFixed(2) + ')'; g.fillRect(0, 0, TW, TH); }
+    if (n > 1){
+      const line = (col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.slice(0, n).forEach((p, k) => { const [x, y] = xy(p); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); };
+      line('rgba(255,236,200,.4)', w + 6); line('#2e1d10', w); line('rgba(84,56,32,.9)', w * 0.4);
+    }
+    if (show && st === 'out'){
+      // 成蟲從蛹室往上挖出去的出口
+      const c = P[j.chamI], ex = []; for (let k = 0; k <= 14; k++) ex.push({ u:c.u + Math.sin(k * 0.8) * 0.012, v:c.v + (1.03 - c.v) * k / 14 });
+      [['rgba(255,236,200,.4)', 40], ['#2e1d10', 34], ['rgba(84,56,32,.9)', 14]].forEach(([col, lw]) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); ex.forEach((p, k) => { const [x, y] = xy(p); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); });
+    }
+    if (room){
+      const [x, y] = xy(P[j.chamI]), ell = (rx, ry, dy, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y + dy, rx, ry, 0, 0, 7); g.fill(); };
+      ell(66, 38, 0, 'rgba(255,236,200,.45)'); ell(60, 33, 0, '#22150a'); ell(44, 14, 10, 'rgba(110,76,44,.75)');
+    }
+    j.tex.t.needsUpdate = true;
+  }
+
+  // ── 三個飼育瓶
+  const JX = [-2.15, -0.7, 0.75], R = 0.46, H = 1.3, FULL = 1.05, EMPTY = 0.62, LIDS = ['#6a9a3a', '#c8743a', '#4a7aa8'];
+  const shineMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.3, depthWrite:false });
+  const glassMat = new THREE.MeshStandardMaterial({ color:0xe6f2ee, transparent:true, opacity:0.2, roughness:0.05, metalness:0.1, side:THREE.DoubleSide, depthWrite:false });
+  const frassGeo = new THREE.SphereGeometry(0.011, 5, 4), frassMat = M(0x2a1c10);
+  function tagTex(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return { c, t, s:'' }; }
+  const jars = JX.map((x, n) => {
+    const g = new THREE.Group(); g.position.x = x; sc.add(g);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 28, 1, true), glassMat); glass.position.y = H / 2; glass.renderOrder = 2; g.add(glass);
+    [[-0.62, 0.05, 0.92], [-0.42, 0.018, 0.86]].forEach(([a, w, hh]) => {
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.004, R + 0.004, H * hh, 4, 1, true, a, w / R), shineMat);
+      s.position.y = H / 2 + 0.02; s.renderOrder = 3; g.add(s);
+    });
+    const bottom = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.03, 28), glassMat); bottom.position.y = 0.015; g.add(bottom);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.025, 6, 28), M(0xdfe8e2, { roughness:0.2 })); rim.rotation.x = Math.PI / 2; rim.position.y = H; g.add(rim);
+    const lid = new THREE.Group(); lid.position.y = H + 0.06; g.add(lid);
+    lid.add(new THREE.Mesh(new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.13, 28), M(LIDS[n], { roughness:0.5 })));
+    const filt = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), M(0xf4f0e6)); filt.rotation.x = -Math.PI / 2; filt.position.y = 0.066; lid.add(filt);
+    const tex = { c:document.createElement('canvas'), key:'' }; tex.c.width = TW; tex.c.height = TH; tex.t = new THREE.CanvasTexture(tex.c); tex.t.encoding = THREE.sRGBEncoding;
+    // thetaStart = π：貼圖正中央剛好朝向鏡頭
+    const mat = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 1, 40, 1, false, Math.PI, Math.PI * 2), [new THREE.MeshStandardMaterial({ map:tex.t, roughness:1 }), matMats.wood, matMats.wood]); g.add(mat);
+    const top = new THREE.Mesh(topGeo(), topMats.wood.clone()); top.rotation.x = -Math.PI / 2; g.add(top);
+    const frass = new THREE.InstancedMesh(frassGeo, frassMat, 40), o = new THREE.Object3D();
+    for (let k = 0; k < 40; k++){ const a = rnd(-1.1, 1.1); o.position.set(Math.sin(a) * (R - 0.012), rnd(0.08, FULL - 0.06), Math.cos(a) * (R - 0.012)); o.updateMatrix(); frass.setMatrixAt(k, o.matrix); }
+    frass.count = 0; g.add(frass);
+    const tunnel = new THREE.Mesh(new THREE.CircleGeometry(1, 18), tunnelMat); g.add(tunnel);
+    const grub = makeGrub(); sc.add(grub);
+    const egg = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), M(0xfdfaf0, { flatShading:false, roughness:0.3 })); egg.scale.y = 0.8; g.add(egg);
+    const pupa = new THREE.Mesh(pupaGeo, pupaMat); g.add(pupa);
+    // 瓶子前面立著一張小名牌
+    const tg = tagTex(512, 160);
+    const tag = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.006, R + 0.006, 0.24, 20, 1, true, -0.8, 1.6), new THREE.MeshStandardMaterial({ map:tg.t, emissiveMap:tg.t, emissive:new THREE.Color(0xffffff), emissiveIntensity:0.35, roughness:0.95 }));
+    tag.position.y = 1.165; g.add(tag);
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.15, R + 0.15, H + 0.5, 12), new THREE.MeshBasicMaterial({ visible:false })); hit.position.y = H / 2; hit.userData.n = n; g.add(hit);
+    return { n, g, lid, mat, top, tex, path:null, pathKey:'', frass, tunnel, grub, egg, pupa, tg, hit, level:FULL, levelGoal:FULL, lidOpen:0, wander:rnd(0, 6), modelCode:'', model:null, matKey:'' };
+  });
+
+  // ── 升階時的光暈、蛻下的舊皮、蟎、霉
+  const glowMap = (function(){ const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const a = g.createRadialGradient(32, 32, 2, 32, 32, 31); a.addColorStop(0, 'rgba(255,250,210,1)'); a.addColorStop(0.4, 'rgba(255,220,120,.55)'); a.addColorStop(1, 'rgba(255,200,80,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const skinMat = new THREE.MeshStandardMaterial({ color:L(0xd8c49a), transparent:true, opacity:0.6, roughness:0.8 });
+  const MITES = 34, moldMat = M(0xe8eedc), moldMat2 = M(0xb8d0a0);
+  jars.forEach(j => {
+    j.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowMap, transparent:true, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0 }));
+    j.glow.visible = false; j.glow.renderOrder = 6; sc.add(j.glow);
+    j.skin = makeGrub(); j.skin.children.forEach(c => c.material = skinMat); j.skin.scale.set(0.55, 0.55, 0.35); sc.add(j.skin);
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MITES * 3), 3));
+    j.mites = new THREE.Points(mg, new THREE.PointsMaterial({ color:0xfffbea, size:0.05 })); j.mites.frustumCulled = false; j.g.add(j.mites);
+    j.miteBase = []; for (let k = 0; k < MITES; k++) j.miteBase.push(rnd(-0.85, 0.85), rnd(0.25, 1.2));
+    j.mold = new THREE.Group(); j.g.add(j.mold);
+    for (let k = 0; k < 8; k++){ const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), k % 3 ? moldMat : moldMat2); const a = rnd(0, 6.28), rr = rnd(0.05, 0.33); m.position.set(Math.sin(a) * rr, 0.01, Math.cos(a) * rr); m.scale.set(rnd(0.05, 0.09), rnd(0.02, 0.035), rnd(0.05, 0.09)); j.mold.add(m); }
+  });
+  const GROW = { l1:'孵化了！小小的 1 齡幼蟲鑽出來了', l2:'蛻皮了，升到 2 齡！舊皮還留在通道裡', l3:'又蛻了一次皮，升到 3 齡！接下來是長肉的時候', pre:'牠不吃了，開始用身體壓出蛹室（前蛹）', pupa:'化蛹了！這段時間最怕被打擾', adult:'羽化了！鞘翅還軟軟的，等牠變硬', out:'出土了！牠自己挖開木屑爬上來' };
+  function celebrate(j, b){
+    const st = STAGES[b.si].id;
+    b.seen = b.si; persist();
+    j.fx = 1.6; if (st === 'out') j.emerge = 1;
+    sfx.up(); tone(1320, 0.16, 0.22, 'sine', 0.04); tone(1760, 0.3, 0.3, 'sine', 0.03);
+    buzz([12, 40, 12]);
+    tip(GROW[st] || ''); clearTimeout(j.tipT); j.tipT = setTimeout(() => { if (!busy) tip(''); }, 3400);
+    renderBreedBadge();
+    if (st === 'out'){ renderBreed(); breedModal.classList.add('on'); fitKey = ''; renderTools(); }
+  }
+  function stepFx(j, dt, b){
+    if (!(j.fx > 0)){ j.glow.visible = false; return; }
+    j.fx -= dt;
+    const k = Math.max(0, j.fx / 1.6), gr = j.grub;
+    j.glow.visible = true;
+    j.glow.position.copy(gr.visible ? gr.position : tmpJ.set(j.g.position.x, 0.6, R));
+    j.glow.scale.setScalar(0.25 + (1 - k) * 0.85); j.glow.material.opacity = Math.sin(k * Math.PI) * 0.5;
+  }
+
+  // ── 4. 加溫墊和小風扇：推近一個瓶子時出現在它兩旁，點一下調 1°C
+  const at3 = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+  const climate = new THREE.Group(); sc.add(climate);
+  const heater = new THREE.Group(); heater.position.set(-0.8, 0, 0.12); climate.add(heater);
+  heater.add(at3(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.46, 0.09), M(0x3a3a36, { roughness:0.6 })), 0, 0.25, 0));
+  const coilMat = new THREE.MeshStandardMaterial({ color:L(0x5a2a1a), emissive:new THREE.Color(0xff5a20), emissiveIntensity:0.25, roughness:0.5 });
+  for (let k = 0; k < 4; k++){ const c = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.02), coilMat); c.position.set(0, 0.13 + k * 0.08, 0.05); heater.add(c); }
+  const fan = new THREE.Group(); fan.position.set(0.8, 0, 0.12); fan.rotation.y = -0.35; climate.add(fan);
+  const fanM = M(0xe8e4da, { roughness:0.5 });
+  fan.add(at3(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 14), fanM), 0, 0.025, 0));
+  fan.add(at3(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6), fanM), 0, 0.12, 0));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 6, 24), fanM); ring.position.y = 0.36; fan.add(ring);
+  const blades = new THREE.Group(); blades.position.set(0, 0.36, 0.01); fan.add(blades);
+  for (let k = 0; k < 3; k++){ const bl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.15, 0.01), M(0x7fa8c8)); bl.position.y = 0.075; const pv = new THREE.Group(); pv.rotation.z = k * 2.094; pv.add(bl); blades.add(pv); }
+  const climHit = [[heater, 1], [fan, -1]].map(([g, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.3), new THREE.MeshBasicMaterial({ visible:false })); m.position.y = 0.3; m.userData.d = d; g.add(m); return m; });
+  let heatT = 0, fanT = 0;
+  function nudgeTemp(d){
+    const b = save.breed.boxes[idx];
+    if (!b || busy) return;
+    const g = BREED_GROUPS[breedInfo(specByCode(b.code)).group];
+    b.temp = Math.max(12, Math.min(34, b.temp + d));
+    save.climHinted = 1;
+    persist();
+    if (d > 0){ heatT = 1.3; tone(330, 0, 0.12, 'sawtooth', 0.015); } else { fanT = 1.3; for (let k = 0; k < 5; k++) tone(180 + k * 25, k * 0.05, 0.08, 'triangle', 0.012); }
+    const ok = b.temp >= g.temp[0] && b.temp <= g.temp[1];
+    tip((d > 0 ? '加溫墊熱起來了　' : '小風扇吹一吹　') + b.temp.toFixed(1) + '°C' + (ok ? '（剛好在 ' : '（適合 ') + g.temp[0] + '～' + g.temp[1] + '°C）');
+    clearTimeout(tipTT); tipTT = setTimeout(() => { if (!busy) tip(''); }, 2200);
+    if (isOpen()) renderBreed();
+    renderBreedBadge();
+  }
+  let tipTT = 0;
+  function stepClimate(dt){
+    const b = mode === 'focus' && save.breed.boxes[idx], show = on && !!b && STAGES[b.si].id !== 'out' && (!busy || busy === 'clean');
+    climate.visible = show;
+    if (!show) return;
+    climate.position.x += (JX[idx] - climate.position.x) * Math.min(1, dt * 8);
+    heatT = Math.max(0, heatT - dt); fanT = Math.max(0, fanT - dt);
+    coilMat.emissiveIntensity = 0.25 + heatT * 1.6 + (heatT > 0 ? Math.sin(T * 20) * 0.15 : 0);
+    blades.rotation.z -= dt * (1.5 + fanT * 26);
+    if (heatT > 0 && Math.random() < 0.6) spawnGrain(new THREE.Vector3(climate.position.x - 0.8 + rnd(-0.1, 0.1), 0.5, 0.15), new THREE.Vector3(rnd(-0.1, 0.4), rnd(2.2, 3.2), rnd(-0.1, 0.1)), '#ffb060');
+    if (fanT > 0 && Math.random() < 0.7) spawnGrain(new THREE.Vector3(climate.position.x + 0.72, 0.36 + rnd(-0.1, 0.1), 0.2), new THREE.Vector3(rnd(-2.4, -1.6), rnd(1.0, 2.0), rnd(-0.2, 0.2)), '#cfe8ff');
+  }
+
+  // ── 6b. 清理蟎和霉：在瓶壁上來回擦（或點）四下
+  const CLEANS = 4;
+  let cleanN = 0;
+  function startClean(){
+    const b = save.breed.boxes[idx];
+    if (!b || !b.pest || busy) return;
+    busy = 'clean'; cleanN = 0;
+    breedModal.classList.remove('on'); fitKey = '';
+    tip((b.pest === 'mite' ? '在瓶壁上來回擦，把蟎擦掉' : '在木屑表面來回刮，把霉挖掉') + '　0 / ' + CLEANS);
+    sfx.tap(); renderTools();
+  }
+  function cleanStep(){
+    if (busy !== 'clean') return;
+    const b = save.breed.boxes[idx], j = jars[idx];
+    cleanN++;
+    for (let k = 0; k < 10; k++) spawnChunk(new THREE.Vector3(JX[idx] + rnd(-0.3, 0.3), b.pest === 'mold' ? j.top.position.y + 0.05 : rnd(0.4, 1.1), rnd(0.2, 0.45)), new THREE.Vector3(rnd(-1.4, 1.4), rnd(1.5, 3), rnd(0.4, 1.4)), b.pest === 'mold' ? (k % 2 ? '#e8eedc' : '#b8d0a0') : '#f2ecd8');
+    tone(700 + cleanN * 90, 0, 0.07, 'triangle', 0.03);
+    buzz(8);
+    if (cleanN >= CLEANS){
+      const was = b.pest;
+      delete b.pest; b.pestT = Date.now(); persist();
+      busy = null; sfx.up(); tip('');
+      toast(was === 'mite' ? '蟎都擦乾淨了。記得木屑別太濕' : '霉斑挖乾淨了。記得讓瓶子通風', 2200);
+      renderTools(); renderBreedBadge();
+    } else tip((b.pest === 'mite' ? '在瓶壁上來回擦，把蟎擦掉' : '在木屑表面來回刮，把霉挖掉') + '　' + cleanN + ' / ' + CLEANS);
+  }
+  // 收進標本櫃前：打開蓋子，把成蟲拿出瓶子
+  function liftOut(cb){
+    if (busy) return;
+    const j = jars[idx];
+    busy = 'lift'; breedModal.classList.remove('on'); fitKey = ''; renderTools(); tip('');
+    sfx.tap(); j.fx = 1.6;
+    const t0 = performance.now();
+    const b = save.breed.boxes[idx], s = b && specByCode(b.code);
+    let shown = false;
+    const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+    const step = now => {
+      const t = (now - t0) / 1000;
+      // 0.3–1.0 秒舉起來，停到 2.4 秒（轉一圈），再往鏡頭飛走
+      j.lift = 0.45 * ease((t - 0.3) / 0.7) + 0.55 * ease((t - 2.4) / 0.5);
+      j.liftSpin = t < 1.0 ? 1.5 : t < 2.4 ? Math.PI * 2 / 1.4 : 7;
+      if (!shown && t > 1.0){ shown = true; sfx.up(); buzz([10, 30, 10]); if (s) tip(s.name + (b.mm ? '　' + b.mm.toFixed(1) + ' mm' : '') + '，收進標本櫃！'); }
+      if (t < 2.95 && on) requestAnimationFrame(step); else { busy = null; j.lift = 0; j.liftSpin = 0; tip(''); cb(); }
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ── 磅秤和木屑袋
+  const SCX = 1.95, SCZ = -0.05;
+  const scaleG = new THREE.Group(); scaleG.position.set(SCX, 0, SCZ); sc.add(scaleG);
+  const sb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.78), M(0xe8e4da, { roughness:0.5 })); sb.position.y = 0.09; scaleG.add(sb);
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.035, 24), M(0x7d8a86, { roughness:0.3, metalness:0.5 })); plat.position.y = 0.2; scaleG.add(plat);
+  const scr = tagTex(192, 64);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.15), new THREE.MeshBasicMaterial({ map:scr.t, toneMapped:false })); screen.position.set(0, 0.095, 0.392); scaleG.add(screen);
+  const bags = {};
+  Object.keys(FOODS).forEach((k, n) => {
+    const b = new THREE.Group();
+    b.position.set([2.78, 3.22, 3.66][n], 0, [-0.62, -0.74, -0.6][n]); b.rotation.y = [-0.25, 0.08, 0.3][n];
+    const paper = M([0xd8bb8a, 0xcfae7c, 0xc4a070][n]);
+    const sack = new THREE.Mesh(jitterGeo(new THREE.CylinderGeometry(0.2, 0.235, 0.6, 8, 3)), paper); sack.position.y = 0.3; b.add(sack);
+    const fold = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.07, 0.16), M([0xb89a6a, 0xae8c5c, 0xa48250][n])); fold.position.set(0, 0.63, 0); fold.rotation.x = 0.18; b.add(fold);
+    const lc = document.createElement('canvas'); lc.width = 128; lc.height = 96;
+    const lg = lc.getContext('2d'); lg.fillStyle = '#f4ead4'; lg.fillRect(0, 0, 128, 96); lg.fillStyle = FOODS[k].color; lg.fillRect(0, 0, 128, 26);
+    lg.strokeStyle = '#6e4a2c'; lg.lineWidth = 3; lg.strokeRect(2, 2, 124, 92);
+    lg.fillStyle = '#3a2814'; lg.textAlign = 'center'; lg.font = '700 30px Huninn, "M PLUS Rounded 1c", sans-serif'; lg.fillText(FOODS[k].name, 64, 70);
+    const lt = new THREE.CanvasTexture(lc); lt.encoding = THREE.sRGBEncoding;
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.195), new THREE.MeshStandardMaterial({ map:lt, roughness:0.9 })); lab.position.set(0, 0.32, 0.226); lab.rotation.x = -0.05; b.add(lab);
+    sc.add(b); bags[k] = { g:b, home:b.position.clone() };
+  });
+
+  // ── 粒子：挖出來的木屑塊和倒進去的木屑粒
+  const chunkGeo = new THREE.IcosahedronGeometry(0.032, 0), chunks = [];
+  function spawnChunk(p, v, col){
+    let c = chunks.find(c => c.life <= 0);
+    if (!c){ if (chunks.length > 90) return; c = { m:new THREE.Mesh(chunkGeo, M(col)), v:new THREE.Vector3(), life:0, spin:new THREE.Vector3() }; sc.add(c.m); chunks.push(c); }
+    c.m.material.color.copy(L(col)); c.m.position.copy(p); c.v.copy(v); c.life = rnd(1.0, 1.6); c.m.visible = true; c.m.scale.setScalar(rnd(0.6, 1.4));
+    c.spin.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8));
+  }
+  const GN = 400, gPos = new Float32Array(GN * 3).fill(-99), gVel = new Float32Array(GN * 3), gLife = new Float32Array(GN), gCol = new Float32Array(GN * 3);
+  const gGeo = new THREE.BufferGeometry(); gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3)); gGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+  const grains = new THREE.Points(gGeo, new THREE.PointsMaterial({ size:0.045, vertexColors:true })); grains.frustumCulled = false; sc.add(grains);
+  let gi = 0;
+  function spawnGrain(p, v, col){
+    const i = gi++ % GN, j = i * 3, c = L(col);
+    gPos[j] = p.x; gPos[j + 1] = p.y; gPos[j + 2] = p.z; gVel[j] = v.x; gVel[j + 1] = v.y; gVel[j + 2] = v.z; gLife[i] = 1.6;
+    gCol[j] = c.r * rnd(0.8, 1.1); gCol[j + 1] = c.g * rnd(0.8, 1.1); gCol[j + 2] = c.b * rnd(0.8, 1.1);
+  }
+
+  // ── 狀態
+  let on = false, mode = 'shelf', idx = 0, T = 0, last = 0, busy = null, scoops = 0, pourType = '', pouring = false, weigh = null;
+  const camPos = new THREE.Vector3(0.4, 1.6, 7.2), camLook = new THREE.Vector3(0.4, 0.7, 0), goalPos = camPos.clone(), goalLook = camLook.clone();
+  const tipEl = $('brTip'), toolsEl = $('brTools');
+  const isOpen = () => breedModal.classList.contains('on');
+  const DOOR_P = new THREE.Vector3(-5.4, 2.5, 10.5), DOOR_L = new THREE.Vector3(-3.0, 1.3, 0);
+  let leaveUntil = 0, looping = false, shelfX = -0.7;
+  function setGoal(){
+    if (!on){ goalPos.copy(DOOR_P); goalLook.copy(DOOR_L); return; }
+    if (mode === 'shelf'){ const cx = cam.aspect < 0.8 ? shelfX : 0.4; goalPos.set(cx, 1.7, 7.4); goalLook.set(cx, 0.75, 0); }
+    else if (busy === 'weigh' && weigh && !weigh.back){ goalPos.set(SCX - 0.2, 1.5, 3.4); goalLook.set(SCX - 0.1, 0.35, 0); }
+    else { const x = JX[idx]; goalPos.set(x + 0.2, 1.55, 4.3); goalLook.set(x, 0.68, 0); }
+  }
+  function tip(t){ tipEl.textContent = t || ''; tipEl.classList.toggle('on', !!t); }
+  const stageScale = id => id === 'l1' ? 0.5 : id === 'l2' ? 0.75 : 1;
+  function grubScale(b){ const g = breedInfo(specByCode(b.code)).group; return g === 'rhino' ? 1.15 : g === 'longhorn' ? 0.8 : 1; }
+  // 預估羽化後的體長：和 breedSize 一樣的算法，只是不加隨機
+  function predictMm(b){
+    const info = breedInfo(specByCode(b.code)), base = breedBase(info);
+    const care = Math.max(0, ((b.n ? b.nutr / b.n : 0.5) - 0.3) / 0.7);
+    const bonus = Math.max(0, Math.min(1, Math.pow(care, 1.1) + EGG_GRADES[b.grade || 'n'].bonus));
+    return Math.min(info.max, base + (info.max - base) * bonus);
+  }
+  // 幼蟲體重：三齡長得最多，牠將來的體型越大越重（鍬形蟲比較輕、兜蟲最重）
+  function grubWeight(b){
+    const info = breedInfo(specByCode(b.code)), k = info.group === 'rhino' ? 0.0046 : info.group === 'longhorn' ? 0.002 : 0.0026;
+    const full = k * Math.pow(predictMm(b), 2), st = STAGES[b.si].id, p = b.prog;
+    const f = st === 'l1' ? 0.03 + 0.07 * p : st === 'l2' ? 0.1 + 0.22 * p : 0.32 + 0.68 * p;
+    return Math.max(0.2, full * f);
+  }
+  const chips = [0, 1, 2].map(n => { const d = document.createElement('button'); d.type = 'button'; d.className = 'br-chip'; d.addEventListener('click', () => { if (busy) return; sfx.tap(); focus(n); }); el.appendChild(d); return d; });
+  const hints = [['點我加溫', -0.8], ['點我降溫', 0.8]].map(([t, dx]) => { const d = document.createElement('span'); d.className = 'br-hint'; d.textContent = t; d.dataset.dx = dx; el.appendChild(d); return d; });
+  const chipV = new THREE.Vector3();
+  function placeChips(){
+    const hs = on && !save.climHinted && typeof climate !== 'undefined' && climate.visible && !busy;
+    hints.forEach(d => {
+      d.classList.toggle('on', hs);
+      if (!hs) return;
+      chipV.set(climate.position.x + +d.dataset.dx, 0.72, 0.15).project(cam);
+      d.style.left = ((chipV.x + 1) / 2 * canvas.clientWidth).toFixed(1) + 'px'; d.style.top = ((1 - chipV.y) / 2 * canvas.clientHeight).toFixed(1) + 'px';
+    });
+    const W = canvas.clientWidth, Hh = canvas.clientHeight;
+    chips.forEach((c, n) => {
+      const big = on && mode === 'focus' && n === idx && !busy && !isOpen(), show = on && !busy && (mode === 'shelf' || big);
+      c.classList.toggle('on', show); c.classList.toggle('big', big);
+      if (!show) return;
+      if (big) chipV.set(JX[n], 0.02, R + 0.42).project(cam);
+      else chipV.set(JX[n], H + 0.32, 0).project(cam);
+      c.style.left = ((chipV.x + 1) / 2 * W).toFixed(1) + 'px'; c.style.top = ((1 - chipV.y) / 2 * Hh).toFixed(1) + 'px';
+    });
+  }
+  function drawTag(j, b){
+    let l1, l2, warn = false;
+    if (!b){ l1 = '飼育瓶 ' + (j.n + 1); l2 = save.breed.eggs.length ? '鋪好了 · 可以放卵' : '鋪好了 · 等卵'; }
+    let fresh = false;
+    if (b){ const s = specByCode(b.code), nd = boxNeed(b); l1 = s ? s.name : b.code; l2 = STAGES[b.si].short + ' · ' + b.temp.toFixed(1) + '°C'; warn = !!nd && nd !== 'egg'; fresh = b.seen != null && b.si > b.seen; }
+    const key = [l1, l2, warn, fresh].join('|');
+    if (key === j.tg.s) return;
+    j.tg.s = key;
+    chips[j.n].innerHTML = '<b>' + esc(l1) + '</b><small>' + esc(l2) + '</small>' + (warn ? '<em>!</em>' : '') + (fresh ? '<i>新變化</i>' : '');
+    chips[j.n].style.setProperty('--lc', LIDS[j.n]);
+    const g = j.tg.c.getContext('2d'), W = 512, Hh = 160;
+    g.fillStyle = '#f1e2c2'; g.fillRect(0, 0, W, Hh);
+    g.fillStyle = LIDS[j.n]; g.fillRect(0, 0, W, 14); g.fillRect(0, Hh - 14, W, 14);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#24140a';
+    const nm = l1.length > 6 ? l1.slice(0, 6) + '…' : l1;
+    g.font = '900 ' + (nm.length > 4 ? 66 : 78) + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText(nm, W / 2, 66);
+    g.font = '700 36px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillStyle = '#5a3818'; g.fillText(l2, W / 2, 124);
+    if (warn){ g.fillStyle = '#c0442a'; g.beginPath(); g.arc(W - 40, 44, 22, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '900 32px sans-serif'; g.fillText('!', W - 40, 46); }
+    g.textBaseline = 'alphabetic';
+    j.tg.t.needsUpdate = true;
+  }
+  function drawScale(w){
+    const key = w == null ? '--' : w.toFixed(1);
+    if (key === scr.s) return;
+    scr.s = key;
+    const g = scr.c.getContext('2d');
+    g.fillStyle = '#1e2a1c'; g.fillRect(0, 0, 192, 64);
+    g.fillStyle = '#9be15d'; g.font = '700 40px monospace'; g.textAlign = 'right'; g.fillText(key, 150, 46);
+    g.font = '24px monospace'; g.fillText('g', 182, 46);
+    scr.t.needsUpdate = true;
+  }
+  drawScale(null);
+
+  // ── 每個瓶子依照存檔裡的狀態更新：木屑種類、髒的程度、幼蟲在哪、蛹室
+  const tmpL = new THREE.Vector3(), tmpJ = new THREE.Vector3(), DIRT = new THREE.Color(0x4a3a2a);
+  function syncJar(j, dt){
+    const b = save.breed.boxes[j.n], st = b ? STAGES[b.si].id : '', amt = b ? (STAGES[b.si].eats ? b.food.amt : 100) : 100;
+    const here = j.n === idx && !!busy, mine = here && (busy === 'scoop' || busy === 'pour'), food = mine && busy === 'pour' ? pourType : b ? b.food.type : 'wood';
+    const dirtF = b && !mine && STAGES[b.si].eats ? 1 - b.food.amt / 100 : 0;
+    if (!mine) j.levelGoal = b ? FULL - dirtF * 0.14 : EMPTY;   // 沒養東西的瓶子只鋪一層薄墊材；吃掉的部分會塌下去
+    j.level += (j.levelGoal - j.level) * Math.min(1, dt * 6);
+    j.mat.scale.y = Math.max(0.02, j.level); j.mat.position.y = j.mat.scale.y / 2 + 0.03;
+    j.mat.material[1] = j.mat.material[2] = matMats[food];
+    j.top.material.map = topMats[food].map; j.top.material.color.setRGB(1, 1, 1).lerp(DIRT, dirtF * 0.75); j.top.position.y = 0.03 + j.mat.scale.y + 0.001;
+    const pk = j.n + ':' + (b ? b.code : '');
+    if (j.pathKey !== pk){ let s = j.n * 131 + 7; for (const ch of (b ? b.code : '')) s = s * 31 + ch.charCodeAt(0); j.pathKey = pk; j.path = makePath(s); j.chamI = j.path.reduce((m, p, k, a) => p.v < a[m].v ? k : m, Math.floor(j.path.length * 0.4)); }
+    drawJar(j, food, b, st, !!b && !mine);
+    j.frass.count = b && STAGES[b.si].eats && !mine ? Math.round((1 - amt / 100) * 40) : 0;
+    // 蓋子往後掀起來靠著牆，不會擋到隔壁瓶
+    const away = (here && busy === 'lift') || j.emerge > 0.25, lk = Math.min(1, dt * 6);
+    if (away) tmpL.set(0, 0.075, -0.72); else if (here) tmpL.set(0, H + 0.48, -0.5); else tmpL.set(0, H + 0.06, 0);
+    j.lid.position.lerp(tmpL, lk); j.lid.rotation.x += ((here && !away ? -1.15 : 0) - j.lid.rotation.x) * lk;
+    drawTag(j, b);
+    // ── 3. 長大的瞬間：看著這瓶時剛好升階，就播動畫；不在場的話名牌會標「新變化」
+    if (b && b.seen == null) b.seen = b.si;
+    if (b && b.si > b.seen && on && mode === 'focus' && j.n === idx && !busy) celebrate(j, b);
+    stepFx(j, dt, b);
+    const peek = performance.now() < breedPeek, P = j.path, end = P[j.chamI], lv = j.level, gx = j.g.position.x;
+    const onWall = (p, r) => { const th = Math.PI + p.u * Math.PI * 2; return new THREE.Vector3(Math.sin(th) * r, 0.03 + p.v * lv, Math.cos(th) * r); };
+    j.wander += dt * 0.1;
+    j.tunnel.visible = false;
+    j.skin.visible = !!b && !mine && ['l2', 'l3', 'pre'].includes(st) && lv > 0.5;   // 蛻下來的舊皮留在通道裡
+    if (j.skin.visible){ const q = P[5]; j.skin.position.copy(onWall(q, R - 0.034)).add(tmpJ.set(gx, 0, 0)); j.skin.rotation.set(0, Math.PI + q.u * Math.PI * 2, 0.9); }
+    // 蟎：瓶壁上爬來爬去的小白點；霉：木屑表面一塊塊白綠色的絨毛
+    const pa = b && b.pest ? (busy === 'clean' && j.n === idx ? 1 - cleanN / CLEANS : 1) : 0;
+    j.mites.visible = !!b && b.pest === 'mite' && pa > 0;
+    if (j.mites.visible){
+      const n = Math.round(MITES * pa), p = j.mites.geometry.attributes.position, bp = j.miteBase;
+      for (let k = 0; k < n; k++){ const a = bp[k * 2] + Math.sin(T * 0.7 + k) * 0.05, y = bp[k * 2 + 1] + Math.cos(T * 0.9 + k * 1.7) * 0.03; p.setXYZ(k, Math.sin(a) * (R - 0.008), y, Math.cos(a) * (R - 0.008)); }
+      p.needsUpdate = true; j.mites.geometry.setDrawRange(0, n);
+    }
+    j.mold.visible = !!b && b.pest === 'mold' && pa > 0;
+    if (j.mold.visible){ j.mold.position.y = j.top.position.y; j.mold.children.forEach((m, k) => m.visible = k < Math.ceil(j.mold.children.length * pa)); }
+    j.egg.visible = st === 'egg' && !mine;
+    j.egg.position.copy(onWall(P[0], R - 0.038));
+    j.pupa.visible = (st === 'pupa' || st === 'adult') && peek && j.n === idx;
+    j.pupa.material = st === 'adult' ? frassMat : pupaMat;
+    j.pupa.position.copy(onWall(end, R - 0.065)); j.pupa.rotation.set(0, Math.PI + end.u * Math.PI * 2, Math.PI / 2);
+    const gr = j.grub;
+    if (weigh && weigh.j === j) return;   // 秤重的時候由 tickWeigh 控制
+    if (!(['l1', 'l2', 'l3'].includes(st) || (st === 'pre' && peek))){ gr.visible = false; }
+    else if (!mine){
+      gr.visible = busy !== 'lift' || j.n !== idx;
+      const s = stageScale(st) * grubScale(b);
+      gr.scale.set(s, s, s * 0.7);
+      if (j.poke > 0){ j.poke -= dt; const q = Math.min(1, j.poke); gr.scale.multiplyScalar(1 - 0.2 * q); j.wander -= dt * 2.4 * q; }
+      let p0 = end, p1 = end, p2 = P[Math.max(0, j.chamI - 1)];
+      if (st !== 'pre'){
+        // 在已經鑽好的那段通道後半，來回慢慢爬
+        const n = Math.max(2, Math.round(P.length * fracOf(b, st))), f = (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(j.wander))) * (n - 1);
+        const k = Math.min(n - 2, Math.floor(f)), t = f - k;
+        p0 = { u:P[k].u + (P[k + 1].u - P[k].u) * t, v:P[k].v + (P[k + 1].v - P[k].v) * t }; p1 = P[k + 1]; p2 = P[k];
+      }
+      gr.position.copy(onWall(p0, R - 0.032)).add(tmpJ.set(gx, 0, 0));
+      const headA = Math.atan2((p1.v - p2.v) * lv, (p1.u - p2.u) * Math.PI * 2 * R);
+      gr.rotation.set(0, Math.PI + p0.u * Math.PI * 2, headA + Math.sin(T * 2 + j.n) * 0.12 + (st === 'pre' ? 1.57 : 0) + (j.poke > 0 ? Math.sin(T * 32) * 0.3 * Math.min(1, j.poke) : 0));
+      gr.children.forEach(c => { if (!c.userData.head) c.material = st === 'pre' ? preMat : grubMat; });
+    } else {
+      // 換木屑時先把幼蟲放在瓶子旁邊
+      gr.visible = true;
+      gr.position.set(j.g.position.x + 0.72, 0.06, 0.3); gr.rotation.set(-1.4, 0, Math.sin(T * 3) * 0.3);
+    }
+    // 出土的成蟲：把真的標本模型放在木屑上
+    if (st === 'out'){
+      if (j.modelCode !== b.code){
+        j.modelCode = b.code;
+        if (j.model){ j.g.remove(j.model); j.model = null; }
+        const i = specimens.findIndex(s => s.code === b.code), want = b.code;
+        Promise.resolve(ensure(i)).then(entry => {
+          if (j.modelCode !== want || !entry || !entry.group) return;
+          const m = entry.group.clone(true), size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+          m.position.set(0, 0, 0); m.rotation.set(0, 0, 0);
+          m.scale.multiplyScalar(0.7 / Math.max(size.x, size.z, 0.001));
+          const box2 = new THREE.Box3().setFromObject(m); m.position.y = H + 0.13 - box2.min.y;
+          j.modelY = m.position.y; j.modelS = m.scale.x;
+          j.model = m; j.g.add(m);
+        }).catch(() => {});
+      }
+      if (j.model){
+        j.emerge = Math.max(0, (j.emerge || 0) - dt * 0.4);
+        const e = j.emerge, lift = j.lift || 0;
+        j.model.position.y = j.modelY - (j.modelY - FULL + 0.2) * e * e + lift * 1.1;
+        j.model.position.z = lift * 1.1;
+        j.model.rotation.z = e > 0 ? Math.sin(T * 16) * 0.1 * e : 0;
+        j.model.rotation.y += dt * (lift > 0 ? (j.liftSpin || 0) : 0.4);
+        j.model.scale.setScalar(j.modelS * (1 + lift * 0.35));
+        if (e > 0.15 && Math.random() < 0.35) spawnChunk(new THREE.Vector3(gx + rnd(-0.2, 0.2), j.top.position.y + 0.05, rnd(-0.15, 0.2)), new THREE.Vector3(rnd(-0.9, 0.9), rnd(1.2, 2.4), rnd(-0.2, 0.8)), FOODS[food].color);
+      }
+    } else if (j.model){ j.g.remove(j.model); j.model = null; j.modelCode = ''; }
+  }
+
+  // ── 換木屑：①打開蓋子、幼蟲先移到旁邊 ②往上撥，把舊木屑挖出來 ③按住，倒入新的 ④幼蟲放回去、蓋上蓋子
+  const SCOOPS = 5;
+  function refill(k){
+    const b = save.breed.boxes[idx];
+    if (!b || busy || !STAGES[b.si].eats) return;
+    const fd = FOODS[k];
+    if (save.spores < fd.cost){ sfx.wrong(); toast('菌絲瓶需要 ' + fd.cost + ' 孢子', 2400); return; }
+    if (mode !== 'focus') focus(idx);
+    busy = 'scoop'; scoops = 0; pourType = k;
+    breedModal.classList.remove('on'); fitKey = '';
+    tip('往上撥（或點一下瓶子）把舊木屑挖出來　0 / ' + SCOOPS);
+    sfx.tap(); renderTools();
+  }
+  function scoop(){
+    if (busy !== 'scoop') return;
+    const j = jars[idx], b = save.breed.boxes[idx];
+    scoops++;
+    j.levelGoal = FULL - scoops * (FULL - 0.12) / SCOOPS;
+    const dirty = '#' + new THREE.Color(FOODS[b.food.type].color).lerp(new THREE.Color('#2a1c10'), 0.5).getHexString();
+    for (let k = 0; k < 20; k++) spawnChunk(new THREE.Vector3(JX[idx] + rnd(-0.25, 0.25), j.level + 0.05, rnd(-0.2, 0.2)), new THREE.Vector3(rnd(-1.6, 1.6), rnd(3.0, 4.4), rnd(0.3, 1.4)), k % 3 ? dirty : '#2a1c10');
+    sfx.dig ? sfx.dig() : sfx.tap();
+    buzz(10);
+    if (scoops >= SCOOPS){
+      busy = 'pour';
+
+      tip('按住瓶子（或按鈕），倒入新的' + FOODS[pourType].name);
+    } else tip('往上撥（或點一下瓶子）把舊木屑挖出來　' + scoops + ' / ' + SCOOPS);
+    renderTools();
+  }
+  function finishRefill(){
+    const b = save.breed.boxes[idx], fd = FOODS[pourType];
+    if (fd.cost) addSpores(-fd.cost);
+    b.food = { type:pourType, amt:100 };
+    persist();
+    busy = null; pouring = false; tip('');
+    sfx.up(); buzz([10, 30, 10]);
+    toast('換上新的' + fd.name + '，幼蟲放回去了', 1800);
+    renderTools(); renderBreedBadge();
+  }
+  // ── 秤體重：幼蟲從瓶子裡拿出來，放上磅秤，數字跳到牠現在的重量
+  function weighIt(){
+    const b = save.breed.boxes[idx];
+    if (!b || busy || !['l1', 'l2', 'l3'].includes(STAGES[b.si].id)) return;
+    if (mode !== 'focus') focus(idx);
+    busy = 'weigh';
+    const j = jars[idx];
+    weigh = { j, b, w:grubWeight(b), t:0, from:j.grub.position.clone(), back:false, done:false, tick:0 };
+    setGoal();
+    breedModal.classList.remove('on'); fitKey = '';
+    tip('把幼蟲拿出來放到磅秤上…');
+    sfx.tap(); renderTools();
+  }
+  function weighBack(){ if (weigh && weigh.done && !weigh.back){ weigh.back = true; weigh.t = 0; setGoal(); sfx.tap(); tip(''); renderTools(); } }
+  const bez = (a, b, c, t) => a.clone().multiplyScalar((1 - t) * (1 - t)).add(b.clone().multiplyScalar(2 * t * (1 - t))).add(c.clone().multiplyScalar(t * t));
+  function tickWeigh(dt){
+    if (!weigh) return;
+    const wg = weigh, gr = wg.j.grub, top = new THREE.Vector3((JX[idx] + SCX) / 2, H + 0.7, 0.2), pan = new THREE.Vector3(SCX, 0.27, SCZ);
+    wg.t += dt;
+    gr.visible = true;
+    const s = stageScale(STAGES[wg.b.si].id) * grubScale(wg.b) * 1.5;
+    gr.scale.set(s, s, s * 0.8);
+    if (!wg.back){
+      const u = Math.min(1, wg.t / 1.0), e = u * u * (3 - 2 * u);
+      if (wg.t < 1.0) wg.done = false;
+      gr.position.copy(bez(wg.from, top, pan, e));
+      gr.rotation.set(-1.4 * e, 0, Math.sin(T * 6) * 0.3);
+      if (u >= 1){
+        // 數字一路往上跳，最後停在體重
+        const k = Math.min(1, (wg.t - 1.0) / 0.9);
+        drawScale(k < 1 ? wg.w * (1 - Math.pow(1 - k, 3)) + Math.random() * 0.4 : wg.w);
+        if (k < 1 && (wg.tick += dt) > 0.07){ wg.tick = 0; sfx.tap(); }
+        if (k >= 1 && !wg.done){
+          wg.done = true;
+          const prev = wg.b.wt || 0;
+          wg.b.wt = Math.round(wg.w * 10) / 10;
+          wg.b.wts = (wg.b.wts || []).concat([{ t:Date.now(), w:wg.b.wt, s:STAGES[wg.b.si].short, si:wg.b.si, p:Math.round(wg.b.prog * 100) / 100 }]).slice(-24);
+          persist();
+          sfx.up();
+          tip(wg.w.toFixed(1) + ' g · 照這樣養下去，羽化後約 ' + Math.round(predictMm(wg.b)) + ' mm' + (prev && wg.w > prev + 0.05 ? '（比上次重 ' + (wg.w - prev).toFixed(1) + ' g）' : ''));
+          renderTools();
+        }
+      }
+    } else {
+      const u = Math.min(1, wg.t / 0.9), e = u * u * (3 - 2 * u);
+      gr.position.copy(bez(pan, top, wg.from, e));
+      gr.rotation.set(-1.4 * (1 - e), 0, 0);
+      if (u >= 1){ weigh = null; busy = null; drawScale(null); renderTools(); }
+    }
+  }
+
+  // ── 鏡頭：層架全景 ↔ 推近一個瓶子
+  function focus(n){
+    idx = n; mode = 'focus'; breedSel = n; breedView = 'box'; breedPeek = 0;
+    setGoal(); fitKey = '';
+    $('brBack').hidden = false; tip('');
+    const b = save.breed.boxes[n];
+    // 空瓶或需要決定的事（出土、蛹期）直接打開照顧面板；平常只看瓶子
+    if (!b || STAGES[b.si].id === 'out'){ renderBreed(); breedModal.classList.add('on'); breedModal.setAttribute('aria-hidden', 'false'); }
+    else breedModal.classList.remove('on');
+    renderTools();
+    if (b && b.pest) tip(b.pest === 'mite' ? '瓶壁上有蟎在爬，按「擦掉蟎」清理' : '木屑表面發霉了，按「挖掉霉」清理');
+    else if (b && boxNeed(b) === 'temp') tip('溫度不對：點左邊的加溫墊升溫，右邊的小風扇降溫');
+    else if (!b && !save.breed.eggs.length) tip('這瓶木屑鋪好了，還沒有卵。開箱有機會抽到卵');
+  }
+  function shelf(){
+    if (busy) return;
+    mode = 'shelf'; setGoal();
+    breedModal.classList.remove('on'); breedModal.setAttribute('aria-hidden', 'true'); fitKey = '';
+    $('brBack').hidden = true;
+    tip(save.breed.boxes.some(Boolean) ? (cam.aspect < 0.8 ? '左右滑動看整排層架，點瓶子推近' : '點一個飼育瓶，鏡頭會推近')
+      : save.breed.eggs.length ? '點一個鋪好木屑的瓶子，放進你的第一顆卵' : '木屑都鋪好了。去開箱抽到「卵」，就能拿回來養');
+    renderTools();
+  }
+  function renderTools(){
+    const b = mode === 'focus' && save.breed.boxes[idx];
+    let h = '';
+    if (busy === 'weigh'){ if (weigh && weigh.done && !weigh.back) h = '<button class="btn go" type="button" data-rt="back">放回去</button>'; }
+    else if (busy === 'scoop') h = '<button class="btn go" type="button" data-rt="scoop">挖一匙</button>';
+    else if (busy === 'pour') h = '<button class="btn go" type="button" data-rt="pour">按住倒入</button>';
+    else if (busy === 'clean') h = '<button class="btn go" type="button" data-rt="cleanstep">擦一下</button>';
+    else if (busy) h = '';
+    else if (mode === 'focus'){
+      if (b && b.pest) h += '<button class="btn go" type="button" data-rt="clean">' + (b.pest === 'mite' ? '擦掉蟎' : '挖掉霉') + '</button>';
+      if (b && STAGES[b.si].eats) h += '<button class="btn' + (b.pest ? '' : ' go') + '" type="button" data-rt="refill">換木屑</button><button class="btn" type="button" data-rt="weigh">秤體重</button>';
+      h += '<button class="btn" type="button" data-rt="panel">' + (isOpen() ? '收起面板' : b ? '照顧面板' : '放卵 / 領養') + '</button>';
+      h = '<button class="mini-btn" type="button" data-rt="prev" aria-label="上一個瓶子">‹</button>' + h + '<button class="mini-btn" type="button" data-rt="next" aria-label="下一個瓶子">›</button>';
+    }
+    toolsEl.innerHTML = h;
+  }
+  toolsEl.addEventListener('pointerdown', e => {
+    const t = e.target.closest('[data-rt]');
+    if (t && t.dataset.rt === 'pour'){ pouring = true; e.preventDefault(); }
+  });
+  window.addEventListener('pointerup', () => { pouring = false; });
+  window.addEventListener('pointercancel', () => { pouring = false; });
+  toolsEl.addEventListener('click', e => {
+    const t = e.target.closest('[data-rt]'); if (!t) return;
+    const k = t.dataset.rt, b = save.breed.boxes[idx];
+    if (k === 'refill' && b){ renderBreed(); breedModal.classList.add('on'); fitKey = ''; sfx.tap(); renderTools(); tip('選一種要換上的食材'); }
+    else if (k === 'weigh') weighIt();
+    else if (k === 'scoop') scoop();
+    else if (k === 'clean') startClean();
+    else if (k === 'cleanstep') cleanStep();
+    else if (k === 'back') weighBack();
+    else if (k === 'panel'){ if (isOpen()) breedModal.classList.remove('on'); else { renderBreed(); breedModal.classList.add('on'); } fitKey = ''; sfx.tap(); tip(''); renderTools(); }
+    else if (k === 'prev' || k === 'next'){ sfx.tap(); focus((idx + (k === 'next' ? 1 : 2)) % 3); }
+  });
+
+  // ── 指標：點瓶子推近；挖土時往上撥；倒木屑時按住；推近時左右滑換瓶子
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let down = null;
+  function hitJar(e){
+    const rc = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    const h = ray.intersectObjects(jars.map(j => j.hit), false)[0];
+    return h ? h.object.userData.n : -1;
+  }
+  const POKE = ['被你嚇到，縮成一團往通道裡退', '扭了扭身體，大顎咬了咬旁邊的木屑', '感覺到震動，停下來一動也不動', '翻了個身，又繼續往前鑽'];
+  function pokeGrub(e){
+    const j = jars[idx], gr = j.grub, b = save.breed.boxes[idx];
+    if (!b || !gr.visible) return false;
+    hitJar(e);
+    if (ray.ray.distanceToPoint(gr.position) > 0.12 + 0.2 * gr.scale.x) return false;   // 判定點在 C 形的圓心，範圍放寬一點才點得到身體
+    j.poke = 1.3;
+    tone(520, 0, 0.06, 'triangle', 0.03); tone(380, 0.07, 0.08, 'triangle', 0.025);
+    buzz(8);
+    tip(STAGES[b.si].id === 'pre' ? '前蛹幾乎不能動，只輕輕扭了一下。讓牠安靜變蛹吧' : POKE[Math.floor(Math.random() * POKE.length)]);
+    clearTimeout(j.tipT); j.tipT = setTimeout(() => { if (!busy) tip(''); }, 2400);
+    return true;
+  }
+  canvas.addEventListener('pointerdown', e => {
+    down = { x:e.clientX, y:e.clientY, sy:e.clientY, px:e.clientX, acc:0 };
+    if (busy === 'pour') pouring = true;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err){}
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (down && mode === 'shelf' && cam.aspect < 0.8 && !busy){
+      shelfX = Math.max(-2.3, Math.min(2.6, shelfX - (e.clientX - down.px) * 3.5 / canvas.clientWidth)); down.px = e.clientX; setGoal();
+      return;
+    }
+    if (down && busy === 'clean'){
+      down.acc += Math.abs(e.clientX - down.px) + Math.abs(e.clientY - down.sy); down.px = e.clientX; down.sy = e.clientY;
+      if (down.acc > 90){ down.acc = 0; down.dug = true; cleanStep(); }
+      return;
+    }
+    if (!down || busy !== 'scoop') return;
+    down.acc += down.sy - e.clientY; down.sy = e.clientY;
+    if (down.acc > 45){ down.acc = 0; down.dug = true; scoop(); }
+    if (down.acc < -45) down.acc = 0;
+  });
+  canvas.addEventListener('pointerup', e => {
+    const d = down; down = null; pouring = false;
+    if (!d) return;
+    const dx = e.clientX - d.x, moved = Math.hypot(dx, e.clientY - d.y);
+    if (busy === 'scoop'){ if (moved < 10 && !d.dug) scoop(); return; }
+    if (busy === 'clean'){ if (moved < 10 && !d.dug) cleanStep(); return; }
+    if (busy === 'weigh'){ weighBack(); return; }
+    if (busy) return;
+    if (mode === 'focus' && Math.abs(dx) > 60){ sfx.tap(); focus((idx + (dx < 0 ? 1 : 2)) % 3); return; }
+    if (moved > 10) return;
+    if (mode === 'focus' && climate.visible){ hitJar(e); const ch = ray.intersectObjects(climHit, false)[0]; if (ch){ nudgeTemp(ch.object.userData.d); return; } }
+    if (mode === 'focus' && pokeGrub(e)) return;
+    const n = hitJar(e);
+    if (n >= 0 && !(mode === 'focus' && n === idx)){ sfx.tap(); focus(n); }
+    else if (n < 0 && mode === 'focus') shelf();
+  });
+
+  // ── 時間與光線
+  let ambT = 2, lastDay = 1;
+  function ambient(){
+    if (lastDay > 0.5){
+      const base = rnd(2300, 3300), n = 2 + Math.floor(Math.random() * 4), up = Math.random() < 0.5;
+      for (let k = 0; k < n; k++) tone(base + (up ? k : n - k) * rnd(120, 380), k * rnd(0.07, 0.11), 0.06, 'sine', 0.011);
+    } else if (lastDay < 0.3){
+      const rows = 2 + Math.floor(Math.random() * 3);
+      for (let r = 0; r < rows; r++) for (let k = 0; k < 4; k++) tone(4400, r * 0.3 + k * 0.034, 0.022, 'sine', 0.006);
+      tone(118, 0, 2.2, 'sine', 0.005); tone(236, 0, 2.2, 'sine', 0.0025);
+    }
+  }
+  function daylight(){
+    const d = new Date(), fh = new URLSearchParams(location.search).get('hour'), h = fh != null ? +fh : d.getHours() + d.getMinutes() / 60;
+    const day = h >= 7 && h < 17.5 ? 1 : h >= 5.5 && h < 7 ? (h - 5.5) / 1.5 : h >= 17.5 && h < 19 ? 1 - (h - 17.5) / 1.5 : 0;
+    hemi.intensity = 0.1 + 0.65 * day; sun.intensity = 1.15 * day;
+    spot.intensity = 0.5 + 5.2 * (1 - day); lamp.intensity = 1.2 * (1 - day);
+    lastDay = day;
+    sc.environment = day > 0.3 ? envTex : null;   // 夜晚不要環境反光，暗處才會真的暗
+    sc.background.set(day > 0.3 ? 0x26301f : 0x0e120c); bulbMat.color.set(day > 0.5 ? 0xd8d0b8 : 0xfff0c8);
+    skyMat.color.copy(new THREE.Color(0x1c2a48).lerp(new THREE.Color(h >= 16 && h < 19 ? 0xf0c890 : 0xbfe0f0), day));
+    moon.visible = day < 0.3;
+    beamMat.opacity = 0.24 * day; patchMat.opacity = 0.5 * day; beams.forEach(m => m.visible = day > 0.05); patch.visible = day > 0.05;
+    shineMat.opacity = 0.14 + 0.2 * day;
+    wall.material.color.copy(new THREE.Color(0x3a3a3a).lerp(new THREE.Color(0xffffff), day));
+    const hh = Math.floor(h) % 24, mm = Math.floor((h - Math.floor(h)) * 60);
+    $('brClock').textContent = (day > 0.5 ? '白天' : day > 0 ? '黃昏' : '夜晚') + ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+  function fit(){
+    const W = canvas.clientWidth, Hh = canvas.clientHeight, sheet = isOpen(), wide = W > 820;
+    const key = [W, Hh, sheet, mode].join(',');
+    if (key === fitKey || !W) return;
+    fitKey = key;
+    r.setSize(W, Hh, false);
+    cam.aspect = W / Hh;
+    // 面板打開時把畫面往旁邊（桌機）或往上（手機）讓位
+    if (sheet && wide) cam.setViewOffset(W, Hh, 210, 0, W, Hh);
+    else if (sheet) cam.setViewOffset(W, Hh, 0, Hh * 0.25, W, Hh);
+    else cam.clearViewOffset();
+    cam.fov = cam.aspect < 0.8 ? 50 : 36;
+    cam.updateProjectionMatrix();
+    setGoal();
+  }
+  const tmpV = new THREE.Vector3();
+  function loop(now){
+    if (!on && now > leaveUntil){ looping = false; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+    fit();
+    placeChips();
+    // ── 5. 環境音：白天偶爾有鳥叫，晚上是蟋蟀和檯燈的嗡聲
+    if (on && (ambT -= dt) <= 0){ ambT = rnd(3.5, 8); if (!document.hidden) ambient(); }
+    if (Math.floor(T / 2) !== Math.floor((T - dt) / 2)){ breedSim(Date.now()); daylight(); }
+    // 直式畫面鏡頭要退遠一點
+    // 依畫面寬度退後，讓整排層架（或瓶子加磅秤）剛好放得下
+    const baseD = goalPos.distanceTo(goalLook), halfW = mode === 'shelf' ? (cam.aspect < 0.8 ? 1.75 : 4.45) : busy === 'weigh' ? 1.0 : 1.25;
+    const cw = canvas.clientWidth, side = isOpen() && cw > 820, effA = side ? cam.aspect * (cw - 420) / cw : cam.aspect, tf = Math.tan(cam.fov * Math.PI / 360);
+    const halfH = mode === 'focus' && busy !== 'weigh' ? (isOpen() && cw <= 820 ? 2.1 : 1.1) : 0;
+    const far = Math.max(1, halfW / (tf * effA) / baseD, halfH / tf / baseD);
+    tmpV.copy(goalPos).sub(goalLook).multiplyScalar(far).add(goalLook);
+    camPos.lerp(tmpV, Math.min(1, dt * 3.5)); camLook.lerp(goalLook, Math.min(1, dt * 3.5));
+    cam.position.copy(camPos); cam.lookAt(camLook);
+    jars.forEach(j => syncJar(j, dt));
+    // 倒木屑：袋子飛到瓶口上方傾斜，按住就一直倒
+    Object.keys(bags).forEach(k => {
+      const bg = bags[k], active = busy === 'pour' && k === pourType;
+      bg.g.position.lerp(active ? tmpV.set(JX[idx] + 0.6, H + 0.7, -0.35) : bg.home, Math.min(1, dt * 5));
+      bg.g.rotation.z += ((active ? (pouring ? 2.1 : 1.3) : 0) - bg.g.rotation.z) * Math.min(1, dt * 6);
+      bg.g.scale.setScalar(bg.g.scale.x + ((active ? 0.62 : 1) - bg.g.scale.x) * Math.min(1, dt * 6));
+    });
+    if (busy === 'pour' && pouring){
+      const j = jars[idx];
+      j.levelGoal = Math.min(FULL, j.levelGoal + dt * 0.45);
+      for (let k = 0; k < 6; k++) spawnGrain(new THREE.Vector3(JX[idx] + 0.15 + rnd(-0.05, 0.05), H + 0.55, -0.15 + rnd(-0.05, 0.05)), new THREE.Vector3(rnd(-0.35, 0), rnd(-1.5, -0.5), rnd(0, 0.25)), FOODS[pourType].color);
+      if (j.levelGoal >= FULL && j.level > FULL - 0.02) finishRefill();
+    }
+    tickWeigh(dt);
+    stepClimate(dt);
+    chunks.forEach(c => {
+      if (c.life <= 0) return;
+      c.life -= dt; c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt);
+      c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt;
+      if (c.m.position.y < 0.04 && c.m.position.z < 0.5){ c.m.position.y = 0.04; c.v.multiplyScalar(0.3); c.v.y = Math.abs(c.v.y) * 0.3; }
+      if (c.life <= 0) c.m.visible = false;
+    });
+    for (let i = 0; i < GN; i++){
+      if (gLife[i] <= 0) continue;
+      const j = i * 3; gLife[i] -= dt;
+      gVel[j + 1] -= 9.8 * dt; gPos[j] += gVel[j] * dt; gPos[j + 1] += gVel[j + 1] * dt; gPos[j + 2] += gVel[j + 2] * dt;
+      const inside = Math.abs(gPos[j] - JX[idx]) < R && Math.abs(gPos[j + 2]) < R;
+      if (gPos[j + 1] < (inside ? jars[idx].level + 0.03 : 0.01) || gLife[i] <= 0){ gLife[i] = 0; gPos[j + 1] = -99; }
+    }
+    gGeo.attributes.position.needsUpdate = true; gGeo.attributes.color.needsUpdate = true;
+    draw(sc, cam);
+    requestAnimationFrame(loop);
+  }
+  const headB = breedModal.querySelector('.m-head b'), headTxt = headB && headB.lastChild, closeBtn = $('breedClose');
+  function open(){
+    if (headTxt) headTxt.textContent = '飼育筆記';
+    closeBtn.textContent = '收起';
+    on = true; el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); document.body.classList.add('room-on', 'modal-open');
+    breedSim(Date.now());
+    const now = Date.now();
+    rollPests(); persist(); daylight();
+    const needs = save.breed.boxes.map(boxNeed), pick = ['out', 'pest', 'food', 'temp'].map(k => needs.indexOf(k)).find(n => n >= 0);
+    camPos.copy(DOOR_P); camLook.copy(DOOR_L); fitKey = ''; ambT = 1.5;
+    if (pick != null) focus(pick); else shelf();
+    if (!looping){ looping = true; last = performance.now(); requestAnimationFrame(loop); }
+  }
+  function close(){
+    if (!on) return;
+    on = false; busy = null; weigh = null; pouring = false; tip(''); drawScale(null);
+    leaveUntil = performance.now() + 450; setGoal(); placeChips();
+    jars.forEach(j => { j.levelGoal = j.level = save.breed.boxes[j.n] ? FULL : EMPTY; });
+    el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); document.body.classList.remove('room-on');
+    if (headTxt) headTxt.textContent = '飼育箱';
+    closeBtn.textContent = '關閉';
+  }
+  $('brBack').addEventListener('click', () => { sfx.tap(); shelf(); });
+  $('brCards').addEventListener('click', () => { if (busy) return; sfx.tap(); breedView = 'cards'; renderBreed(); breedModal.classList.add('on'); fitKey = ''; renderTools(); });
+  $('brClose').addEventListener('click', () => { if (busy) return; closeBreed(); });
+  return { open, close, refill, focus, shelf, renderTools, liftOut, get on(){ return on; }, get busy(){ return busy; } };
+})();
+
 $('breedBtn').addEventListener('click', openBreed);
-$('breedClose').addEventListener('click', closeBreed);
+// 在飼育室裡，面板的「關閉」只是收起面板，回到瓶子前面
+$('breedClose').addEventListener('click', () => { if (roomOn()){ if (breedRoom.busy) return; breedModal.classList.remove('on'); breedRoom.renderTools(); return; } closeBreed(); });
 breedModal.addEventListener('click', e => {
-  if (e.target === breedModal){ closeBreed(); return; }
+  if (e.target === breedModal){ if (!roomOn()) closeBreed(); return; }
   const t = e.target.closest('button');
   if (!t) return;
   const b = save.breed.boxes[breedSel];
@@ -4877,6 +5897,8 @@ breedModal.addEventListener('click', e => {
     save.breed.free = 1;
     if (cost) addSpores(-cost);
     startBox(s.code, 'n');
+  } else if (t.dataset.food && b && roomOn()){
+    breedRoom.refill(t.dataset.food);
   } else if (t.dataset.food && b){
     const k = t.dataset.food, fd = FOODS[k];
     if (save.spores < fd.cost){ sfx.wrong(); toast('菌絲瓶需要 ' + fd.cost + ' 孢子', 2400); return; }
@@ -4897,6 +5919,9 @@ breedModal.addEventListener('click', e => {
     toast(b.disturb >= DISTURB_BAD ? '打擾太多次了，牠可能會羽化不全…' : '輕輕掀開看了一眼（打擾 ' + b.disturb + ' 次，第 ' + DISTURB_BAD + ' 次會有危險）', 2600);
     renderBreed();
     setTimeout(() => { if (breedModal.classList.contains('on')) renderBreed(); }, 3100);
+  } else if (t.id === 'bxCollect' && b && roomOn() && !t.dataset.lifted){
+    if (breedRoom.busy) return;
+    t.dataset.lifted = 1; breedRoom.liftOut(() => t.click());
   } else if (t.id === 'bxCollect' && b){
     const i = specimens.findIndex(s => s.code === b.code), spec = specimens[i], k = keyOf(spec), info = breedInfo(spec);
     const before = save.owned[k] || 0;
