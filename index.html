@@ -181,6 +181,9 @@
   .stage3d{ position:relative; width:340px; height:340px; display:grid; place-items:center; }
   .crate{ position:relative; width:340px; height:340px; }
   .crate canvas{ position:relative; display:block; width:100%; height:100%; }
+  .crate canvas.soil{ position:absolute; inset:0; z-index:2; cursor:grab; touch-action:none; transition:opacity .45s; }
+  .crate canvas.soil.gone{ opacity:0; pointer-events:none; }
+  .gacha.brushing{ touch-action:none; }
   .crate .float{ width:100%; height:100%; transform-style:preserve-3d; animation:hover 3s ease-in-out infinite; }
   @keyframes hover{ 0%,100%{ transform:translateY(8px); } 50%{ transform:translateY(-14px); } }
   .crate .spin{ position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:sway 6s ease-in-out infinite; }
@@ -357,6 +360,22 @@
   .mini:nth-child(odd){ border-radius:var(--blob-a); }
   .result.on .mini{ animation:pop .45s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(.55s + var(--d)); }
   @keyframes pop{ to{ opacity:1; transform:none; } }
+  .rc-sub{ margin:-6px 0 10px; font-size:12px; color:var(--mute); letter-spacing:.1em; }
+  .flip{ position:relative; display:block; padding:0; border:0; background:none; font:inherit; color:inherit; cursor:pointer; perspective:700px; opacity:0; transform:translateY(12px) scale(.8); -webkit-tap-highlight-color:transparent; }
+  .result.on .flip{ animation:pop .45s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(.45s + var(--d)); }
+  .result.on .flip .mini{ animation:none; opacity:1; }
+  .flip .mini{ transform:rotateY(180deg); backface-visibility:hidden; transition:transform .5s cubic-bezier(.3,1.3,.5,1); height:100%; box-sizing:border-box; }
+  .flip .fb{ position:absolute; inset:0; z-index:1; border-radius:var(--blob-b); backface-visibility:hidden; transition:transform .5s cubic-bezier(.3,1.3,.5,1);
+    background:url(assets/kv/beetle-grey.png) center / 52% auto no-repeat, repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 6px, transparent 6px 12px), #3d4a33; }
+  .flip:nth-child(odd) .fb{ border-radius:var(--blob-a); }
+  .flip.r-SR .fb{ box-shadow:0 0 0 2px var(--lk), 0 0 12px var(--lk); animation:edge 1.4s ease-in-out infinite; }
+  .flip.r-SSR .fb{ box-shadow:0 0 0 2px var(--lk), 0 0 18px var(--lk), 0 0 34px var(--lk); animation:edge 1s ease-in-out infinite; }
+  @keyframes edge{ 50%{ filter:brightness(1.25); box-shadow:0 0 0 3px var(--lk), 0 0 22px var(--lk); } }
+  .flip:hover .fb{ transform:translateY(-3px); }
+  .flip.up .fb{ transform:rotateY(-180deg); animation:none; box-shadow:none; }
+  .flip.up .mini{ transform:none; }
+  .flip.up.r-SSR .mini{ box-shadow:0 0 18px var(--lk); }
+  .rc-state.wait{ visibility:hidden; }
   .mini .m-r{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:12px; line-height:1; color:var(--rc); }
   .mini .ico{ width:34px; height:34px; color:var(--ink); }
   .mini .m-n{ font-size:11px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -579,6 +598,41 @@
   .raised li{ display:flex; align-items:center; gap:10px; padding:7px 12px; border-radius:var(--blob-b); background:var(--pale); font-size:12px; }
   .raised .mm{ margin-left:auto; font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:15px; }
   .raised .best{ color:#c9a227; }
+  .parts{ position:fixed; inset:0; z-index:2; pointer-events:none; transition:opacity .3s; }
+  .parts.off{ opacity:0; }
+  .parts.off .pt{ pointer-events:none; }
+  .pt{ position:absolute; left:0; top:0; width:34px; height:34px; margin:-17px 0 0 -17px; padding:0; border:0; background:none; cursor:pointer; pointer-events:auto; font:inherit; }
+  .pt i{ position:absolute; left:11px; top:11px; width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 0 0 3px rgba(155,225,93,.55), 0 2px 6px rgba(0,0,0,.35); animation:ptPulse 2.2s ease-in-out infinite; }
+  .pt span{ position:absolute; left:30px; top:8px; white-space:nowrap; font-size:12px; letter-spacing:.08em; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.7); opacity:0; transform:translateX(-4px); transition:.2s; }
+  .pt:hover span, .pt:focus-visible span, .pt.on span{ opacity:1; transform:none; }
+  .pt.on i{ background:var(--lime); }
+  .pt.lock i{ background:rgba(255,255,255,.45); box-shadow:0 0 0 2px rgba(255,255,255,.35); animation:none; }
+  .pt.back{ opacity:.35; }
+  @keyframes ptPulse{ 50%{ box-shadow:0 0 0 7px rgba(155,225,93,0), 0 2px 6px rgba(0,0,0,.35); } }
+  .part-tip{ position:fixed; z-index:3; left:0; top:0; width:min(78vw, 260px); padding:12px 30px 12px 14px; border-radius:16px; background:var(--paper); box-shadow:0 8px 24px rgba(30,40,20,.2), inset 0 0 0 1.5px var(--pale); font-size:13px; line-height:1.6; color:var(--ink); }
+  .part-tip b{ font-weight:400; font-size:15px; letter-spacing:.12em; }
+  .part-tip p{ margin:4px 0 0; }
+  .part-tip button{ position:absolute; right:6px; top:6px; width:26px; height:26px; border:0; border-radius:50%; background:none; font-size:18px; color:var(--mute); cursor:pointer; }
+  body.modal-open .parts, body.quizzing .parts, body.modal-open .part-tip, body.quizzing .part-tip{ opacity:0; pointer-events:none; }
+  #lamp[aria-pressed="true"]{ background:#fff4c8; }
+  .away{ position:fixed; left:50%; top:76px; z-index:40; width:min(92vw, 380px); padding:14px 16px 12px; border-radius:20px; background:var(--paper); box-shadow:0 10px 30px rgba(30,40,20,.18), inset 0 0 0 1.5px var(--pale); transform:translate(-50%, -14px); opacity:0; transition:transform .35s cubic-bezier(.2,1.3,.4,1), opacity .3s; }
+  .away.on{ transform:translate(-50%, 0); opacity:1; }
+  .away > b{ font-weight:400; font-size:16px; letter-spacing:.14em; color:var(--ink); }
+  .away > small{ margin-left:8px; font-size:11px; color:var(--mute); }
+  .away ul{ list-style:none; margin:10px 0 12px; padding:0; display:grid; gap:7px; }
+  .away li{ display:flex; gap:8px; align-items:center; font-size:13px; line-height:1.45; color:var(--ink); }
+  .away li .ico{ flex:none; width:22px; height:22px; color:var(--mute); }
+  .away li.hot{ color:#3f7f1a; }
+  .away li.hot .ico{ color:var(--lime); }
+  .away-btns{ display:flex; gap:8px; justify-content:flex-end; }
+  .rates-link{ display:block; margin:6px 0 0 auto; padding:2px 4px; border:0; background:none; font:inherit; font-size:12px; letter-spacing:.12em; color:var(--mute); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .rates-link:hover{ color:var(--ink); }
+  .rt{ width:100%; border-collapse:collapse; margin:0 0 18px; font-size:13px; }
+  .rt th, .rt td{ padding:7px 8px; text-align:left; border-bottom:1px dashed var(--pale); }
+  .rt th{ font-weight:400; color:var(--mute); font-size:12px; letter-spacing:.08em; }
+  .rt .n{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .rt .tg{ display:inline-block; min-width:34px; padding:1px 6px; border-radius:10px; color:#fff; font-size:11px; text-align:center; background:var(--rc); }
+  .rt-note{ margin:-10px 0 18px; font-size:12px; line-height:1.6; color:var(--mute); }
   .bx-guide{ margin:0 0 14px; padding:14px 16px; border-radius:18px; background:#eef6e4; }
   .bx-guide > b{ display:block; font-weight:400; font-size:15px; letter-spacing:.12em; color:var(--ink); margin-bottom:8px; }
   .bx-guide ol{ list-style:none; margin:0 0 12px; padding:0; display:grid; gap:8px; }
@@ -723,6 +777,8 @@
     .info{ transition:none; }
     .wallet.bump b, .wallet em.go, .pull.nope, .g-scape, .pull, .rays, .crate .float, .crate .spin, .crate .wriggle, .crate .shadow, .gacha.ready .gacha-tip{ animation:none; }
     .mini{ opacity:1; transform:none; animation:none !important; }
+    .flip{ opacity:1; transform:none; animation:none !important; }
+    .flip .fb, .flip .mini{ transition:none; }
     .rc{ transition:none; }
   }
 </style>
@@ -734,6 +790,8 @@
 <img class="emblem" src="assets/kv/beetle-grey.png" alt="" aria-hidden="true">
 <div id="stage"></div>
 <div class="label" id="label" aria-hidden="true"></div>
+<div class="parts" id="parts" aria-label="標本部位"></div>
+<div class="part-tip" id="partTip" role="status" hidden><b id="ptTitle"></b><p id="ptText"></p><button type="button" id="ptClose" aria-label="關閉">×</button></div>
 
 <div class="ui">
   <div class="top">
@@ -764,6 +822,7 @@
         <span class="price" id="price"></span>
         <button class="btn go" id="buy" type="button" hidden><i class="ico" style="--i:url(assets/icons/icon-50.png)"></i><span>購買實體標本</span></button>
         <button class="btn" id="share" type="button"><i class="ico" style="--i:url(assets/icons/icon-56.png)"></i><span>分享圖卡</span></button>
+        <button class="btn" id="lamp" type="button" aria-pressed="false" title="從鏡頭方向補光，深色標本看得更清楚"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>打光</span></button>
         <button class="btn" id="detail" type="button" hidden>高細節</button>
       </div>
     </div>
@@ -772,6 +831,7 @@
         <button class="pull10" id="pull10" type="button"><span class="p10-x">×10</span><span class="p10-t">十連</span><small id="pull10Cost"></small></button>
         <button class="pull" id="pull" type="button"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span class="p-t">開 箱</span><small id="pity"></small></button>
       </div>
+      <button class="rates-link" id="ratesBtn" type="button">機率說明</button>
       <div class="tray">
         <div class="dexhead">
           <button class="arrow" id="prev" type="button" aria-label="上一隻">‹</button>
@@ -795,6 +855,13 @@
   <button class="btn q-quit" id="qQuit" type="button">離開</button>
 </div>
 
+<div class="modal" id="ratesModal" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-label="機率說明">
+    <div class="m-head"><b><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i>機率說明</b><button class="btn" id="ratesClose" type="button">關閉</button></div>
+    <div class="m-sub">每一抽都是獨立計算的。以下是目前的實際設定。</div>
+    <div id="ratesBody"></div>
+  </div>
+</div>
 <div class="modal" id="achModal" aria-hidden="true">
   <div class="sheet" role="dialog" aria-label="任務與成就">
     <div class="m-head"><b><i class="ico" style="--i:url(assets/icons/icon-27.png)"></i>任務與成就</b><button class="btn" id="achClose" type="button">關閉</button></div>
@@ -861,7 +928,7 @@
       </defs>
     </svg>
     <div class="stage3d">
-      <div class="crate" id="crate"><div class="beam"></div><canvas id="pupa3d" aria-label="甲蟲蛹"></canvas><div class="tring" id="tring" aria-hidden="true"><i class="goal" id="tGoal"></i><i class="shrink" id="tShrink"></i></div><div class="judge" id="judge"></div></div>
+      <div class="crate" id="crate"><div class="beam"></div><canvas id="pupa3d" aria-label="甲蟲蛹"></canvas><canvas class="soil" id="soil" aria-hidden="true"></canvas><div class="tring" id="tring" aria-hidden="true"><i class="goal" id="tGoal"></i><i class="shrink" id="tShrink"></i></div><div class="judge" id="judge"></div></div>
     </div>
     <div class="reel" id="reel" aria-hidden="true"><div class="strip" id="strip"></div><i class="needle"></i></div>
     <div class="gacha-tip" id="gachaTip">開箱中…</div>
@@ -1150,6 +1217,10 @@ scene.add(rimLight);
 const fillLight = new THREE.DirectionalLight(0xc8d2bc, envOn ? 0.3 : 0.35);
 fillLight.position.set(-3, 1, 4);
 scene.add(fillLight);
+// 打光：從鏡頭方向補一盞燈，深色標本才看得清楚細節
+const headLight = new THREE.DirectionalLight(0xfffaf0, 0);
+headLight.position.set(0.6, 0.8, 0); headLight.target.position.set(0, 0, -1);
+camera.add(headLight, headLight.target); scene.add(camera);
 
 function radialTexture(stops){
   const c = document.createElement('canvas');
@@ -1530,6 +1601,7 @@ function prepareModel(obj, file){
   // 讓蟲身斜向鏡頭，看得到側面與頭部
   group.rotation.y = size.z > size.x ? -Math.PI / 4 : -Math.PI * 3 / 4;
   group.userData.height = size.y * s;
+  group.userData.dims = { x:size.x * s, y:size.y * s, z:size.z * s };
   return group;
 }
 
@@ -1686,6 +1758,7 @@ if (hinted) hintEl.classList.add('off');
 else { try { localStorage.setItem('skelio.hinted', '1'); } catch (e){} setTimeout(() => hintEl.classList.add('off'), 12000); }
 function touched(){
   lastInput = performance.now();
+  if (typeof partFocus !== 'undefined' && partFocus) partFocus = null;
   hintEl.classList.add('off');
 }
 const clampPhi = p => Math.min(1.5, Math.max(0.35, p));
@@ -2130,7 +2203,7 @@ function showJudge(j){
   el.textContent = j === 'perfect' ? '完美羽化！' : j === 'good' ? '不錯！' : '';
   if (j === 'miss') return;
   void el.offsetWidth; el.classList.add('go');
-  if (j === 'perfect'){ [1047, 1319, 1568, 2093].forEach((fq, k) => tone(fq, k * 0.05, 0.35, 'sine', 0.05)); if (navigator.vibrate) navigator.vibrate([20, 40, 30]); }
+  if (j === 'perfect'){ [1047, 1319, 1568, 2093].forEach((fq, k) => tone(fq, k * 0.05, 0.35, 'sine', 0.05)); buzz([20, 40, 30]); }
   else tone(988, 0, 0.18, 'sine', 0.05);
 }
 // 依羽化時機替每隻標本擲異色
@@ -2341,6 +2414,8 @@ const pupa3d = (function(){
     if (!running) Object.keys(allMats).forEach(role => allMats[role].forEach(m => m.color.copy(target[role])));
   }
   function glow(c){ glowCol.set(c).convertSRGBToLinear(); core.material.color.copy(glowCol); }
+  let paceF = 1;
+  function pace(f){ paceF = f; }
 
   let running = false, T = 0, last3 = 0, openT = 0, readyK = 0, burstDone = false;
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -2350,7 +2425,7 @@ const pupa3d = (function(){
     cam.aspect = w / hh; cam.updateProjectionMatrix();
     mound.scale.set(0.001, 0.001, 0.001);
     resetClumps();
-    T = reduce ? 3 : 0; openT = 0; readyK = 0; burstDone = reduce;
+    T = reduce ? 3 : 0; openT = 0; readyK = 0; burstDone = reduce; paceF = 1;
     if (reduce){ mound.scale.set(1.1, MY, 1.1); }
     halfR.position.set(0, 0, 0); halfL.position.set(0, 0, 0); halfR.rotation.set(0, 0, 0); halfL.rotation.set(0, 0, 0);
     halfR.visible = halfL.visible = true;
@@ -2417,7 +2492,7 @@ const pupa3d = (function(){
 
     // 羽化：兩半外殼從底部往兩側翻開，中間冒出光
     if (opening){
-      openT += dt;
+      openT += dt / paceF;
       const o = 1 - Math.pow(1 - Math.min(1, openT / 0.7), 3);
       halfR.position.x = 0.5 * o; halfR.rotation.z = -0.9 * o;
       halfL.position.x = -0.5 * o; halfL.rotation.z = 0.9 * o;
@@ -2431,7 +2506,7 @@ const pupa3d = (function(){
     r3.render(sc, cam);
     requestAnimationFrame(loop);
   }
-  return { begin, skin, glow };
+  return { begin, skin, glow, pace };
 })();
 
 function pupaSkin(name){
@@ -2440,9 +2515,138 @@ function pupaSkin(name){
   pupa3d.skin(p);
 }
 // 光色與蛹的顏色一起升級，看蛹就知道稀有度
+// 震動：只在玩家碰過畫面之後才震（瀏覽器規定），不支援的裝置就略過
+function buzz(p){ if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); }
+/* 開箱前的土層：拖過去就擦掉一塊，擦開的比例就是進度 */
+const soil = (function(){
+  const cv = $('soil'), g = cv.getContext('2d'), GN = 14;
+  let on = false, cells = null, total = 0, cleared = 0, onProg = null, last = null, lastBuzz = 0, auto = 0, autoT = 0, need = 0.55;
+  function size(){
+    const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(r.width * d)); cv.height = Math.max(1, Math.round(r.height * d));
+    return { w:cv.width, h:cv.height, d };
+  }
+  // 圓丘：底邊微彎、上面是圓頂，和後面的土堆輪廓一樣
+  function dome(w, h){
+    g.beginPath();
+    g.moveTo(w * 0.03, h * 0.8);
+    g.bezierCurveTo(w * 0.06, h * 0.2, w * 0.94, h * 0.2, w * 0.97, h * 0.8);
+    g.quadraticCurveTo(w * 0.5, h * 0.9, w * 0.03, h * 0.8);
+    g.closePath();
+  }
+  function paint(){
+    const { w, h } = size();
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, w, h);
+    // 土堆的形狀：下寬上窄的圓丘，把整個蛹室蓋住
+    g.save();
+    dome(w, h); g.clip();
+    const grd = g.createLinearGradient(0, h * 0.2, 0, h);
+    grd.addColorStop(0, '#8a6644'); grd.addColorStop(0.5, '#6b4b30'); grd.addColorStop(1, '#4e3522');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 900; k++){
+      const x = Math.random() * w, y = h * 0.18 + Math.random() * h * 0.82, s = Math.random() * w * 0.008 + 0.5;
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(40,25,12,.35)' : 'rgba(190,150,105,.3)';
+      g.fillRect(x, y, s, s);
+    }
+    for (let k = 0; k < 26; k++){
+      const x = w * (0.1 + Math.random() * 0.8), y = h * (0.3 + Math.random() * 0.6), r = w * (0.006 + Math.random() * 0.014);
+      g.fillStyle = 'rgba(' + (120 + Math.random() * 50 | 0) + ',' + (100 + Math.random() * 40 | 0) + ',80,.85)';
+      g.beginPath(); g.ellipse(x, y, r * 1.3, r, Math.random() * 3, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    // 只算土堆範圍內的格子
+    cells = []; total = 0; cleared = 0;
+    dome(w, h);
+    for (let y = 0; y < GN; y++) for (let x = 0; x < GN; x++){
+      const inside = g.isPointInPath((x + 0.5) / GN * w, (y + 0.5) / GN * h);
+      cells.push(inside ? 1 : 0); if (inside) total++;
+    }
+  }
+  function erase(px, py, rad){
+    const { width:w, height:h } = cv, r = cv.getBoundingClientRect(), sx = w / r.width;
+    const x = (px - r.left) * sx, y = (py - r.top) * sx, R = rad * sx;
+    g.globalCompositeOperation = 'destination-out';
+    for (let k = 0; k < 4; k++){
+      const jx = x + (Math.random() - 0.5) * R * 0.6, jy = y + (Math.random() - 0.5) * R * 0.6, rr = R * (0.55 + Math.random() * 0.45);
+      const gr = g.createRadialGradient(jx, jy, 0, jx, jy, rr);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.7, 'rgba(0,0,0,.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(jx, jy, rr, 0, Math.PI * 2); g.fill();
+    }
+    // 標記擦到的格子
+    const u = (px - r.left) / r.width, v = (py - r.top) / r.height, ru = rad / r.width * 0.85;
+    for (let yy = 0; yy < GN; yy++) for (let xx = 0; xx < GN; xx++){
+      const id = yy * GN + xx;
+      if (cells[id] !== 1) continue;
+      const du = (xx + 0.5) / GN - u, dv = (yy + 0.5) / GN - v;
+      if (du * du + dv * dv < ru * ru){ cells[id] = 2; cleared++; }
+    }
+    report();
+  }
+  function progress(){ return Math.min(1, Math.max(cleared / (total * need), auto)); }
+  function report(){
+    const p = progress();
+    if (p - lastBuzz > 0.1){ lastBuzz = p; buzz(8); tone(180 + p * 220, 0, 0.05, 'triangle', 0.03); }
+    if (onProg) onProg(p);
+    if (p >= 1) clear();
+  }
+  function start(cb){
+    on = true; onProg = cb; last = null; lastBuzz = 0; auto = 0; autoT = performance.now();
+    cv.classList.remove('gone'); gachaEl.classList.add('brushing');
+    paint();
+    // 都不動的話，土也會自己慢慢鬆開（大約 12 秒），不會卡住
+    (function drift(){
+      if (!on) return;
+      const t = (performance.now() - autoT) / 1000;
+      if (t > 3){ auto = Math.min(1, (t - 3) / 9); report(); }
+      requestAnimationFrame(drift);
+    })();
+  }
+  let swallow = false;
+  function clear(){
+    if (!on) return;
+    if (last) swallow = true;   // 手指還按著土就挖完了：放開時那一下不算「點擊羽化」
+    on = false; onProg = null; last = null; gachaEl.classList.remove('brushing');
+    cv.classList.add('gone');
+  }
+  function dig(n){   // 鍵盤或沒有指標時：一次挖掉一大塊
+    if (!on) return;
+    auto = Math.min(1, progress() + 0.18 * (n || 1)); report();
+  }
+  gachaEl.addEventListener('pointerdown', e => {
+    if (!on) return;
+    last = { x:e.clientX, y:e.clientY, moved:0 };
+    try { gachaEl.setPointerCapture(e.pointerId); } catch (err){}
+  });
+  gachaEl.addEventListener('pointermove', e => {
+    if (!on || !last) return;
+    const dx = e.clientX - last.x, dy = e.clientY - last.y, d = Math.hypot(dx, dy);
+    if (d < 4) return;
+    const steps = Math.ceil(d / 10), from = last;
+    for (let k = 1; k <= steps && on; k++) erase(from.x + dx * k / steps, from.y + dy * k / steps, 30);
+    if (!last) return;   // 這一筆就把土挖完了
+    last.moved += d; last.x = e.clientX; last.y = e.clientY;
+    autoT = performance.now();
+  });
+  gachaEl.addEventListener('pointerup', e => {
+    if (!on || !last) return;
+    // 沒怎麼拖就放開 = 點一下：在點的位置挖掉一大塊（點在土堆外就挖中間）
+    if (last.moved < 8){
+      const r = cv.getBoundingClientRect(), inBox = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+      const x = inBox ? e.clientX : r.left + r.width * (0.25 + Math.random() * 0.5), y = inBox ? e.clientY : r.top + r.height * (0.4 + Math.random() * 0.4);
+      erase(x, y, 46); sfx.tap();
+    }
+    last = null; autoT = performance.now();
+  });
+  function eat(){ const s = swallow; swallow = false; return s; }
+  gachaEl.addEventListener('pointerdown', () => { if (!on) swallow = false; }, true);
+  return { start, clear, dig, eat, get on(){ return on; } };
+})();
+const LEAK = { R:'#efe9d8', SR:'#a8e05a', SSR:'#f5c542' };   // 從裂縫漏出來的光：一看就知道稀有度
+const OPEN_MS = { R:950, SR:1450, SSR:2300 };                    // 稀有度越高，羽化演出越長
 function setGlow(rar){
-  document.documentElement.style.setProperty('--glow', RARITY[rar].color);
-  pupa3d.glow(RARITY[rar].color);
+  document.documentElement.style.setProperty('--glow', LEAK[rar]);
+  pupa3d.glow(LEAK[rar]);
   pupaSkin(rar === 'R' && save.complete ? 'GOLD' : rar);
 }
 pupaSkin(save.complete ? 'GOLD' : 'R');
@@ -2457,7 +2661,8 @@ function reelTile(idx){
   t.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, idx) + '.png)"></i>';
   return t;
 }
-function spinReel(winIdx, ms){
+let reelSet = null;   // 撥土時用：輪盤位置跟著手指的進度走
+function spinReel(winIdx, ms, manual){
   return new Promise(resolve => {
     const strip = $('strip'), reelW = $('reel').clientWidth;
     const ssrs = specimens.map((s, k) => k).filter(k => rarityOf(specimens[k]) === 'SSR');
@@ -2473,20 +2678,33 @@ function spinReel(winIdx, ms){
     strip.style.transition = 'none';
     strip.style.transform = 'translateX(0)';
     void strip.offsetWidth;
-    strip.style.transition = 'transform ' + ms + 'ms cubic-bezier(.1,.75,.12,1)';
-    strip.style.transform = 'translateX(' + (-offset) + 'px)';
+    if (!manual){
+      strip.style.transition = 'transform ' + ms + 'ms cubic-bezier(.1,.75,.12,1)';
+      strip.style.transform = 'translateX(' + (-offset) + 'px)';
+    }
     let lastTile = -1, done = false;
     const t0 = performance.now();
     const finish = () => {
       if (done) return;
       done = true;
-      reelSkip = null;
+      reelSkip = null; reelSet = null;
       strip.style.transition = 'none';
       strip.style.transform = 'translateX(' + (-offset) + 'px)';
       strip.children[REEL_WIN].classList.add('win');
       resolve();
     };
     reelSkip = finish;   // 點一下就直接停下
+    if (manual){
+      reelSet = p => {
+        if (done) return;
+        const x = offset * (1 - Math.pow(1 - Math.min(1, p), 2.2));
+        strip.style.transform = 'translateX(' + (-x) + 'px)';
+        const under = Math.floor((x + reelW / 2) / TILE_STEP);
+        if (under !== lastTile){ lastTile = under; sfx.tick(); }
+        if (p >= 1) finish();
+      };
+      return;
+    }
     (function follow(){
       if (done) return;
       const x = -new DOMMatrixReadOnly(getComputedStyle(strip).transform).m41;
@@ -2539,17 +2757,25 @@ function pull(count){
   gachaEl.setAttribute('aria-hidden', 'false');
   crateEl.className = 'crate shake';
   pupa3d.begin();
-  tipEl.textContent = (count > 1 ? '十隻標本在蛹裡動…' : '蛹在動了…') + '（點擊跳過）';
-
-  // 輪盤滾動；光色與蛹在滾動途中逐步升級：琥珀 → 苔綠 → 木紋紅
-  const spinMs = reduce ? 300 : 4200;
+  // 撥開泥土：手指（滑鼠）拖過土層，輪盤跟著前進；點一下也能挖掉一塊
+  const manual = !reduce;
+  tipEl.textContent = manual ? (count > 1 ? '十隻標本埋在土裡…' : '蛹埋在土裡…') + '用手指撥開泥土（點擊也可以）' : '蛹在動了…';
   glowTimers.forEach(clearTimeout);
   glowTimers = [];
-  if (rar !== 'R') glowTimers.push(setTimeout(() => { setGlow('SR'); sfx.up(); }, 350 + spinMs * 0.45));
-  if (rar === 'SSR') glowTimers.push(setTimeout(() => { setGlow('SSR'); sfx.up(); }, 350 + spinMs * 0.78));
-  const spin = wait(350).then(() => spinReel(i, spinMs));
+  let hintLv = 0;
+  // 撥得越開，裂縫漏出的光越接近真正的稀有度：素白 → 青綠 → 金
+  const hint = p => {
+    const lv = rar === 'SSR' ? (p > 0.75 ? 2 : p > 0.4 ? 1 : 0) : rar === 'SR' ? (p > 0.45 ? 1 : 0) : 0;
+    if (lv > hintLv){ hintLv = lv; setGlow(lv === 2 ? 'SSR' : 'SR'); sfx.up(); }
+  };
+  const spin = wait(manual ? 0 : 350).then(() => {
+    const p = spinReel(i, reduce ? 300 : 4200, manual);
+    if (manual) soil.start(prog => { hint(prog); if (reelSet) reelSet(prog); });
+    return p;
+  });
 
   Promise.all([spin, ready]).then(() => {
+    soil.clear();
     glowTimers.forEach(clearTimeout);
     glowTimers = [];
     if (rar !== 'R') sfx.up();
@@ -2568,8 +2794,10 @@ function pull(count){
       crateEl.className = 'crate open';
       tipEl.textContent = '';
       sfx.open(rar);
+      pupa3d.pace(OPEN_MS[rar] / OPEN_MS.R);
       const flash = $('flash');
       flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+      if (rar === 'SSR' && !reduce) setTimeout(() => { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); sfx.up(); }, 1100);
       setTimeout(() => {
         gachaEl.classList.remove('on', 'ready');
         gachaEl.setAttribute('aria-hidden', 'true');
@@ -2578,14 +2806,14 @@ function pull(count){
         tone(392, 0, 1.2, 'sine', 0.04); tone(587, 0.15, 1.1, 'sine', 0.035);
         // 先讓標本從光裡浮現、轉一圈，再跳出結果卡
         setTimeout(() => showResult(results, best), reduce ? 0 : 1700);
-      }, reduce ? 50 : 650);
+      }, reduce ? 50 : OPEN_MS[rar]);
     };
   });
 }
 
 /* ── 羽化結果卡 ── */
 const resultEl = $('result'), rcEl = $('rc');
-let resultClose = null;
+let resultClose = null, flipRest = null;
 function showResult(results, best){
   const multi = results.length > 1, spec = specimens[best.i];
   rcEl.className = 'rc' + (multi ? ' multi' : '') + (best.rar === 'SSR' ? ' ssr' : '') + (!multi && best.shiny ? ' shiny' : '');
@@ -2601,11 +2829,13 @@ function showResult(results, best){
     state = best.isNew ? 'NEW！新標本入手' : best.refund ? '已滿級 · 換成 +' + best.refund + ' 孢子'
       : 'Lv.' + best.lv + ' ↑ 解鎖' + UNLOCKS[best.lv];
   } else {
-    html = '<div class="rc-title">十連抽結果</div><div class="minis">' + results.map((r, n) => {
+    // 十張蓋著的卡，一張一張翻；稀有的卡在翻開前邊緣就會發光
+    html = '<div class="rc-title">十連抽結果</div><div class="rc-sub" id="rcSub">點卡片翻開</div><div class="minis">' + results.map((r, n) => {
       const s = specimens[r.i];
-      return '<div class="mini' + (r.shiny ? ' shiny' : '') + '" style="--rc:' + RARITY[r.rar].color + ';--d:' + (n * 90) + 'ms"><span class="m-r">' + r.rar + '</span>'
+      return '<button type="button" class="flip r-' + r.rar + '" data-n="' + n + '" style="--rc:' + RARITY[r.rar].color + ';--lk:' + LEAK[r.rar] + ';--d:' + (n * 60) + 'ms" aria-label="第 ' + (n + 1) + ' 張，點一下翻開">'
+        + '<span class="fb"></span><div class="mini' + (r.shiny ? ' shiny' : '') + '"><span class="m-r">' + r.rar + '</span>'
         + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(s, r.i) + '.png)"></i><span class="m-n">' + esc(s.name || s.code) + '</span>'
-        + (r.isNew ? '<b>NEW</b>' : '') + '</div>';
+        + (r.isNew ? '<b>NEW</b>' : '') + '</div></button>';
     }).join('') + '</div>';
     const newCount = results.filter(r => r.isNew).length;
     stateNew = newCount > 0;
@@ -2621,14 +2851,44 @@ function showResult(results, best){
     const g = got.filter(r => r.egg.grade !== 'n').length;
     if (got.length) html += '<div class="rc-egg">＋ 獲得卵 ×' + got.length + (g ? '（優良以上 ' + g + ' 顆）' : '') + '，到飼育箱孵化</div>';
   }
-  html += '<div class="rc-state' + (stateNew ? ' new' : '') + '">' + esc(state) + '</div>'
-    + '<div class="rc-btns"><button class="btn" id="rcAgain" type="button">' + (multi ? '再十連' : '再抽一次') + '</button><button class="btn go" id="rcKeep" type="button">收進圖鑑</button></div>';
+  html += '<div class="rc-state' + (stateNew ? ' new' : '') + (multi ? ' wait' : '') + '" id="rcState">' + esc(state) + '</div>'
+    + '<div class="rc-btns">' + (multi ? '<button class="btn go" id="rcFlipAll" type="button">全部翻開</button>' : '')
+    + '<button class="btn" id="rcAgain" type="button"' + (multi ? ' hidden' : '') + '>' + (multi ? '再十連' : '再抽一次') + '</button><button class="btn' + (multi ? '' : ' go') + '" id="rcKeep" type="button">收進圖鑑</button></div>';
   rcEl.innerHTML = html;
+  flipRest = null;
+  if (multi){
+    const flips = [...rcEl.querySelectorAll('.flip')];
+    const allUp = () => {
+      $('rcState').classList.remove('wait'); $('rcSub').textContent = '全部翻開了';
+      $('rcFlipAll').hidden = true; $('rcAgain').hidden = false; $('rcKeep').classList.add('go');
+    };
+    const flip = (b, quiet) => {
+      if (b.classList.contains('up')) return false;
+      b.classList.add('up'); b.setAttribute('aria-label', b.querySelector('.m-n').textContent);
+      const r = results[+b.dataset.n];
+      if (!quiet){
+        if (r.rar === 'SSR'){ sfx.up(); fx.burst = Math.max(fx.burst, 0.6); buzz([15, 30, 25]); }
+        else tone(r.rar === 'SR' ? 880 : 660, 0, 0.12, 'sine', 0.045);
+      }
+      if (flips.every(f => f.classList.contains('up'))) allUp();
+      return true;
+    };
+    flips.forEach(b => b.addEventListener('click', () => flip(b)));
+    // 全部翻開：一張接一張快速翻，稀有的留到最後
+    flipRest = () => {
+      const left = flips.filter(f => !f.classList.contains('up'));
+      if (!left.length) return false;
+      left.sort((a, b) => RANK[results[+a.dataset.n].rar] - RANK[results[+b.dataset.n].rar]);
+      left.forEach((b, k) => setTimeout(() => flip(b, k < left.length - 1 && results[+b.dataset.n].rar === 'R'), reduce ? 0 : k * 110));
+      return true;
+    };
+    $('rcFlipAll').addEventListener('click', () => { sfx.tap(); flipRest(); });
+  }
   if (refundTotal) setTimeout(() => addSpores(refundTotal, rcEl), 900);
   resultEl.classList.add('on');
   resultEl.setAttribute('aria-hidden', 'false');
   resultClose = again => {
-    resultClose = null;
+    resultClose = null; flipRest = null;
     resultEl.classList.remove('on');
     resultEl.setAttribute('aria-hidden', 'true');
     fx.burst = 1;
@@ -2651,17 +2911,27 @@ $('shinyBtn').addEventListener('click', () => {
 });
 $('pull').addEventListener('click', () => pull(1));
 $('pull10').addEventListener('click', () => pull(MULTI));
-gachaEl.addEventListener('click', () => {
+let gDown = null;   // 拖曳放開時瀏覽器也會送 click，移動太多就不算點擊
+gachaEl.addEventListener('pointerdown', e => { gDown = { x:e.clientX, y:e.clientY }; }, true);
+gachaEl.addEventListener('click', e => {
+  const down = gDown; gDown = null;
+  if (soil.eat()) return;
+  if (down && e.detail && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return;
   if (openCrate) openCrate();
-  else if (reelSkip){ sfx.tap(); reelSkip(); }
+  else if (reelSkip && !soil.on){ sfx.tap(); reelSkip(); }
 });
 window.addEventListener('keydown', e => {
   const act = e.key === ' ' || e.key === 'Enter';
   if (coachOn){ if (act){ e.preventDefault(); $('cbNext').click(); } else if (e.key === 'Escape') $('cbSkip').click(); return; }
   if (doneModal.classList.contains('on')){ if (act || e.key === 'Escape'){ e.preventDefault(); closeDone(); } return; }
-  if (resultClose){ if (act || e.key === 'Escape'){ e.preventDefault(); resultClose(false); } return; }
+  if (resultClose){
+    if (act && e.target && e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
+    if (act || e.key === 'Escape'){ e.preventDefault(); if (act && flipRest && flipRest()) return; resultClose(false); }
+    return;
+  }
   if (breedModal.classList.contains('on')){ if (e.key === 'Escape') closeBreed(); return; }
   if (achModal.classList.contains('on')){ if (e.key === 'Escape') closeAch(); return; }
+  if (ratesModal.classList.contains('on')){ if (e.key === 'Escape') closeRates(); return; }
   if (quiz){
     if (['1', '2', '3'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b) b.click(); }
     if (e.key === 'Escape') endQuiz();
@@ -2671,7 +2941,7 @@ window.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter'){
     if (e.target && e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
     e.preventDefault();
-    if (openCrate) openCrate(); else if (reelSkip) reelSkip(); else if (!pulling) pull(1);
+    if (openCrate) openCrate(); else if (soil.on) soil.dig(1); else if (reelSkip) reelSkip(); else if (!pulling) pull(1);
     return;
   }
   if (pulling) return;
@@ -2964,6 +3234,33 @@ function openAch(){
 function closeAch(){ document.body.classList.remove('modal-open'); achModal.classList.remove('on'); achModal.setAttribute('aria-hidden', 'true'); }
 $('achBtn').addEventListener('click', openAch);
 $('achClose').addEventListener('click', closeAch);
+/* ── 機率說明：直接從遊戲設定產生，改了數值這裡會跟著變 ── */
+const ratesModal = $('ratesModal');
+const pctTxt = x => (Math.round(x * 1000) / 10) + '%';
+function openRates(){
+  sfx.tap();
+  const counts = { R:0, SR:0, SSR:0 };
+  specimens.forEach(s => counts[rarityOf(s)]++);
+  const sr = RARITY.SR.rate, ssr = RARITY.SSR.rate;
+  const row = (a, b, c) => '<tr><td>' + a + '</td><td class="n">' + b + '</td>' + (c !== undefined ? '<td class="n">' + c + '</td>' : '') + '</tr>';
+  const eggRow = (j, label) => { const up = j === 'perfect' ? 0.12 : j === 'good' ? 0.05 : 0; return row(label, pctTxt(1 - (0.3 + up * 2)) + ' / ' + pctTxt(0.3 + up * 2 - (0.05 + up)) + ' / ' + pctTxt(0.05 + up)); };
+  $('ratesBody').innerHTML = '<div class="m-sec">稀有度</div><table class="rt"><tr><th>稀有度</th><th class="n">機率</th><th class="n">種類數</th></tr>'
+    + ['SSR', 'SR', 'R'].map(r => row('<span class="tg" style="--rc:' + RARITY[r].color + '">' + r + '</span> ' + '★'.repeat(RARITY[r].stars), pctTxt(RARITY[r].rate), counts[r] + ' 種')).join('')
+    + '</table><p class="rt-note">同一稀有度裡每一種機率相同。抽到已經有的標本時，若同稀有度還有沒收集到的，會有一半機率重抽一次，收集比較順。</p>'
+    + '<div class="m-sec">保底</div><p class="rt-note" style="margin-top:0">連續 ' + (PITY - 1) + ' 抽都是 R 的話，第 ' + PITY + ' 抽一定是 SR 以上（SR ' + pctTxt(sr / (sr + ssr)) + '、SSR ' + pctTxt(ssr / (sr + ssr)) + '）。十連抽一定有一隻 SR 以上；第一次開箱也保證 SR 以上。</p>'
+    + '<div class="m-sec">異色個體</div><table class="rt"><tr><th>羽化時機</th><th class="n">每隻的機率</th><th class="n">額外孢子</th></tr>'
+    + row('完美羽化', pctTxt(SHINY_RATE.perfect), '+' + JUDGE_SPORES.perfect) + row('不錯', pctTxt(SHINY_RATE.good), '+' + JUDGE_SPORES.good) + row('沒對準', pctTxt(SHINY_RATE.miss), '—')
+    + '</table><div class="m-sec">卵的等級</div><table class="rt"><tr><th>羽化時機</th><th class="n">普通 / 優良 / 極品</th></tr>'
+    + eggRow('perfect', '完美羽化') + eggRow('good', '不錯') + eggRow('miss', '沒對準')
+    + '</table><p class="rt-note">可以飼育的標本每抽都會給一顆卵（最多存 ' + EGG_MAX + ' 顆）。優良卵體型 +' + Math.round(EGG_GRADES.g.bonus * 100) + '%、極品卵 +' + Math.round(EGG_GRADES.x.bonus * 100) + '% 的加成。</p>';
+  ratesModal.classList.add('on');
+  ratesModal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+}
+function closeRates(){ document.body.classList.remove('modal-open'); ratesModal.classList.remove('on'); ratesModal.setAttribute('aria-hidden', 'true'); }
+$('ratesBtn').addEventListener('click', openRates);
+$('ratesClose').addEventListener('click', () => { sfx.tap(); closeRates(); });
+ratesModal.addEventListener('click', e => { if (e.target === ratesModal) closeRates(); });
 /* 存檔備份：整份存檔轉成一串備份碼，可以貼到別的裝置還原 */
 const BK_PREFIX = 'SKELIO1.';
 function bkEncode(){ return BK_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(save)))); }
@@ -3045,17 +3342,23 @@ function breedInfo(spec){
     b.group = s && s.id === 'stag' ? 'stag' : s && s.id === 'rhino' ? 'rhino'
       : /鍬/.test(spec.name || '') ? 'stag' : /天牛/.test(spec.name || '') ? 'longhorn' : 'rhino';
   }
-  const sz = parseFloat(spec.size) || 60;
+  const sz = parseFloat(spec.size) || 60;   // 體型範圍：放著不管會長到 min～max 的 35%，照顧得好才更大
   if (!b.min) b.min = Math.round(sz * 0.55);
   if (!b.max) b.max = Math.round(sz * 1.12);
   return b;
 }
 const breedable = spec => !breedInfo(spec).no;
+// 沒有懲罰、只有加速：忘了餵、溫度不對只會長得慢，體型最少也有「基本體型」；照顧得好、卵的等級高才往上加
+const BASE_PCT = 0.35;   // 基本體型落在這個種類體型範圍的哪裡
+const DISTURB_BAD = 4;   // 蛹期打擾幾次以上會羽化不全（唯一的風險）
+function breedBase(info){ return info.min + (info.max - info.min) * BASE_PCT; }
 function breedSize(b){
-  const info = breedInfo(specByCode(b.code));
-  let q = (b.n ? b.nutr / b.n : 0.5) - b.disturb * 0.1 + EGG_GRADES[b.grade || 'n'].bonus;
-  q = Math.max(0.03, Math.min(1, q));
-  const mm = info.min + (info.max - info.min) * Math.pow(q, 1.25) + (Math.random() - 0.5) * 2;
+  const info = breedInfo(specByCode(b.code)), base = breedBase(info);
+  const care = Math.max(0, ((b.n ? b.nutr / b.n : 0.5) - 0.3) / 0.7);   // 平均照顧品質：0（放著不管）～1（完美）
+  let bonus = Math.min(1, Math.pow(care, 1.1) + EGG_GRADES[b.grade || 'n'].bonus) - Math.min(0.15, b.disturb * 0.04);
+  bonus = Math.max(0, bonus);
+  let mm = base + (info.max - base) * bonus + Math.random() * 1.5;
+  if (b.disturb >= DISTURB_BAD) mm = base - Math.random() * 1.5;   // 羽化不全：翅膀沒展開，只比基本體型小一點點
   return Math.round(Math.min(info.max, mm) * 10) / 10;
 }
 // 依經過的時間一步一步模擬（每 10 分鐘一步）；關掉網頁期間也會照算
@@ -3469,9 +3772,9 @@ function renderBreed(){
   if (!save.breedHinted){
     // 第一次打開：三個照顧重點
     html += '<div class="bx-guide"><b>第一次飼育？記住三件事</b><ol>'
-      + '<li><i class="ico" style="--i:url(assets/icons/icon-44.png)"></i><span><em>食材</em>幼蟲期要吃東西。鍬形蟲、兜蟲、天牛愛吃的不一樣，選對了才長得大；大約 8 小時吃完，記得補。</span></li>'
-      + '<li><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span><em>溫度</em>室溫比較高，箱子會慢慢變熱。回來看看，用 − ＋ 調回綠色的適合範圍。</span></li>'
-      + '<li><i class="ico" style="--i:url(assets/icons/icon-48.png)"></i><span><em>別吵蛹</em>前蛹到羽化躲在蛹室裡，掀開看會打擾牠。打擾 3 次以上，可能羽化不全。</span></li>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-44.png)"></i><span><em>食材</em>鍬形蟲、兜蟲、天牛愛吃的不一樣。選對又不斷糧，牠會長得更快、更大；忘了補也不會變小，只是長得慢。</span></li>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span><em>溫度</em>箱子會慢慢變熱。溫度在綠色範圍裡長得最快；不對也沒關係，回來用 − ＋ 調回去就好。</span></li>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-48.png)"></i><span><em>別吵蛹</em>這是唯一的風險：前蛹到羽化躲在蛹室裡，掀開看會打擾牠。打擾 4 次以上會羽化不全。</span></li>'
       + '</ol><button class="btn go" type="button" id="bxGuideOk">知道了</button></div>';
   }
   if (!b){
@@ -3517,7 +3820,7 @@ function renderBreed(){
     if (st.id === 'out'){
       const pct = (b.mm - info.min) / (info.max - info.min);
       html += '<div class="fact">' + st.fact + '<br><b>體長 ' + b.mm.toFixed(1) + ' mm</b>（這個種類約 ' + info.min + '～' + info.max + ' mm）'
-        + (b.disturb >= 3 ? '<small>蛹期被打擾太多次，鞘翅沒有完全展開（羽化不全）。</small>' : pct >= 0.9 ? '<small>接近這個種類的最大體型，非常漂亮的大型個體！</small>' : '') + '</div>';
+        + (b.disturb >= DISTURB_BAD ? '<small>蛹期被打擾太多次，鞘翅沒有完全展開（羽化不全）。</small>' : pct >= 0.9 ? '<small>接近這個種類的最大體型，非常漂亮的大型個體！</small>' : '') + '</div>';
       html += '<div class="bx-acts"><button class="btn go" type="button" id="bxCollect">收進標本櫃</button></div>';
     } else {
       const left = (1 - b.prog) * st.hrs / 0.85;
@@ -3627,7 +3930,7 @@ breedModal.addEventListener('click', e => {
     b.disturb++;
     persist(); sfx.rattle();
     breedPeek = performance.now() + 3000;
-    toast(b.disturb >= 3 ? '打擾太多次了，牠可能會羽化不全…' : '輕輕掀開看了一眼（打擾 ' + b.disturb + ' 次）', 2600);
+    toast(b.disturb >= DISTURB_BAD ? '打擾太多次了，牠可能會羽化不全…' : '輕輕掀開看了一眼（打擾 ' + b.disturb + ' 次，第 ' + DISTURB_BAD + ' 次會有危險）', 2600);
     renderBreed();
     setTimeout(() => { if (breedModal.classList.contains('on')) renderBreed(); }, 3100);
   } else if (t.id === 'bxCollect' && b){
@@ -3636,7 +3939,7 @@ breedModal.addEventListener('click', e => {
     save.owned[k] = before + 1;
     const refund = before >= MAX_LV ? DUP_SPORES[rarityOf(spec)] : 0;
     const pct = (b.mm - info.min) / (info.max - info.min);
-    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), bad:b.disturb >= 3 });
+    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), bad:b.disturb >= DISTURB_BAD });
     save.breed.raised = save.breed.raised.slice(0, 40);
     save.breed.best[k] = Math.max(save.breed.best[k] || 0, b.mm);
     save.breed.count++;
@@ -3651,11 +3954,173 @@ breedModal.addEventListener('click', e => {
     setTimeout(() => { checkAch(); checkComplete(); }, 1200);
   }
 });
-breedSim(Date.now()); persist(); renderBreedBadge();
+/* 「你不在的時候」：開網頁時比對離開前後的飼育箱，有變化就給一張小報告卡 */
+const awayReport = (function(){
+  const now = Date.now(), last = save.lastSeen || 0, items = [];
+  const before = save.breed.boxes.map(b => b ? { si:b.si, food:b.food.amt } : null);
+  breedSim(now);
+  if (last && now - last > 10 * 60000){
+    save.breed.boxes.forEach((b, n) => {
+      const was = before[n];
+      if (!b || !was) return;
+      const spec = specByCode(b.code), name = spec ? spec.name : b.code, st = STAGES[b.si];
+      if (st.id === 'out' && STAGES[was.si].id !== 'out') items.push({ icon:'54', text:'飼育箱 ' + (n + 1) + ' 的' + name + '出土了！體長 ' + b.mm.toFixed(1) + ' mm', hot:true });
+      else if (b.si > was.si) items.push({ icon:b.si >= 4 ? '48' : '44', text:'飼育箱 ' + (n + 1) + ' 的' + name + (STAGES[was.si].id === 'egg' && b.si === 1 ? '孵化成 1 齡幼蟲' : '長成「' + st.name + '」') + '了' });
+      if (STAGES[b.si].eats && b.food.amt <= 0 && was.food > 0) items.push({ icon:'44', text:'飼育箱 ' + (n + 1) + ' 的食材吃完了，補一點牠會長得快些' });
+    });
+  }
+  save.lastSeen = now;
+  return items.length ? { hours:(now - last) / 3600000, items } : null;
+})();
+function showAwayReport(){
+  if (!awayReport) return;
+  const h = awayReport.hours, el = document.createElement('div');
+  el.className = 'away'; el.setAttribute('role', 'status');
+  el.innerHTML = '<b>你不在的時候</b><small>離開了 ' + (h < 1 ? Math.round(h * 60) + ' 分鐘' : h < 48 ? Math.round(h) + ' 小時' : Math.round(h / 24) + ' 天') + '</small><ul>'
+    + awayReport.items.slice(0, 5).map(it => '<li' + (it.hot ? ' class="hot"' : '') + '><i class="ico" style="--i:url(assets/icons/icon-' + it.icon + '.png)"></i>' + esc(it.text) + '</li>').join('')
+    + '</ul><div class="away-btns"><button class="btn go" type="button" data-a="breed">去飼育箱</button><button class="btn" type="button" data-a="close">知道了</button></div>';
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); };
+  el.addEventListener('click', e => {
+    const a = e.target.closest('button'); if (!a) return;
+    sfx.tap(); close();
+    if (a.dataset.a === 'breed') openBreed();
+  });
+}
+persist(); renderBreedBadge();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ save.lastSeen = Date.now(); persist(); } });
 setInterval(() => {
+  save.lastSeen = Date.now();
   breedSim(Date.now()); persist(); renderBreedBadge();
   if (breedModal.classList.contains('on')) renderBreed();
 }, 30000);
+
+/* ── 標本部位標註：等級越高解鎖越多部位，點了鏡頭會轉過去 ── */
+const PART_LV = { head:1, leg:1, jaw:2, elytra:3, pronotum:4 };
+const PART_TEXT = {
+  stag: {
+    jaw:['大顎', '雄蟲的大顎是打架用的，夾住對手再甩出去。內齒長在哪、有幾根，是分辨種類的重要線索。'],
+    head:['頭', '觸角在中間折一下（膝狀），末端像梳子一樣張開，用來聞樹液和雌蟲的氣味。'],
+    pronotum:['前胸背板', '頭後面那塊硬殼。同一種的雄蟲，體型越大，大顎和頭的比例就越誇張，這叫「異速生長」。'],
+    elytra:['鞘翅', '最外面那對硬翅其實是保護殼，真正拿來飛的薄膜後翅摺在底下。'],
+    leg:['腳', '六隻腳都長在胸部。前腳外側有鋸齒，挖土、抓樹皮都靠它。'],
+    diff:'雌雄差很多：雌蟲的大顎短小，體型也小一大截。'
+  },
+  rhino: {
+    jaw:['角', '角是頭部外骨骼長出來的，用來把對手撬起來翻倒。雌蟲大多沒有角。'],
+    head:['頭', '口器像一把小刷子，用來舔樹液和熟透的水果，咬不動硬東西。'],
+    pronotum:['前胸背板', '很多大型兜蟲的胸部也長角，和頭角合成一把鉗子。幼蟲期吃得越好，角就越長。'],
+    elytra:['鞘翅', '硬殼底下摺著薄薄的後翅。有些兜蟲的鞘翅會隨濕度變色。'],
+    leg:['腳', '腳尖的爪又粗又彎，抓住樹幹時硬拉都拉不下來。'],
+    diff:'雌蟲沒有角，鞘翅摸起來常常比較粗糙。'
+  },
+  longhorn: {
+    jaw:['觸角', '名字就是從這對長觸角來的。觸角一節一節的，可以靈活轉動去探路和找氣味。'],
+    head:['頭', '大顎很有力，成蟲會啃樹皮和嫩枝；幼蟲則在木頭裡鑽出隧道。'],
+    pronotum:['前胸背板', '胸部兩側常有尖刺。不少天牛會摩擦胸部發出「吱吱」聲嚇敵人。'],
+    elytra:['鞘翅', '鞘翅上的花紋、斑點和凹凸是辨認種類的關鍵。'],
+    leg:['腳', '腳底有一層毛墊，在光滑的樹枝上也爬得很穩。'],
+    diff:'雄蟲的觸角通常比雌蟲長得多，有的長到身體的兩倍。'
+  }
+};
+// 位置用模型的外框推算（u：沿身體長軸，往頭的方向為正；y：佔高度的比例；s：往側邊）
+const PART_POS = { jaw:{ u:0.44, y:0.3, s:0 }, head:{ u:0.3, y:0.55, s:0 }, pronotum:{ u:0.14, y:0.8, s:0 }, elytra:{ u:-0.2, y:0.85, s:0 }, leg:{ u:0.05, y:0.15, s:0.45 } };
+const PART_KEYS = ['jaw', 'head', 'pronotum', 'elytra', 'leg'];
+const partsEl = $('parts'), ptipEl = $('partTip');
+let partFocus = null, partOpen = '', partsFor = -1;
+function partInfo(spec){
+  if (!spec || spec.parts === false) return null;
+  const o = spec.parts || {}, group = (breedInfo(spec).group) || 'rhino';
+  return { front:o.front || 1, text:PART_TEXT[group] || PART_TEXT.rhino, over:o.text || {}, pos:o.pos || {} };
+}
+function partLocal(key, info, dims){
+  const p = Object.assign({}, PART_POS[key], info.pos[key] || {});
+  const alongZ = dims.z > dims.x, L = alongZ ? dims.z : dims.x, W = alongZ ? dims.x : dims.z;
+  const a = info.front * p.u * L, b = p.s * W;
+  return alongZ ? new THREE.Vector3(b, p.y * dims.y, a) : new THREE.Vector3(a, p.y * dims.y, b);
+}
+function buildParts(){
+  partsFor = active; partsEl.innerHTML = ''; closePart(true);
+  const spec = specimens[active], info = partInfo(spec);
+  if (!info) return;
+  const lv = level(active);
+  PART_KEYS.forEach(k => {
+    const t = info.over[k] || info.text[k], need = PART_LV[k], b = document.createElement('button');
+    b.type = 'button'; b.className = 'pt' + (lv < need ? ' lock' : ''); b.dataset.k = k;
+    b.innerHTML = '<i></i><span>' + (lv < need ? 'Lv.' + need + ' 解鎖' : t[0]) + '</span>';
+    b.setAttribute('aria-label', lv < need ? t[0] + '（Lv.' + need + ' 解鎖）' : t[0]);
+    partsEl.appendChild(b);
+  });
+}
+const _pv = new THREE.Vector3(), _pc = new THREE.Vector3();
+function partWorld(key){
+  const spin = current.userData.spin, info = partInfo(specimens[active]);
+  return spin.localToWorld(partLocal(key, info, current.userData.dims));
+}
+function openPart(key){
+  const spec = specimens[active], info = partInfo(spec), lv = level(active), need = PART_LV[key];
+  const t = info.over[key] || info.text[key];
+  partsEl.querySelectorAll('.pt').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+  partOpen = key;
+  $('ptTitle').textContent = t[0];
+  if (lv < need){
+    $('ptText').textContent = '標本升到 Lv.' + need + ' 就能看這個部位的介紹。再抽到同一隻就會升級。';
+    sfx.tap();
+  } else {
+    $('ptText').textContent = t[1] + (key === 'pronotum' ? ' ' + (info.over.diff || spec.diff || info.text.diff) : '');
+    sfx.tap();
+    // 鏡頭轉到看得到那個部位的方向
+    const p = partWorld(key), c = current.position;
+    let dx = p.x - c.x, dz = p.z - c.z;
+    if (key === 'elytra'){ const s = partWorld('leg'); dx = s.x - c.x; dz = s.z - c.z; }
+    partFocus = { theta:Math.atan2(dx, dz), phi:key === 'elytra' ? 0.55 : key === 'leg' ? 1.3 : 1.0, zoom:0.66 };
+  }
+  ptipEl.hidden = false;
+}
+function closePart(quiet){
+  partOpen = '';
+  ptipEl.hidden = true;
+  partsEl.querySelectorAll('.pt.on').forEach(b => b.classList.remove('on'));
+  if (!quiet && partFocus) partFocus = { theta:view.theta, phi:1.12, zoom:1, back:true };
+}
+partsEl.addEventListener('click', e => { const b = e.target.closest('.pt'); if (b) openPart(b.dataset.k); });
+$('ptClose').addEventListener('click', () => { sfx.tap(); closePart(); });
+function tickParts(now, dt){
+  if (partFocus && !dragging){
+    const k = 1 - Math.exp(-dt * 4);
+    let d = partFocus.theta - view.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
+    view.theta += d * k; view.phi += (partFocus.phi - view.phi) * k; view.zoom += (partFocus.zoom - view.zoom) * k;
+    view.vTheta = view.vPhi = 0;
+    lastInput = now;
+    if (partFocus.back && Math.abs(view.zoom - 1) < 0.01) partFocus = null;
+  }
+  if (partOpen) lastInput = now;
+  const show = !!current && current.userData.dims && owned(active) && !quiz && !pulling && appear >= 1 && !revealSpin && partInfo(specimens[active]);
+  partsEl.classList.toggle('off', !show);
+  if (!show){ if (partOpen) closePart(true); return; }
+  if (partsFor !== active || partsEl.dataset.lv !== String(level(active))){ buildParts(); partsEl.dataset.lv = level(active); }
+  const W = window.innerWidth, H = window.innerHeight, mid = _pc.set(current.position.x, current.position.y + current.userData.height / 2, current.position.z);
+  partsEl.querySelectorAll('.pt').forEach(b => {
+    const p = partWorld(b.dataset.k), out = p.clone().sub(mid), toCam = camera.position.clone().sub(p);
+    _pv.copy(p).project(camera);
+    const x = (_pv.x + 1) / 2 * W, y = (1 - _pv.y) / 2 * H;
+    b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    b.classList.toggle('back', out.dot(toCam) < 0);
+    if (b.dataset.k === partOpen){
+      const tw = ptipEl.offsetWidth, th = ptipEl.offsetHeight;
+      const tx = Math.min(W - tw - 10, Math.max(10, x + 18)), ty = Math.min(H - th - 10, Math.max(70, y - th - 14));
+      ptipEl.style.transform = 'translate(' + tx.toFixed(0) + 'px,' + ty.toFixed(0) + 'px)';
+    }
+  });
+  // 打光慢慢亮起來
+  const want = save.lamp ? 0.85 : 0;
+  headLight.intensity += (want - headLight.intensity) * Math.min(1, dt * 6);
+  renderer.toneMappingExposure = 1.05 + headLight.intensity * 0.12;
+}
+function syncLamp(){ $('lamp').setAttribute('aria-pressed', save.lamp ? 'true' : 'false'); }
+$('lamp').addEventListener('click', () => { save.lamp = save.lamp ? 0 : 1; persist(); syncLamp(); sfx.tap(); toast(save.lamp ? '打光開啟：深色標本的細節更清楚' : '打光關閉', 1400); });
+syncLamp();
 
 /* ── 動畫迴圈 ── */
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); setStatus('顯示中斷'); });
@@ -3739,6 +4204,7 @@ function tick(now){
       if (fade <= 0) despawnShroom(now);
     }
   }
+  tickParts(now, dt);
   updateCamera();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
@@ -3817,7 +4283,7 @@ function bootDone(){
   $('boot').classList.add('off');
   setTimeout(() => {
     if (!save.tutorial && !save.pulls) runCoach(dailyCheckIn);
-    else dailyCheckIn();
+    else { dailyCheckIn(); setTimeout(showAwayReport, 900); }
     setTimeout(() => { checkAch(); checkTasks(); }, 1500);
   }, 500);
 }

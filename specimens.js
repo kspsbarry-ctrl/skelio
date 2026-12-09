@@ -122,6 +122,7 @@ window.SKELIO.specimens = [
     name: '蠍子',
     latin: 'Heterometrus silenus',
     model: '蠍子.glb',
+    parts: false,   // 不是甲蟲，不顯示甲蟲的部位標註
     price: 3600,
     size: '118 mm',
     origin: '越南 季風雨林',
