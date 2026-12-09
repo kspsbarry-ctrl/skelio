@@ -66,6 +66,7 @@
   #stage{ position:fixed; inset:0; cursor:grab; touch-action:none; z-index:1; }
   #stage.dragging{ cursor:grabbing; }
   #stage canvas{ display:block; width:100%; height:100%; }
+  html.pixel #stage canvas, html.pixel #pupa3d{ image-rendering:pixelated; image-rendering:crisp-edges; }
 
   .ui{ position:fixed; inset:0; pointer-events:none; padding:clamp(16px, 3vw, 44px); display:flex; flex-direction:column; justify-content:space-between; z-index:2; }
   .top, .info, .nav{ pointer-events:auto; }
@@ -181,9 +182,11 @@
   .stage3d{ position:relative; width:340px; height:340px; display:grid; place-items:center; }
   .crate{ position:relative; width:340px; height:340px; }
   .crate canvas{ position:relative; display:block; width:100%; height:100%; }
-  .crate canvas.soil{ position:absolute; inset:0; z-index:2; cursor:grab; touch-action:none; transition:opacity .45s; }
-  .crate canvas.soil.gone{ opacity:0; pointer-events:none; }
-  .gacha.brushing{ touch-action:none; }
+  .crate canvas.soil{ display:none; }   /* 舊的 2D 土層：改成 3D 土塊後不再使用 */
+  .gacha > #pupa3d{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }   /* 3D 畫布鋪滿開箱畫面，土塊和光點才飛得出框 */
+  .gacha > .crate-wrap{ z-index:2; }
+  .gacha.brushing{ touch-action:none; cursor:grab; }
+  .gacha.brushing:active{ cursor:grabbing; }
   .crate .float{ width:100%; height:100%; transform-style:preserve-3d; animation:hover 3s ease-in-out infinite; }
   @keyframes hover{ 0%,100%{ transform:translateY(8px); } 50%{ transform:translateY(-14px); } }
   .crate .spin{ position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:sway 6s ease-in-out infinite; }
@@ -376,6 +379,40 @@
   .flip.up .mini{ transform:none; }
   .flip.up.r-SSR .mini{ box-shadow:0 0 18px var(--lk); }
   .rc-state.wait{ visibility:hidden; }
+  /* 十連：卡背是一小堆土，透光的邊代表稀有度；最好的一隻在最後一堆 */
+  .rc .flip .fb{ background:var(--soil) center 70% / 92% auto no-repeat, radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--lk) 40%, transparent), transparent 60%), #efeadb; }
+  .rc .flip:hover .fb{ transform:translateY(-3px) rotate(-2deg); }
+  .flip.up .fb{ opacity:0; transition:opacity .2s, transform .5s; }
+  .flip.last .fb::after{ content:'？'; position:absolute; top:4px; left:0; right:0; text-align:center; font-size:18px; color:var(--lk); -webkit-text-stroke:1px var(--ink); paint-order:stroke fill; }
+  .flip.last:not(.armed) .fb{ filter:saturate(.6) brightness(.92); }
+  .flip.last.armed .fb{ animation:wob .5s ease-in-out infinite; box-shadow:0 0 0 3px var(--lk), 0 0 26px var(--lk), 0 0 50px var(--lk); }
+  @keyframes wob{ 25%{ transform:rotate(-3deg) translateY(-2px); } 75%{ transform:rotate(3deg) translateY(-2px); } }
+  .flip.nudge .fb{ animation:nudge .35s; }
+  @keyframes nudge{ 25%{ transform:translateX(-4px); } 75%{ transform:translateX(4px); } }
+  .burst{ position:fixed; inset:0; pointer-events:none; z-index:13; overflow:hidden; }
+  .burst i{ position:absolute; display:block; }
+  .burst .puff{ border-radius:50%; background:radial-gradient(rgba(150,115,80,.55), rgba(150,115,80,0) 68%); }
+  .burst .beam{ transform-origin:50% 100%; background:linear-gradient(to top, var(--lk), color-mix(in srgb, var(--lk) 40%, transparent) 50%, transparent); filter:blur(4px); mix-blend-mode:screen; border-radius:50% 50% 0 0; }
+  .burst .spark{ width:6px; height:6px; border-radius:50%; background:#fff4c2; box-shadow:0 0 8px 2px #f5c542; }
+  /* 新種：剪影 → 上色 → NEW 印章 */
+  .rc-name .nm-q{ display:none; }
+  .rc.fresh .rc-name .nm-q{ display:inline; }
+  .rc.fresh .rc-name .nm-r, .rc.fresh .rc-latin, .rc.fresh .rc-stars{ display:none; }
+  .rc.fresh.lit .rc-name .nm-q{ display:none; }
+  .rc.fresh.lit .rc-name .nm-r{ display:inline; animation:pop .5s cubic-bezier(.3,1.5,.5,1) both; }
+  .rc.fresh.lit .rc-latin, .rc.fresh.lit .rc-stars{ display:block; animation:pop .5s .1s cubic-bezier(.3,1.5,.5,1) both; }
+  .rc.fresh .rc-art{ background:#2f3a28; transition:background .6s; }
+  .rc.fresh .rc-art .ico{ color:#141a10; transition:color .5s, transform .5s cubic-bezier(.3,1.6,.5,1); }
+  .rc.fresh.lit .rc-art{ background:var(--rc); }
+  .rc.fresh.lit .rc-art .ico{ color:#fff; transform:scale(1.12); }
+  .rc-new{ position:absolute; top:58px; right:24px; z-index:2; padding:4px 12px; font-size:20px; letter-spacing:.12em; color:#fff; background:var(--wood); border-radius:var(--blob-c); transform:rotate(14deg); opacity:0; }
+  .rc.fresh.lit .rc-new{ animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .35s forwards; }
+  @keyframes stamp{ from{ opacity:0; transform:rotate(30deg) scale(2.6); } to{ opacity:1; transform:rotate(14deg) scale(1); } }
+  .flyer{ position:fixed; z-index:14; width:64px; height:64px; display:grid; place-items:center; border-radius:50%; background:var(--rc); box-shadow:0 0 24px var(--rc); pointer-events:none; }
+  .flyer .ico{ width:40px; height:40px; color:#fff; }
+  .card.await{ opacity:.3; }
+  .card.land{ animation:land .7s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes land{ 0%{ transform:scale(1.35); box-shadow:0 0 0 0 var(--rc), 0 0 30px var(--rc); } 100%{ transform:none; box-shadow:0 0 0 14px transparent; } }
   .mini .m-r{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:12px; line-height:1; color:var(--rc); }
   .mini .ico{ width:34px; height:34px; color:var(--ink); }
   .mini .m-n{ font-size:11px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -806,6 +843,7 @@
       <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
       <button class="tool" id="achBtn" type="button" title="每日任務與成就" aria-label="每日任務與成就"><i class="ico" style="--i:url(assets/icons/icon-27.png)"></i><span>任務</span><small id="achCount"></small></button>
       <button class="tool" id="breedBtn" type="button" title="飼育箱：從卵養到羽化" aria-label="飼育箱"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>飼育</span><small id="breedCount"></small></button>
+      <button class="tool" id="pixelBtn" type="button" title="像素 / 寫實 畫面切換" aria-label="像素畫面切換" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-14.png)"></i><span>像素 開</span></button>
       <button class="tool" id="mute" type="button" title="音效開關" aria-label="音效開關"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>音效 開</span></button>
       <button class="tool opt" id="reset" type="button" title="重置圖鑑" aria-label="重置圖鑑"><i class="ico" style="--i:url(assets/icons/icon-46.png)"></i><span>重置</span></button>
     </div>
@@ -1180,13 +1218,70 @@ function chirpOnce(){
 // 瀏覽器規定要有互動才能出聲：第一次點擊或按鍵時開始
 ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => ambient.start(), { passive:true }));
 
+/* ── 像素模式：3D 先用低解析度算圖，再做色階、抖色和描邊，最後用不柔化的方式放大 ── */
+const PIXEL = { on:true, px:3 };   // px：一顆像素佔幾個 CSS 像素
+try { PIXEL.on = localStorage.getItem('skelio.pixel') !== '0'; } catch (e){}
+document.documentElement.classList.toggle('pixel', PIXEL.on);
+const pixelHooks = [];
+function pixelRatioFor(max){ return PIXEL.on ? 1 / PIXEL.px : Math.min(window.devicePixelRatio || 1, max); }
+function pixelPass(r){
+  const rt = new THREE.WebGLRenderTarget(2, 2, { minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter });
+  rt.texture.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.ShaderMaterial({
+    uniforms:{ t:{ value:rt.texture }, res:{ value:new THREE.Vector2(2, 2) }, ink:{ value:new THREE.Vector3(0.17, 0.24, 0.12) } },
+    vertexShader:'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader:[
+      'uniform sampler2D t; uniform vec2 res; uniform vec3 ink; varying vec2 v;',
+      'float bayer(vec2 p){ p = mod(floor(p), 4.0);',
+      '  float b = mod(p.x, 2.0) * 2.0 + mod(p.y, 2.0) * 3.0 - 4.0 * mod(p.x, 2.0) * mod(p.y, 2.0);',
+      '  float c = mod(floor(p.x / 2.0), 2.0) * 2.0 + mod(floor(p.y / 2.0), 2.0) * 3.0 - 4.0 * mod(floor(p.x / 2.0), 2.0) * mod(floor(p.y / 2.0), 2.0);',
+      '  return (b * 4.0 + c + 0.5) / 16.0; }',
+      'void main(){',
+      '  vec2 px = 1.0 / res; vec4 c = texture2D(t, v);',
+      '  float aL = texture2D(t, v - vec2(px.x, 0.0)).a, aR = texture2D(t, v + vec2(px.x, 0.0)).a;',
+      '  float aD = texture2D(t, v - vec2(0.0, px.y)).a, aU = texture2D(t, v + vec2(0.0, px.y)).a;',
+      '  float d = bayer(gl_FragCoord.xy);',
+      // 透明處用抖色決定有沒有這顆像素（影子、光暈會變成點狀網點）
+      '  if (c.a < 0.5 && max(max(aL, aR), max(aD, aU)) > 0.85){ gl_FragColor = vec4(ink, 1.0); return; }',   // 外框：一圈深色描邊
+      '  if (c.a < 0.16 + d * 0.6){ gl_FragColor = vec4(0.0); return; }',   // 太淡的影子、光暈直接去掉，其餘用抖色
+      '  vec3 col = c.rgb / max(c.a, 0.001);',
+      // 內部的明暗交界加深一點，像手繪的線
+      '  vec3 n = texture2D(t, v + vec2(px.x, 0.0)).rgb + texture2D(t, v + vec2(0.0, px.y)).rgb;',
+      '  float edge = abs(dot(col * 2.0 - n, vec3(0.3, 0.59, 0.11)));',
+      '  col *= 1.0 - smoothstep(0.22, 0.45, edge) * 0.35;',
+      // 色階 + 抖色
+      '  float L = 7.0; col = floor(col * L + d) / L;',
+      '  gl_FragColor = vec4(col, 1.0);',
+      '}'].join('\n'),
+    depthTest:false, depthWrite:false
+  });
+  const qs = new THREE.Scene(), qc = new THREE.Camera(), size = new THREE.Vector2();
+  qs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  return (scene, cam) => {
+    if (!PIXEL.on){ r.render(scene, cam); return; }
+    r.getDrawingBufferSize(size);
+    if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y);
+    mat.uniforms.res.value.copy(size);
+    r.setRenderTarget(rt); r.clear(); r.render(scene, cam);
+    r.setRenderTarget(null); r.render(qs, qc);
+  };
+}
+function setPixel(on){
+  PIXEL.on = on;
+  try { localStorage.setItem('skelio.pixel', on ? '1' : '0'); } catch (e){}
+  document.documentElement.classList.toggle('pixel', on);
+  pixelHooks.forEach(fn => fn(on));
+}
+
 /* ── 場景 ── */
 const stage = document.getElementById('stage');
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 } catch (err){ setStatus('此瀏覽器不支援 WebGL'); return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(pixelRatioFor(1.75));
+const renderMain = pixelPass(renderer);
+pixelHooks.push(() => { renderer.setPixelRatio(pixelRatioFor(1.75)); resize(); });
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -1980,9 +2075,11 @@ function makeCard(){
   const i = active, spec = specimens[i], rar = rarityOf(spec), col = RARITY[rar].color;
   // 先把這一格 3D 畫面拷貝下來（WebGL 畫完就會清掉）
   const src = renderer.domElement, snap = document.createElement('canvas');
+  if (PIXEL.on){ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); resize(); }
   snap.width = src.width; snap.height = src.height;
   renderer.render(scene, camera);
   snap.getContext('2d').drawImage(src, 0, 0);
+  if (PIXEL.on){ renderer.setPixelRatio(pixelRatioFor(1.75)); resize(); }
   const portrait = camera.aspect < 0.9;
   return Promise.all([loadImg('assets/kv/logo.png'), loadImg('assets/kv/beetle-grey.png'),
     document.fonts ? document.fonts.load('80px Huninn').then(() => document.fonts.load('40px "M PLUS Rounded 1c"')) : null]).then(([logo, emb]) => {
@@ -2068,6 +2165,13 @@ muteBtn.addEventListener('click', () => {
   if (muted) ambient.stop(); else ambient.start();
 });
 syncMute();
+function syncPixel(){
+  const b = $('pixelBtn');
+  b.querySelector('span').textContent = PIXEL.on ? '像素 開' : '像素 關';
+  b.setAttribute('aria-pressed', PIXEL.on ? 'true' : 'false');
+}
+$('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.on); syncPixel(); sfx.tap(); });
+syncPixel();
 $('reset').addEventListener('click', () => {
   if (!confirm('確定要清空圖鑑，從頭開始收集嗎？')) return;
   save = Object.assign(freshSave(), { lastDaily:save.lastDaily, streak:save.streak, quizDay:save.quizDay, quizPlays:save.quizPlays, tutorial:save.tutorial });
@@ -2114,6 +2218,436 @@ detailBtn.addEventListener('click', () => {
 });
 
 /* ── 切換標本 ── */
+/* ── 每隻標本自己的展台造景：年輪木片是共通的台座，台面上依產地和習性擺一組小場景 ── */
+const diorama = (function(){
+  const root = new THREE.Group(); scene.add(root);
+  const BACK = 0.6 + Math.PI;   // 預設鏡頭的正後方：高的東西放後面，前面留給標本和孢子菇
+  const at = (off, r) => [Math.sin(BACK + off) * r, Math.cos(BACK + off) * r];
+  const mats = {};
+  const mat = (c, o) => { const k = c + JSON.stringify(o || {}); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({ color:lin(c), roughness:0.95, flatShading:true }, o || {}))); };
+  const leafMat = c => mat(c, { side:THREE.DoubleSide, roughness:0.8 });
+  function jitter(g, amt, seed){
+    const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++){
+      const x = p.getX(k), y = p.getY(k), z = p.getZ(k);
+      const n = 1 + amt * Math.sin(x * 7.1 + seed) * Math.cos(z * 6.3 + y * 5.7 + seed * 0.7) + amt * 0.4 * Math.sin(y * 13 + x * 3 + seed);
+      p.setXYZ(k, x * n, y * n, z * n);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  // 葉片：在 XY 平面往 +Y 長，邊緣可以做成鋸齒（蕨類），整片往前彎
+  function leafGeo(L, W, droop, serr, n){
+    n = n || 14;
+    const s = new THREE.Shape(); s.moveTo(0, 0);
+    const side = sgn => { const pts = []; for (let i = 1; i < n; i++){ const t = i / n; let w = W * Math.sin(Math.PI * Math.pow(t, 0.75)); if (serr && i % 2) w *= 0.35; pts.push([sgn * w, t * L]); } return pts; };
+    side(-1).forEach(p => s.lineTo(p[0], p[1])); s.lineTo(0, L);
+    side(1).reverse().forEach(p => s.lineTo(p[0], p[1])); s.lineTo(0, 0);
+    const g = new THREE.ShapeGeometry(s), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++){
+      const x = p.getX(k), y = p.getY(k), t = y / L;
+      p.setXYZ(k, x, y * (1 - 0.25 * droop * t), droop * t * t * L * 0.8 + Math.abs(x) * 0.35);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  const sway = [];
+  function swayIt(o, amp, speed){ o.userData.base = o.rotation.z; sway.push({ o, amp, speed, ph:Math.random() * 6 }); return o; }
+  // 一叢蕨類
+  function fern(size, col, count, lean){
+    const g = new THREE.Group(), geo = leafGeo(0.9, 0.2, 0.9, true, 26);
+    for (let k = 0; k < (count || 7); k++){
+      const pivot = new THREE.Group(); pivot.rotation.y = k / (count || 7) * Math.PI * 2 + rnd(-0.2, 0.2);
+      const f = new THREE.Mesh(geo, leafMat(k % 2 ? col : col + 0x081008));
+      f.rotation.x = (lean || 0.9) + rnd(-0.25, 0.25);   // 正的角度：葉尖往外、往下垂 f.scale.setScalar(rnd(0.75, 1.1));
+      pivot.add(f); g.add(swayIt(pivot, 0.04, rnd(1.2, 1.8)));
+    }
+    g.scale.setScalar(size);
+    return g;
+  }
+  function rock(s, col){
+    const m = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(1, 1), 0.2, rnd(0, 9)), mat(col));
+    m.scale.set(s * rnd(0.9, 1.3), s * rnd(0.5, 0.8), s * rnd(0.8, 1.1)); m.rotation.y = rnd(0, 6);
+    return m;
+  }
+  function moss(s, col){
+    const m = new THREE.Mesh(jitter(new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0.18, rnd(0, 9)), mat(col));
+    m.scale.set(s, s * 0.45, s * rnd(0.7, 1)); return m;
+  }
+  // 倒木：躺著的空心樹幹，切口看得到年輪
+  function log(len, r, bark, wood){
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(jitter(new THREE.CylinderGeometry(r, r * 1.08, len, 12, 6, true), 0.07, rnd(0, 9)), mat(bark, { side:THREE.DoubleSide }));
+    body.rotation.z = Math.PI / 2; g.add(body);
+    [-1, 1].forEach(sd => {
+      const cap = new THREE.Mesh(new THREE.RingGeometry(r * 0.45, r * 0.98, 12), mat(wood, { side:THREE.DoubleSide }));
+      cap.rotation.y = Math.PI / 2; cap.position.x = sd * len / 2; g.add(cap);
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(r * 0.46, 12), mat(0x1c120a, { side:THREE.DoubleSide }));
+      hole.rotation.y = Math.PI / 2; hole.position.x = sd * (len / 2 - 0.05); g.add(hole);
+    });
+    return g;
+  }
+  // 層孔菌：長在樹幹側面的半圓形菌
+  function bracket(s, col){
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(s, s * 1.1, s * 0.22, 12, 1, false, 0, Math.PI), mat(col));
+    return m;
+  }
+  // 落葉堆：一次畫很多片葉子
+  function litter(n, cols, place){
+    const geo = leafGeo(0.16, 0.07, 0.15, false, 8);
+    const m = new THREE.InstancedMesh(geo, leafMat(0xffffff), n), o = new THREE.Object3D(), c = new THREE.Color();
+    for (let k = 0; k < n; k++){
+      const [x, y, z] = place(k);
+      o.position.set(x, y, z); o.rotation.set(-Math.PI / 2 + rnd(-0.4, 0.4), rnd(0, 6.28), rnd(-0.3, 0.3), 'YXZ'); o.scale.setScalar(rnd(0.7, 1.4));
+      o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.copy(lin(cols[k % cols.length])));
+    }
+    return m;
+  }
+  // 台面上的地被：一塊不規則、邊緣淡出的土色貼圖
+  function ground(base, blobs, specks){
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    for (let k = 0; k < 70; k++){
+      const a = Math.random() * 6.28, r = Math.pow(Math.random(), 0.7) * 95;
+      g.fillStyle = k < 40 ? base : blobs[k % blobs.length];
+      g.globalAlpha = k < 40 ? 0.55 : 0.7;
+      g.beginPath(); g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, rnd(14, 34), rnd(10, 26), rnd(0, 3), 0, 6.28); g.fill();
+    }
+    g.globalAlpha = 1;
+    for (let k = 0; k < 500; k++){ const a = Math.random() * 6.28, r = Math.random() * 105; g.fillStyle = specks[k % specks.length]; g.fillRect(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 2, 2); }
+    g.globalCompositeOperation = 'destination-in';
+    const rg = g.createRadialGradient(128, 128, 60, 128, 128, 124); rg.addColorStop(0, '#000'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false, toneMapped:false, polygonOffset:true, polygonOffsetFactor:-2 }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.004;
+    return m;
+  }
+  // ── 更多造景零件 ──
+  function cyl(r0, r1, h, col, seg){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg || 8), mat(col)); m.position.y = h / 2; return m; }
+  // 棕櫚：微彎的樹幹 + 一圈長羽葉
+  function palm(h, col){
+    const g = new THREE.Group(), segs = 6;
+    let y = 0, x = 0;
+    for (let k = 0; k < segs; k++){
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.07 - k * 0.004, 0.085 - k * 0.004, h / segs, 7), mat(k % 2 ? 0x7a6448 : 0x6a563c));
+      x += 0.025 * k; s.position.set(x, y + h / segs / 2, 0); s.rotation.z = -0.04 * k; g.add(s); y += h / segs * 0.98;
+    }
+    const geo = leafGeo(1.1, 0.22, 1.1, true, 30);
+    for (let k = 0; k < 9; k++){
+      const pv = new THREE.Group(); pv.position.set(x, y, 0); pv.rotation.y = k / 9 * Math.PI * 2 + rnd(-0.2, 0.2);
+      const f = new THREE.Mesh(geo, leafMat(k % 2 ? col : col + 0x0a120a)); f.rotation.x = 1.0 + rnd(-0.2, 0.3); pv.add(f); g.add(swayIt(pv, 0.035, rnd(0.8, 1.2)));
+    }
+    return g;
+  }
+  // 竹子：一節一節，節上有環，頂端一叢細葉
+  function bamboo(h, col){
+    const g = new THREE.Group(), n = Math.round(h / 0.32);
+    for (let k = 0; k < n; k++){
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.3, 8), mat(k % 3 ? col : col - 0x0a0a00)); s.position.y = k * 0.32 + 0.15; g.add(s);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 4, 10), mat(0x9aa85a)); ring.rotation.x = Math.PI / 2; ring.position.y = k * 0.32 + 0.3; g.add(ring);
+    }
+    const lg = leafGeo(0.32, 0.045, 0.5, false, 8);
+    for (let k = 0; k < 12; k++){ const l = new THREE.Mesh(lg, leafMat(k % 2 ? 0x6aa83a : 0x5a9430)); l.position.y = h - rnd(0, 0.9); l.rotation.set(1.1 + rnd(-0.3, 0.3), rnd(0, 6.28), 0, 'YXZ'); g.add(l); }
+    return swayIt(g, 0.02, rnd(0.6, 0.9));
+  }
+  // 蓮座狀的植物（鳳梨科、龍舌蘭）：葉片從中心往外放射
+  function rosette(n, L, W, col, lean, center){
+    const g = new THREE.Group(), geo = leafGeo(L, W, 0.4, false, 10);
+    for (let k = 0; k < n; k++){
+      const pv = new THREE.Group(); pv.rotation.y = k / n * Math.PI * 2 + (k % 2) * 0.3;
+      const f = new THREE.Mesh(geo, leafMat(k % 2 ? col : col + 0x0c0c06)); f.rotation.x = lean + (k % 3) * 0.15; pv.add(f); g.add(pv);
+    }
+    if (center){ const c = new THREE.Mesh(new THREE.ConeGeometry(L * 0.15, L * 0.45, 6), mat(center)); c.position.y = L * 0.2; g.add(c); }
+    return g;
+  }
+  // 柱狀仙人掌：有稜的柱子 + 幾支側枝
+  function cactus(h, col){
+    const g = new THREE.Group();
+    const geo = () => { const c = new THREE.CylinderGeometry(1, 1, 1, 12, 4), p = c.attributes.position; for (let k = 0; k < p.count; k++){ const a = Math.atan2(p.getZ(k), p.getX(k)), rr = 1 + 0.12 * Math.cos(a * 6); p.setX(k, p.getX(k) * rr); p.setZ(k, p.getZ(k) * rr); } c.computeVertexNormals(); return c; };
+    const main = new THREE.Mesh(geo(), mat(col)); main.scale.set(0.13, h, 0.13); main.position.y = h / 2; g.add(main);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 5, 0, 6.28, 0, Math.PI / 2), mat(col)); top.position.y = h; g.add(top);
+    [[0.12, h * 0.45, 1], [-0.12, h * 0.6, -1]].forEach(([x, y, sd]) => {
+      const elbow = new THREE.Mesh(geo(), mat(col)); elbow.scale.set(0.08, 0.22, 0.08); elbow.rotation.z = sd * -Math.PI / 2; elbow.position.set(x + sd * 0.08, y, 0); g.add(elbow);
+      const arm = new THREE.Mesh(geo(), mat(col)); arm.scale.set(0.08, h * 0.35, 0.08); arm.position.set(x + sd * 0.2, y + h * 0.17, 0); g.add(arm);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 4, 0, 6.28, 0, Math.PI / 2), mat(col)); cap.position.set(x + sd * 0.2, y + h * 0.345, 0); g.add(cap);
+    });
+    return g;
+  }
+  // 水窪：亮亮的一灘水
+  function puddle(s, col){
+    const geo = new THREE.CircleGeometry(1, 16), p = geo.attributes.position;
+    for (let k = 1; k < p.count; k++){ const a = Math.atan2(p.getY(k), p.getX(k)), rr = 1 + 0.18 * Math.sin(a * 3 + 1) + 0.1 * Math.cos(a * 5); p.setXY(k, p.getX(k) * rr, p.getY(k) * rr * 0.7); }
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:lin(col), roughness:0.08, metalness:0.4, flatShading:true, polygonOffset:true, polygonOffsetFactor:-3 }));
+    m.rotation.x = -Math.PI / 2; m.scale.setScalar(s); m.position.y = 0.008;
+    return m;
+  }
+  // 小樹枝：彎彎曲曲的細枝
+  function twig(len, col){
+    const pts = []; for (let k = 0; k <= 4; k++) pts.push(new THREE.Vector3(k / 4 * len, Math.sin(k * 1.7) * 0.05 + 0.03, Math.cos(k * 2.3) * 0.08));
+    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.02, 5), mat(col));
+  }
+  // 會發光的小菇（昆士蘭的鬼火菇）
+  function glowShroom(s, col){
+    const g = new THREE.Group();
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.16, 6), mat(0xd8e4e0)); st.position.y = 0.08; g.add(st);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 5, 0, 6.28, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:lin(col), emissive:lin(col), emissiveIntensity:0.9, roughness:0.5, flatShading:true }));
+    cap.scale.y = 0.6; cap.position.y = 0.16; g.add(cap);
+    g.scale.setScalar(s); return g;
+  }
+  // 果串：一串紅色的小圓果（荔枝、龍眼）
+  function fruits(n, col, spread){
+    const g = new THREE.Group();
+    for (let k = 0; k < n; k++){ const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 0), mat(k % 3 ? col : col - 0x200808)); f.position.set(rnd(-spread, spread), rnd(-spread, spread) * 0.8, rnd(-spread, spread)); g.add(f); }
+    return g;
+  }
+  // 樹樁：矮矮的切口樹幹，上面看得到年輪
+  function stump(r, h, bark, wood){
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(jitter(new THREE.CylinderGeometry(r, r * 1.25, h, 12, 3), 0.06, rnd(0, 9)), mat(bark)); b.position.y = h / 2; g.add(b);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(r * 0.96, 12), mat(wood)); top.rotation.x = -Math.PI / 2; top.position.y = h + 0.002; g.add(top);
+    const core = new THREE.Mesh(new THREE.RingGeometry(r * 0.3, r * 0.36, 12), mat(bark)); core.rotation.x = -Math.PI / 2; core.position.y = h + 0.004; g.add(core);
+    return g;
+  }
+  const put = (g, o, off, r, y, rotY) => { const [x, z] = at(off, r); o.position.set(x, y || 0, z); if (rotY !== undefined) o.rotation.y = rotY; g.add(o); return o; };
+
+  const BUILD = {
+    // 巨扁：東南亞低地林。住在闊葉樹的朽木裡，成蟲聚在流樹液的樹幹上
+    'JBF'(){
+      const g = new THREE.Group();
+      g.add(ground('#3a2a1c', ['#5a4028', '#2a1d12', '#6a5030'], ['#1a120a', '#a07a4a', '#7a5a30']));
+      const st = stump(0.38, 0.6, 0x4e3a28, 0xc89a62); put(g, st, -0.35, 1.75, 0);
+      // 樹液：從切口往下流、亮亮的琥珀色
+      const sapMat = new THREE.MeshStandardMaterial({ color:lin(0xd08a20), roughness:0.05, metalness:0.2, emissive:lin(0x6a3a00), emissiveIntensity:0.3 });
+      [[0.1, 0.35], [0.9, 0.28], [-0.7, 0.22]].forEach(([a, len]) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, len, 6), sapMat); d.position.set(Math.cos(a) * 0.4, 0.6 - len / 2, Math.sin(a) * 0.4); st.add(d); });
+      put(g, moss(0.16, 0x6a8a34), -0.35, 1.75, 0.6);
+      put(g, bracket(0.14, 0xe0c890), -0.1, 1.45, 0.32, BACK + Math.PI);
+      const lg = log(1.1, 0.13, 0x5a4330, 0xb08a5a); lg.rotation.y = 0.6 + 0.9; put(g, lg, 0.95, 1.55, 0.1);
+      g.add(litter(70, [0x6b4a2b, 0x8a6644, 0x4a321c, 0xa08050], k => { const a = rnd(0, 6.28), r = rnd(1.0, 1.75); return [Math.sin(a) * r, 0.01, Math.cos(a) * r]; }));
+      put(g, fern(0.42, 0x5a8f32, 6), 1.6, 1.5, 0);
+      return g;
+    },
+    // 澳洲彩虹鍬形蟲：昆士蘭熱帶雨林。潮濕的朽木、小水窪、鳥巢蕨
+    '1100'(){
+      const g = new THREE.Group();
+      g.add(ground('#2f2a1c', ['#4a6a2a', '#3a2a18', '#5a7a32'], ['#18120a', '#6a9a3a', '#7a5a34']));
+      put(g, puddle(0.42, 0x3a6a6a), 0.9, 1.35, 0);
+      const lg = log(1.6, 0.22, 0x4a3a2a, 0xb89a6a); lg.rotation.y = 0.6 - 0.3; put(g, lg, -0.4, 1.8, 0.15);
+      [[-0.7, 1.8, 0.33], [-0.2, 1.82, 0.35]].forEach(([o, r, y]) => put(g, moss(0.17, 0x5f9232), o, r, y));
+      // 鳥巢蕨：寬大的葉子往上張開
+      put(g, rosette(9, 0.7, 0.13, 0x4f9a30, 0.55), 0.55, 1.75, 0);
+      put(g, fern(0.5, 0x4f8a2e, 7), -1.3, 1.5, 0);
+      put(g, fern(0.36, 0x5c9a34, 5), 1.5, 1.6, 0);
+      [[-0.95, 1.55], [-1.05, 1.62]].forEach(([o, r]) => put(g, bracket(0.09, 0xd8603a), o, r, 0.06, BACK + o + Math.PI));
+      return g;
+    },
+    // 彩虹藍：昆士蘭的藍紫血統。入夜的雨林，朽木上長著會發藍光的菇
+    'RBB'(){
+      const g = new THREE.Group();
+      g.add(ground('#23262e', ['#2a3a4a', '#34485a', '#1c1e26'], ['#0e1016', '#4a6a8a', '#3a4a6a']));
+      const lg = log(1.9, 0.26, 0x3a3440, 0x8a7a9a); lg.rotation.y = 0.6 + 0.15; put(g, lg, 0, 1.85, 0.18);
+      [[-0.4, 1.85, 0.42, 1.0], [0.05, 1.9, 0.44, 1.2], [0.35, 1.82, 0.4, 0.9], [-0.15, 1.6, 0.04, 0.8], [0.6, 1.55, 0.02, 1.1], [-0.7, 1.6, 0.02, 0.7]].forEach(([o, r, y, s]) => put(g, glowShroom(s, 0x6fd0ff), o, r, y));
+      [[-1.1, 1.55, 0.28], [1.1, 1.6, 0.22], [1.7, 1.5, 0.16]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0x3a4458 : 0x2e3648), o, r, s * 0.2));
+      put(g, puddle(0.32, 0x2a4a7a), -0.9, 1.3, 0);
+      put(g, fern(0.42, 0x3a7a5a, 6), 1.3, 1.75, 0);
+      const pl = new THREE.PointLight(0x6fbfff, 0.8, 3.2); pl.position.set(at(0, 1.5)[0], 0.6, at(0, 1.5)[1]); g.add(pl);
+      return g;
+    },
+    // 戰神大兜：秘魯亞馬遜流域。河岸的棕櫚、河石、淺淺的水
+    '0800'(){
+      const g = new THREE.Group();
+      g.add(ground('#4a3a26', ['#6a5a3a', '#3a2c1c', '#7a6a4a'], ['#2a1e12', '#9a8a6a', '#5a4a32']));
+      const river = puddle(0.75, 0x4a7a6a); river.scale.set(1.2, 0.5, 1); put(g, river, 0.2, 1.55, 0);
+      [[0.0, 1.35, 0.14], [0.45, 1.5, 0.11], [-0.35, 1.6, 0.12], [0.8, 1.7, 0.09], [-0.7, 1.3, 0.1]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0x8a8478 : 0x6a665e), o, r, s * 0.3));
+      put(g, palm(2.2, 0x4f8a2e), -0.55, 1.85, 0);
+      put(g, palm(1.5, 0x5a9432), 0.75, 1.95, 0);
+      put(g, fern(0.45, 0x5a9432, 6), -1.35, 1.55, 0);
+      put(g, rosette(7, 0.45, 0.1, 0x6aa83a, 0.6), 1.4, 1.5, 0);
+      return g;
+    },
+    // 兔子尤犀金龜：緬甸欽邦高地。成蟲常在竹林出沒，地上冒出竹筍
+    '1500'(){
+      const g = new THREE.Group();
+      g.add(ground('#4a4028', ['#6a6a3a', '#3a3420', '#7a7a4a'], ['#2a2414', '#9aa060', '#c0b080']));
+      [[-0.55, 1.85, 2.4], [-0.3, 1.95, 2.0], [0.25, 1.9, 2.6], [0.5, 1.8, 1.7], [-0.85, 1.75, 1.5]].forEach(([o, r, h], k) => put(g, bamboo(h, k % 2 ? 0x7aa040 : 0x88aa48), o, r, 0, rnd(0, 6)));
+      // 竹筍
+      [[0.85, 1.5, 0.28], [-1.2, 1.5, 0.2]].forEach(([o, r, h]) => { const s = new THREE.Mesh(new THREE.ConeGeometry(0.08, h, 7), mat(0x8a6a3a)); s.position.y = h / 2; const sh = new THREE.Group(); sh.add(s); put(g, sh, o, r, 0); });
+      g.add(litter(60, [0xc0b080, 0xa89a60, 0x8a7a48], k => { const a = rnd(0, 6.28), r = rnd(1.1, 1.75); return [Math.sin(a) * r, 0.01, Math.cos(a) * r]; }));
+      put(g, rock(0.16, 0x7a7a70), 1.4, 1.55, 0.04);
+      return g;
+    },
+    // 傑森暴龍（赫克力士長戟大兜蟲）：哥倫比亞雲霧林。滿是苔蘚的枝幹、鳳梨科植物、垂下的松蘿
+    'REX'(){
+      const g = new THREE.Group();
+      g.add(ground('#2e3a24', ['#4a6a2e', '#5a7a36', '#2a2a1a'], ['#1a2010', '#7aa04a', '#5a4a30']));
+      // 長滿苔的斜枝
+      const br = new THREE.Group();
+      const pts = [new THREE.Vector3(-1.2, 0.05, 0), new THREE.Vector3(-0.4, 0.5, 0.05), new THREE.Vector3(0.4, 0.85, -0.05), new THREE.Vector3(1.1, 1.3, 0)];
+      const curve = new THREE.CatmullRomCurve3(pts);
+      br.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.1, 7), mat(0x5a4a38)));
+      for (let k = 0; k < 9; k++){ const m = moss(rnd(0.1, 0.16), k % 2 ? 0x5f9232 : 0x6aa23a); m.position.copy(curve.getPointAt(k / 9 + 0.03)); m.position.y += 0.06; br.add(m); }
+      // 鳳梨科：長在枝上，中心是紅的
+      [0.35, 0.7].forEach(t => { const r = rosette(8, 0.28, 0.06, 0x5a9a3a, 0.7, 0xd0402a); r.position.copy(curve.getPointAt(t)); r.position.y += 0.08; br.add(r); });
+      // 松蘿：從枝上垂下的灰綠色鬚
+      for (let k = 0; k < 7; k++){
+        const p = curve.getPointAt(0.25 + k * 0.1), len = rnd(0.25, 0.5);
+        const s = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.004, len, 4), mat(0x9ab08a)); s.position.set(p.x, p.y - len / 2 - 0.05, p.z); br.add(swayIt(s, 0.05, rnd(1, 1.6)));
+      }
+      br.rotation.y = 0.6; put(g, br, 0, 1.75, 0, 0.6);
+      put(g, rosette(9, 0.4, 0.08, 0x4f8f34, 0.6, 0xe0602a), 1.2, 1.5, 0);
+      put(g, fern(0.45, 0x4f8a2e, 7), -1.2, 1.55, 0);
+      [[0.6, 1.5, 0.22], [-0.6, 1.45, 0.25], [1.7, 1.55, 0.18]].forEach(([o, r, s]) => put(g, moss(s, 0x5a9030), o, r, 0));
+      return g;
+    },
+    // 巨人柱（象兜）：墨西哥韋拉克魯斯，較乾的熱帶林。仙人掌、龍舌蘭、砂土和石塊
+    'SAG'(){
+      const g = new THREE.Group();
+      g.add(ground('#a07a4a', ['#b8905a', '#8a6a3e', '#c8a06a'], ['#6a4a2a', '#d8b888', '#9a7a52']));
+      put(g, cactus(1.7, 0x4a7a3a), -0.45, 1.9, 0, rnd(0, 6));
+      put(g, cactus(1.1, 0x557f40), 0.55, 1.85, 0, rnd(0, 6));
+      put(g, rosette(11, 0.55, 0.09, 0x6a9a7a, 0.45), 1.25, 1.55, 0);
+      put(g, rosette(9, 0.38, 0.07, 0x7aaa8a, 0.5), -1.25, 1.6, 0);
+      [[0.1, 1.55, 0.24], [-0.9, 1.75, 0.16], [1.6, 1.6, 0.13], [0.85, 1.35, 0.1]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0xb09a7a : 0x9a8264), o, r, s * 0.25));
+      const tw = twig(0.7, 0x8a7a60); tw.rotation.y = 0.4; put(g, tw, -0.2, 1.4, 0);
+      return g;
+    },
+    // 龍荔天牛：華南、台灣的龍眼和荔枝園。成蟲吃果樹的嫩枝，旁邊掉了幾顆荔枝
+    'LLC'(){
+      const g = new THREE.Group();
+      g.add(ground('#5a4a2e', ['#6a8a3a', '#4a3a24', '#7a9a44'], ['#2a2014', '#8ab04a', '#a07a44']));
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(jitter(new THREE.CylinderGeometry(0.12, 0.17, 1.6, 9, 5), 0.07, 3), mat(0x6a5440)); trunk.position.y = 0.8; tree.add(trunk);
+      const lgeo = leafGeo(0.26, 0.08, 0.3, false, 8);
+      [[0.9, 0.5], [1.25, -0.4], [1.5, 0.2], [1.05, 2.6], [1.35, 3.6]].forEach(([y, a]) => {
+        const b = new THREE.Group(); b.position.y = y; b.rotation.y = a;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.75, 6), mat(0x6a5440)); st.rotation.z = -1.0; st.position.set(0.3, 0.2, 0); b.add(st);
+        for (let k = 0; k < 14; k++){ const l = new THREE.Mesh(lgeo, leafMat(k % 3 ? 0x3f7a2a : 0x5a9a3a)); l.position.set(0.45 + rnd(-0.2, 0.25), 0.38 + rnd(-0.12, 0.15), rnd(-0.2, 0.2)); l.rotation.set(rnd(0.5, 1.5), rnd(0, 6.28), 0, 'YXZ'); b.add(l); }
+        const fr = fruits(7, 0xc83a3a, 0.07); fr.position.set(0.55, 0.25, 0.05); b.add(fr);
+        tree.add(swayIt(b, 0.015, rnd(0.7, 1.1)));
+      });
+      tree.scale.setScalar(0.85);
+      put(g, tree, -0.35, 1.95, 0);
+      const fallen = fruits(5, 0xb8343a, 0.18); fallen.position.y = 0.04; put(g, fallen, 0.75, 1.45, 0.04);
+      g.add(litter(40, [0x3f7a2a, 0x8a7a3a, 0x6a5a2a], k => { const a = rnd(0, 6.28), r = rnd(1.15, 1.75); return [Math.sin(a) * r, 0.01, Math.cos(a) * r]; }));
+      put(g, fern(0.3, 0x6aa83a, 5), 1.4, 1.55, 0);
+      return g;
+    },
+    // 蠍子（亞洲雨林蠍）：越南季風雨林。白天躲在石頭和洞穴底下，地上是紅土和乾葉
+    'SCP'(){
+      const g = new THREE.Group();
+      g.add(ground('#8a4a2a', ['#a85a32', '#6a3a1e', '#b86a3e'], ['#4a2414', '#c88a5a', '#7a4a2a']));
+      // 平平的大石板，底下有洞
+      const slab = rock(0.42, 0x6a6258); slab.scale.y = 0.16; put(g, slab, -0.2, 1.7, 0.06);
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.12, 10), mat(0x1a0e08)); hole.rotation.x = -Math.PI / 2; hole.scale.set(1.3, 0.8, 1); put(g, hole, -0.2, 1.38, 0.01);
+      [[0.5, 1.75, 0.2], [0.85, 1.55, 0.12], [-0.85, 1.6, 0.15], [1.5, 1.6, 0.1]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0x7a7062 : 0x5e564c), o, r, s * 0.25));
+      [[0.2, 1.5, 0.8, 0.3], [-1.1, 1.4, 0.6, 1.4], [1.2, 1.35, 0.5, 2.4]].forEach(([o, r, len, rot]) => { const t = twig(len, 0x6a5038); t.rotation.y = rot; put(g, t, o, r, 0); });
+      g.add(litter(90, [0x9a6a3a, 0xb88a4a, 0x6a4a2a, 0x8a5a2a], k => { const a = rnd(0, 6.28), r = rnd(1.05, 1.75); return [Math.sin(a) * r, 0.01, Math.cos(a) * r]; }));
+      put(g, fern(0.34, 0x5a8a32, 5), -1.45, 1.55, 0);
+      return g;
+    },
+    // 長頸鹿鋸鍬：印尼弗洛勒斯島，火山島的山地林。黑色玄武岩、樹蕨、細倒木
+    '1000'(){
+      const g = new THREE.Group();
+      g.add(ground('#2b2724', ['#4a3a2c', '#1d1b1a', '#5b4433'], ['#111', '#6d6158', '#3a332d']));
+      [[-0.55, 1.55, 0.42], [-0.25, 1.75, 0.3], [-0.85, 1.35, 0.24], [0.9, 1.7, 0.2], [2.4, 1.6, 0.14]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0x3a393d : 0x29282c), o, r, s * 0.25));
+      // 樹蕨：細樹幹頂上一圈大葉
+      const tf = new THREE.Group();
+      const trunk = new THREE.Mesh(jitter(new THREE.CylinderGeometry(0.06, 0.09, 1.5, 7, 5), 0.12, 2), mat(0x4a3826));
+      trunk.position.y = 0.75; tf.add(trunk);
+      const crown = fern(1.1, 0x4f8a2e, 10, 1.25); crown.position.y = 1.48; tf.add(crown);
+      put(g, tf, 0.55, 1.55, 0);
+      put(g, fern(0.5, 0x5c9a34, 6), -0.4, 1.25, 0);
+      put(g, fern(0.38, 0x6aa63c, 5), 1.9, 1.5, 0);
+      put(g, fern(0.34, 0x4f8a2e, 5), -1.6, 1.45, 0);
+      // 細倒木斜躺在側邊，上面長苔
+      const lg = log(1.3, 0.1, 0x5a4330, 0xb08a5a); lg.rotation.y = BACK + 1.2; put(g, lg, -1.25, 1.5, 0.08);
+      put(g, moss(0.14, 0x6e9a3a), -1.25, 1.5, 0.15);
+      return g;
+    },
+    // 婆羅洲南洋大兜蟲：婆羅洲低地雨林。大板根樹、厚苔、垂下的藤蔓、大葉植物
+    'BNY'(){
+      const g = new THREE.Group();
+      g.add(ground('#3a2c1e', ['#4f7a2a', '#5e8c30', '#2d2216'], ['#1d150d', '#6f9e3c', '#8a6a44']));
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(jitter(new THREE.CylinderGeometry(0.3, 0.42, 3.6, 12, 8), 0.06, 5), mat(0x5e4f3c));
+      trunk.position.y = 1.8; tree.add(trunk);
+      for (let k = 0; k < 5; k++){
+        const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(rnd(0.7, 1.0), 0); s.quadraticCurveTo(0.15, 0.25, 0, rnd(1.1, 1.5)); s.lineTo(0, 0);
+        const fin = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth:0.07, bevelEnabled:false }), mat(0x54463a));
+        const a = k / 5 * Math.PI * 2 + rnd(-0.3, 0.3);
+        fin.rotation.y = a; fin.position.set(Math.cos(a) * 0.28, 0, -Math.sin(a) * 0.28);
+        tree.add(fin);
+      }
+      [0.6, 1.4, 2.3].forEach((y, k) => { const m = moss(0.22, 0x5a8a2c); m.position.set(Math.cos(k * 2) * 0.3, y, -Math.sin(k * 2) * 0.3); m.rotation.z = Math.PI / 2 * 0.8; tree.add(m); });
+      // 藤蔓：從樹上垂下來，沿途長小葉子
+      for (let v = 0; v < 3; v++){
+        const vine = new THREE.Group();
+        const x0 = rnd(-0.2, 0.6), pts = [new THREE.Vector3(x0, 3.4, 0.3), new THREE.Vector3(x0 + 0.35, 2.4, 0.55), new THREE.Vector3(x0 + 0.1, 1.4, 0.5 + v * 0.1), new THREE.Vector3(x0 + 0.4, 0.5 + v * 0.3, 0.6)];
+        const curve = new THREE.CatmullRomCurve3(pts);
+        vine.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.018, 5), mat(0x4a5a2a)));
+        const lg = leafGeo(0.14, 0.07, 0.3, false, 8);
+        for (let k = 1; k < 10; k++){ const p = curve.getPointAt(k / 10), l = new THREE.Mesh(lg, leafMat(k % 2 ? 0x4f8f2c : 0x67a838)); l.position.copy(p); l.rotation.set(rnd(-1, 1), rnd(0, 6), rnd(-1.5, 1.5)); vine.add(l); }
+        tree.add(swayIt(vine, 0.025, rnd(0.8, 1.2)));
+      }
+      tree.scale.setScalar(0.62); put(g, tree, 0.75, 1.95, 0, BACK + Math.PI);   // 偏到一側，當作框住標本的背景
+      // 大葉植物（像姑婆芋）
+      const plant = new THREE.Group(), big = leafGeo(0.85, 0.36, 0.7, false, 14);
+      for (let k = 0; k < 4; k++){
+        const pv = new THREE.Group(); pv.rotation.y = k * 1.6 + rnd(-0.3, 0.3);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.025, 0.55, 5), mat(0x4e7a2a)); stem.position.y = 0.27; stem.rotation.x = 0.35; pv.add(stem);
+        const lf = new THREE.Mesh(big, leafMat(k % 2 ? 0x3f7f26 : 0x4d9030)); lf.position.set(0, 0.5, 0.18); lf.rotation.x = 1.05; pv.add(lf);
+        plant.add(swayIt(pv, 0.05, rnd(0.9, 1.4)));
+      }
+      put(g, plant, -1.2, 1.5, 0);
+      [[0.9, 1.45, 0.3], [-0.6, 1.6, 0.26], [1.6, 1.4, 0.2], [2.2, 1.6, 0.16]].forEach(([o, r, s]) => put(g, moss(s, 0x5f9232), o, r, 0));
+      put(g, fern(0.45, 0x4f8a2e, 6), 1.2, 1.25, 0);
+      return g;
+    },
+    // 泰坦天牛：亞馬遜雨林。幼蟲住在巨大的朽木裡，地上是厚厚的落葉
+    '1200'(){
+      const g = new THREE.Group();
+      g.add(ground('#3b2a1a', ['#5a3e24', '#2a1d12', '#6b4a2a'], ['#1a120a', '#8a5a2a', '#a8742e']));
+      const lg = log(2.5, 0.4, 0x5d4632, 0xc9a06a);
+      lg.rotation.y = 0.6 + 0.22; put(g, lg, 0, 1.9, 0.26);   // 橫躺在標本後面，和視線垂直
+      // 樹幹上的層孔菌、苔
+      [[-0.5, 0.95, 0.75, 0.22, 0xe8d3a8], [-0.25, 1.05, 0.62, 0.16, 0xd9a35a], [0.5, 0.95, 0.55, 0.19, 0xe8d3a8], [0.8, 1.15, 0.7, 0.14, 0xc8743a]].forEach(([o, r, y, s, c]) => { const b = bracket(s, c); put(g, b, o, 1.75 - 0.5, y, BACK + o + Math.PI); });
+      [[-0.9, 1.8, 0.8], [0.3, 1.8, 0.82], [1.0, 1.75, 0.7]].forEach(([o, r, y]) => put(g, moss(0.2, 0x6a8a34), o, r, y));
+      g.add(litter(170, [0x8a5a2a, 0xa8742e, 0x6b3f1e, 0x5a3a1c, 0xb8863a, 0x7a2e1a], k => {
+        const a = rnd(0, 6.28), r = k < 110 ? rnd(1.15, 1.75) : rnd(0.3, 1.1);
+        return [Math.sin(a) * r, 0.01 + rnd(0, 0.03), Math.cos(a) * r];
+      }));
+      // 小苗
+      [[1.4, 1.35], [-1.5, 1.4], [2.3, 1.5]].forEach(([o, r]) => {
+        const sp = new THREE.Group(), stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.3, 4), mat(0x5a7a2a)); stem.position.y = 0.15; sp.add(stem);
+        const lgeo = leafGeo(0.18, 0.08, 0.4, false, 8);
+        [-1, 1].forEach(sd => { const l = new THREE.Mesh(lgeo, leafMat(0x5fa33a)); l.position.y = 0.28; l.rotation.set(1.0, sd > 0 ? 0 : Math.PI, 0); sp.add(l); });
+        put(g, swayIt(sp, 0.06, 1.5), o, r, 0);
+      });
+      return g;
+    }
+  };
+  const cache = {};
+  let cur = null, grow = 1, growAt = 0;
+  function set(code){
+    let next = null;
+    // 造景出錯也不能擋住標本：失敗就退回只有年輪木片
+    if (code && BUILD[code]){ try { next = cache[code] || (cache[code] = BUILD[code]()); } catch (e){ console.warn('造景建立失敗', code, e); BUILD[code] = null; } }
+    if (next === cur) return;
+    if (cur) root.remove(cur);
+    cur = next;
+    if (cur){ root.add(cur); grow = reduce ? 1 : 0; growAt = performance.now(); }
+  }
+  function tick(now){
+    if (!cur) return;
+    // 造景像舞台布景一樣跟著鏡頭轉：高的東西永遠在標本後面，不會擋住（標本像放在轉盤上）
+    root.rotation.y = view.theta - 0.6;
+    if (grow < 1){ grow = Math.min(1, (now - growAt) / 650); const e = 1 + 2.2 * Math.pow(grow - 1, 3) + 1.2 * Math.pow(grow - 1, 2); cur.scale.set(1, Math.max(0.001, e), 1); }
+    const t = now / 1000;
+    sway.forEach(s => { if (s.o.parent) s.o.rotation.z = s.o.userData.base + Math.sin(t * s.speed + s.ph) * s.amp; });
+  }
+  return { set, tick, has:code => !!BUILD[code] };
+})();
+
 function show(i, opts){
   opts = opts || {};
   if (i === active && !opts.force) return;
@@ -2125,6 +2659,7 @@ function show(i, opts){
   renderDex();
   renderNav();
   setFx(rarityOf(spec), owned(i), level(i));
+  diorama.set(opts.quiz ? null : keyOf(spec));   // 猜剪影時不放造景，免得洩漏答案
   infoEl.classList.add('swap');
   $('label').classList.add('swap');
   setTimeout(() => { if (active === i){ renderInfo(i); infoEl.classList.remove('swap'); $('label').classList.remove('swap'); } }, reduce ? 0 : 180);
@@ -2225,14 +2760,31 @@ const pupa3d = (function(){
   const canvas = $('pupa3d');
   let r3;
   try { r3 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true }); }
-  catch (e){ return { begin(){}, skin(){}, glow(){} }; }
+  catch (e){ let f = 0; return { begin(){ f = 0; }, skin(){}, glow(){}, pace(){}, digAt(){ f += 0.04; return 1; }, coverTo(x){ f = Math.max(f, x); }, coverFrac(){ return f; }, coverClear(){ f = 1; }, surge(){} }; }
   r3.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   r3.outputEncoding = THREE.sRGBEncoding;
   r3.toneMapping = THREE.ACESFilmicToneMapping;
   r3.setClearColor(0x000000, 0);
   r3.localClippingEnabled = true;
   const sc = new THREE.Scene();
+  // 畫布鋪滿整個開箱畫面，土塊和光點可以飛到任何地方；用 view offset 讓土堆仍然對準蛹室的位置
+  gachaEl.insertBefore(canvas, gachaEl.querySelector('.crate-wrap'));
+  r3.setPixelRatio(pixelRatioFor(1.5));
+  const render3 = pixelPass(r3);
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
+  let fitKey = '';
+  function fit(){
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (!W || !H) return;
+    const a = canvas.getBoundingClientRect(), b = crateEl.getBoundingClientRect();
+    const key = [W, H, a.left, a.top, b.left, b.top, b.width, b.height].map(Math.round).join(',');
+    if (key === fitKey) return;
+    fitKey = key;
+    r3.setSize(W, H, false);
+    cam.aspect = b.width / b.height;
+    cam.setViewOffset(b.width, b.height, a.left - b.left, a.top - b.top, W, H);
+    cam.updateProjectionMatrix();
+  }
   cam.position.set(0, 1.35, 4.1);
   cam.lookAt(0, 0.4, 0);
   sc.environment = studioEnv(r3);
@@ -2413,18 +2965,342 @@ const pupa3d = (function(){
     target.body.set(p[1]).convertSRGBToLinear(); target.ring.set(p[2]).convertSRGBToLinear(); target.pad.set(p[3]).convertSRGBToLinear(); target.leg.set(p[4]).convertSRGBToLinear();
     if (!running) Object.keys(allMats).forEach(role => allMats[role].forEach(m => m.color.copy(target[role])));
   }
-  function glow(c){ glowCol.set(c).convertSRGBToLinear(); core.material.color.copy(glowCol); }
+  function glow(c){ glowCol.set(c).convertSRGBToLinear(); core.material.color.copy(glowCol); tier = c === LEAK.SSR ? 2 : c === LEAK.SR ? 1 : 0; }
   let paceF = 1;
   function pace(f){ paceF = f; }
+
+  /* ── 撥土與羽化的特效：一顆顆 3D 土塊、土粒、塵煙、從縫隙透出的光芒與光點 ── */
+  const lin3 = h => new THREE.Color(h).convertSRGBToLinear();
+  const tmp = new THREE.Vector3(), tmp3 = new THREE.Vector3(), tmp4 = new THREE.Vector3();
+  const topSoil = new THREE.MeshStandardMaterial({ color:lin3(0x8a6644), roughness:1, flatShading:true });
+  const chunkMats = [soilMat, darkSoil, topSoil, soilMat];
+  // 三種不規則的土塊形狀（用位置算出來的起伏，共用頂點才不會裂開）
+  const chunkGeos = [0, 1, 2].map(s => {
+    const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++){
+      const x = p.getX(k), y = p.getY(k), z = p.getZ(k);
+      const n = 1 + 0.2 * Math.sin(x * 4.7 + s * 2.1 + y * 3.3) * Math.cos(z * 5.1 - s * 1.3) + 0.08 * Math.sin(y * 9 + z * 7 + s);
+      p.setXYZ(k, x * n, y * n * 0.78, z * n);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  const bladeGeo = new THREE.ConeGeometry(0.07, 0.95, 4); bladeGeo.translate(0, 0.47, 0);
+  const coverG = new THREE.Group(); mound.add(coverG);
+  const chunks = [], UP = new THREE.Vector3(0, 1, 0);
+  function addChunk(d, r, s, inner){
+    const m = new THREE.Mesh(chunkGeos[chunks.length % 3], inner ? darkSoil : chunkMats[chunks.length % 4]);
+    const q = new THREE.Quaternion().setFromUnitVectors(UP, d).multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd(0, 6.28)));
+    const c = { m, home:d.clone().multiplyScalar(r), q, s, v:new THREE.Vector3(), spin:new THREE.Vector3(), on:true, fly:false, popAt:0, age:0 };
+    m.userData.c = c;
+    if (!inner && d.y > 0.72 && Math.random() < 0.35){
+      for (let b = 0; b < 2 + (Math.random() < 0.5 ? 1 : 0); b++){
+        const bl = new THREE.Mesh(bladeGeo, grassMat);
+        bl.position.set(rnd(-0.3, 0.3), 0.6, rnd(-0.3, 0.3)); bl.rotation.set(rnd(-0.45, 0.45), 0, rnd(-0.45, 0.45));
+        m.add(bl);
+      }
+    }
+    coverG.add(m); chunks.push(c);
+  }
+  (function(){
+    // 外層：土堆前半邊鋪滿土塊（黃金角分佈，間距平均才不會有破洞）；內層再補一圈較深的土
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    [[1000, 0.98, 0.15, 0.2, false], [440, 0.74, 0.16, 0.21, true]].forEach(([M, rr, s0, s1, inner]) => {
+      for (let k = 0; k < M; k++){
+        const y = 1 - (k + 0.5) / M * 2, r = Math.sqrt(1 - y * y), th = golden * k;
+        const d = new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r);
+        if (d.y < -0.02 || d.z < -0.04) continue;
+        addChunk(d, MR * rr * rnd(0.97, 1.03), rnd(s0, s1), inner);
+      }
+    });
+  })();
+  let coverN = chunks.length, coverLeft = 0, lastPop = 0;
+  function coverReset(show){
+    chunks.forEach(c => {
+      if (c.m.parent !== coverG) coverG.add(c.m);
+      c.m.position.copy(c.home); c.m.quaternion.copy(c.q); c.m.scale.setScalar(c.s); c.age = -1;
+      c.on = show; c.fly = false; c.popAt = 0; c.m.visible = show;
+    });
+    coverN = chunks.length; coverLeft = show ? coverN : 0;
+  }
+  const coverFrac = () => coverN ? 1 - coverLeft / coverN : 1;
+  const leakNow = () => coverLeft > 0 ? coverFrac() : 0;
+  const center = new THREE.Vector3(0, 0.2, 0);
+  // 一塊土被撥開：脫離土堆、往外和往鏡頭噴出、翻滾，帶出土粒和一小團塵煙
+  function pop(c, push, k){
+    if (!c.on) return;
+    c.on = false; coverLeft--;
+    sc.attach(c.m);
+    tmp.copy(c.m.position).sub(center).normalize();
+    tmp.z *= 0.35; tmp.normalize();   // 往兩側和上方噴，少往鏡頭飛（太近會變得巨大）
+    c.v.copy(tmp).multiplyScalar(k * rnd(1.0, 2.2));
+    c.v.y += k * rnd(1.4, 2.8);
+    c.v.z += k * rnd(0.05, 0.45);   // 稍微往鏡頭噴，太多會變得巨大
+    if (push) c.v.add(push);
+    c.spin.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8)).multiplyScalar(k);
+    c.fly = true; c.age = 0; c.ws = c.m.scale.x; c.crumbled = false;
+    emitGrains(c.m.position, Math.round(6 + 8 * k), 1.1 * k, 1.6 * k);
+    if (Math.random() < 0.6) emitDust(c.m.position, 0.55 + 0.3 * k);
+    const now = performance.now();
+    if (now - lastPop > 45){ lastPop = now; tone(80 + Math.random() * 90, 0, 0.07, 'triangle', 0.035); }
+  }
+  // 沒在撥、或用鍵盤挖：土從頂上和外層開始鬆落
+  function coverTo(f, gentle){
+    let guard = 0;
+    while (coverLeft > 0 && coverFrac() < f && guard++ < 400){
+      let best = null, bs = -1;
+      for (let t = 0; t < 8; t++){
+        const c = chunks[Math.floor(Math.random() * chunks.length)];
+        if (!c.on) continue;
+        const sc2 = c.home.y + c.home.length() + Math.random() * 0.6;
+        if (sc2 > bs){ bs = sc2; best = c; }
+      }
+      if (!best) best = chunks.find(c => c.on);
+      if (!best) break;
+      pop(best, null, gentle ? 0.45 : 1);
+    }
+  }
+  // 手指撥到哪裡：從畫面位置往場景打幾條射線，打到的土塊就飛出去，方向跟著手指
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const OFFS = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]];
+  function digAt(cx, cy, rad, dx, dy){
+    if (!coverLeft) return 0;
+    const r = canvas.getBoundingClientRect();
+    const live = chunks.filter(c => c.on).map(c => c.m);
+    const push = new THREE.Vector3(dx || 0, -(dy || 0), 0).multiplyScalar(0.06).clampLength(0, 2.4);
+    let n = 0;
+    for (const o of OFFS){
+      ndc.set((cx + o[0] * rad - r.left) / r.width * 2 - 1, -(cy + o[1] * rad - r.top) / r.height * 2 + 1);
+      ray.setFromCamera(ndc, cam);
+      const hit = ray.intersectObjects(live, false)[0];
+      if (hit && hit.object.userData.c.on){ pop(hit.object.userData.c, push, 1); n++; }
+    }
+    return n;
+  }
+  // 挖開了：剩下的土在 0.35 秒內一起炸開
+  function coverClear(){
+    if (reduce){ chunks.forEach(c => { if (c.on){ c.on = false; c.m.visible = false; } }); coverLeft = 0; return; }
+    if (!coverLeft) return;
+    chunks.forEach(c => { if (c.on) c.popAt = T + Math.random() * 0.35; });
+    emitDust(tmp3.set(0, 0.45, 0.7), 1.5); shock(0.7);
+    sfx.dig();
+  }
+
+  // 粒子共用的圓點貼圖
+  const dotTex = radialTexture([[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]);
+  // 土粒
+  const GN = 700, gPos = new Float32Array(GN * 3).fill(-99), gCol = new Float32Array(GN * 3), gVel = new Float32Array(GN * 3), gLife = new Float32Array(GN);
+  const grainGeo = new THREE.BufferGeometry();
+  grainGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  grainGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+  const grains = new THREE.Points(grainGeo, new THREE.PointsMaterial({ size:0.05, map:dotTex, vertexColors:true, alphaTest:0.4 }));
+  grains.frustumCulled = false; sc.add(grains);
+  const GRAIN_COLS = [0x6b4a2b, 0x4a321c, 0x8a6644, 0xa38059, 0x3a2614].map(lin3);
+  let gi = 0;
+  function emitGrains(p, n, spread, up){
+    for (let k = 0; k < n; k++){
+      const i = gi++ % GN, j = i * 3, c = GRAIN_COLS[Math.floor(Math.random() * GRAIN_COLS.length)];
+      gPos[j] = p.x + rnd(-0.05, 0.05); gPos[j + 1] = p.y + rnd(-0.05, 0.05); gPos[j + 2] = p.z + rnd(-0.05, 0.05);
+      gVel[j] = rnd(-1, 1) * spread; gVel[j + 1] = rnd(0.3, 1) * up; gVel[j + 2] = rnd(-0.6, 1.2) * spread;
+      gCol[j] = c.r; gCol[j + 1] = c.g; gCol[j + 2] = c.b;
+      gLife[i] = rnd(0.9, 1.8);
+    }
+  }
+  // 光點：稀有度的顏色，會閃爍、慢慢上升
+  const SN = 520, sPos = new Float32Array(SN * 3).fill(-99), sCol = new Float32Array(SN * 3), sVel = new Float32Array(SN * 3), sLife = new Float32Array(SN), sMax = new Float32Array(SN), sPh = new Float32Array(SN);
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  sparkGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+  const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size:0.1, map:dotTex, vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false }));
+  sparks.frustumCulled = false; sc.add(sparks);
+  // 像素模式：土粒和光點改成方塊，尺寸放大一點，低解析度下才不會消失
+  function pixelParticles(on){
+    grains.material.map = on ? null : dotTex; grains.material.size = on ? 0.075 : 0.05; grains.material.alphaTest = on ? 0 : 0.4; grains.material.needsUpdate = true;
+    sparks.material.map = on ? null : dotTex; sparks.material.size = on ? 0.09 : 0.1; sparks.material.needsUpdate = true;
+  }
+  pixelParticles(PIXEL.on);
+  pixelHooks.push(on => { pixelParticles(on); r3.setPixelRatio(pixelRatioFor(1.5)); fitKey = ''; });
+  let si2 = 0, sparkAcc = 0;
+  function emitSparks(p, n, speed, rise, spread){
+    for (let k = 0; k < n; k++){
+      const i = si2++ % SN, j = i * 3;
+      sPos[j] = p.x + rnd(-1, 1) * spread; sPos[j + 1] = p.y + rnd(-1, 1) * spread; sPos[j + 2] = p.z + rnd(-1, 1) * spread;
+      tmp4.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-0.5, 1)).normalize().multiplyScalar(speed * rnd(0.3, 1));
+      sVel[j] = tmp4.x; sVel[j + 1] = tmp4.y + rise; sVel[j + 2] = tmp4.z;
+      sLife[i] = sMax[i] = rnd(0.8, 1.9); sPh[i] = rnd(0, 6.28);
+    }
+  }
+  // 塵煙：一團團變大、變淡
+  const dustTex = radialTexture([[0, 'rgba(150,115,80,0.7)'], [0.5, 'rgba(130,100,70,0.3)'], [1, 'rgba(120,90,60,0)']]);
+  const dusts = [];
+  for (let k = 0; k < 44; k++){
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:dustTex, transparent:true, depthWrite:false, opacity:0 }));
+    s.visible = false; sc.add(s);
+    dusts.push({ s, v:new THREE.Vector3(), life:0, max:1, size:1 });
+  }
+  let di = 0;
+  function emitDust(p, size, vel){
+    const d = dusts[di++ % dusts.length];
+    d.s.position.copy(p);
+    if (vel) d.v.copy(vel); else d.v.set(rnd(-0.3, 0.3), rnd(0.2, 0.5), rnd(0, 0.4));
+    d.life = d.max = rnd(0.9, 1.5); d.size = size; d.s.visible = true; d.s.material.rotation = rnd(0, 6);
+  }
+  // 羽化衝擊波：地面上擴散的光環
+  const shockMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false });
+  const shockM = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64).rotateX(-Math.PI / 2), shockMat);
+  shockM.position.y = 0.03; sc.add(shockM);
+  let shockT = -1, shockK = 1;
+  function shock(k){ shockT = 0; shockK = k; }
+  // 光芒：從蛹室放射出來，被前面的土塊擋住，只有縫隙看得到
+  const rayTex = (function(){
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.translate(128, 128);
+    for (let k = 0; k < 22; k++){
+      g.rotate(Math.PI * 2 / 22);
+      const w = 4 + Math.random() * 12, L = 70 + Math.random() * 56, gr = g.createLinearGradient(0, 0, 0, -L);
+      gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(-w * 0.1, 0); g.lineTo(-w / 2, -L); g.lineTo(w / 2, -L); g.lineTo(w * 0.1, 0); g.fill();
+    }
+    const rg = g.createRadialGradient(0, 0, 0, 0, 0, 44); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(-44, -44, 88, 88);
+    return new THREE.CanvasTexture(c);
+  })();
+  const rays = new THREE.Sprite(new THREE.SpriteMaterial({ map:rayTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false, opacity:0 }));
+  sc.add(rays);
+  let rayK = 0, tier = 0, shake = 0, burstT = -1;
+  const camBase = cam.position.clone(), camLook = new THREE.Vector3(0, 0.4, 0);
+  function randomGap(){
+    for (let t = 0; t < 10; t++){
+      const c = chunks[Math.floor(Math.random() * chunks.length)];
+      if (!c.on) return coverG.localToWorld(tmp4.copy(c.home));
+    }
+    return null;
+  }
+  // 成蟲鑽出地面：土往上噴、塵煙繞一圈散開、衝擊波、光點，越稀有越壯觀
+  function emergeFX(){
+    if (reduce) return;
+    emitGrains(tmp3.set(0, MR * mound.scale.y * 0.8, -0.1), 240, 1.6, 4.4);
+    for (let k = 0; k < 12; k++){
+      const a = k / 12 * Math.PI * 2;
+      emitDust(tmp3.set(Math.cos(a) * 0.9, 0.15, Math.sin(a) * 0.9), 1.1, new THREE.Vector3(Math.cos(a) * 1.3, 0.25, Math.sin(a) * 1.3));
+    }
+    shock(1 + tier * 0.6);
+    emitSparks(tmp3.set(0, 0.6, 0.1), [50, 140, 280][tier], 1.8 + tier * 0.8, 1.2, 0.3);
+    shake = [0.012, 0.03, 0.065][tier];
+    burstT = 0;
+  }
+  // 光突然變色：一圈光點噴出、衝擊波、鏡頭一震
+  function surge(){
+    if (reduce) return;
+    emitSparks(tmp3.set(0, CH.y * mound.scale.y, 0.1), 180, 2.4, 0.9, 0.2);
+    emitDust(tmp3.set(0, 0.3, 0.6), 1.4);
+    shock(1.4); shake = 0.045; rayK = 1.7;
+  }
+  function fxReset(show){
+    coverReset(show);
+    gLife.fill(0); gPos.fill(-99); sLife.fill(0); sPos.fill(-99);
+    grainGeo.attributes.position.needsUpdate = true; sparkGeo.attributes.position.needsUpdate = true;
+    dusts.forEach(d => { d.life = 0; d.s.visible = false; });
+    shockT = -1; shockMat.opacity = 0; rayK = 0; shake = 0; burstT = -1; sparkAcc = 0;
+  }
+  function fxStep(dt, opening){
+    // 土塊：重力、空氣阻力、翻滾、落地彈一下
+    chunks.forEach(c => {
+      if (c.on && c.popAt && T >= c.popAt){ c.popAt = 0; pop(c, null, 1.35); }
+      if (c.on || c.age < 0) return;
+      c.age += dt;
+      // 飛出去一下之後碎成土粒散掉，不會堆在蛹室前面擋住視線
+      if (c.age > 0.85){
+        const k = Math.min(1, (c.age - 0.85) / 0.4);
+        if (!c.crumbled){ c.crumbled = true; emitGrains(c.m.position, 10, 0.5, 0.6); if (Math.random() < 0.5) emitDust(c.m.position, 0.5); }
+        c.m.scale.setScalar(Math.max(0.0001, c.ws * (1 - k)));
+        if (k >= 1){ c.m.visible = false; c.age = -1; c.fly = false; return; }
+      }
+      if (!c.fly) return;
+      c.v.y -= 9.8 * dt; c.v.multiplyScalar(1 - 0.4 * dt);
+      c.m.position.addScaledVector(c.v, dt);
+      c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt; c.m.rotation.z += c.spin.z * dt;
+      const p = c.m.position, fl = (p.z > 0 ? 0 : groundY(p.x, p.z)) + c.m.scale.y * 0.7;
+      if (p.y < fl){
+        p.y = fl;
+        if (c.v.y < -1.2){ c.v.y *= -0.32; c.v.x *= 0.6; c.v.z *= 0.6; c.spin.multiplyScalar(0.5); emitGrains(p, 4, 0.6, 0.8); if (Math.random() < 0.3) emitDust(p, 0.45); }
+        else { c.v.set(0, 0, 0); c.fly = false; }
+      }
+    });
+    // 土粒
+    for (let i = 0; i < GN; i++){
+      if (gLife[i] <= 0) continue;
+      const j = i * 3; gLife[i] -= dt;
+      if (gLife[i] <= 0){ gPos[j + 1] = -99; continue; }
+      gVel[j + 1] -= 9.8 * dt;
+      gPos[j] += gVel[j] * dt; gPos[j + 1] += gVel[j + 1] * dt; gPos[j + 2] += gVel[j + 2] * dt;
+      const fl = (gPos[j + 2] > 0 ? 0 : groundY(gPos[j], gPos[j + 2])) + 0.015;
+      if (gPos[j + 1] < fl){ gPos[j + 1] = fl; gVel[j + 1] *= -0.25; gVel[j] *= 0.5; gVel[j + 2] *= 0.5; }
+    }
+    grainGeo.attributes.position.needsUpdate = true; grainGeo.attributes.color.needsUpdate = true;
+    // 縫隙透出來的光點：撥得越開、稀有度越高，冒得越多
+    const leak = leakNow();
+    if (leak > 0.04 && !reduce){
+      sparkAcc += dt * leak * (4 + tier * 9);
+      while (sparkAcc > 1){ sparkAcc--; const g = randomGap(); if (g) emitSparks(g, 1, 0.2, 0.55, 0.05); }
+    }
+    if (opening && burstT >= 0){
+      burstT += dt;
+      if (tier === 2 && burstT < 1.8) emitSparks(tmp3.set(rnd(-1.4, 1.4), 2.4, rnd(-0.4, 0.8)), 3, 0.3, -0.9, 0.2);   // SSR：金色光點像雨一樣落下
+      if (tier >= 1 && burstT < 1.0) emitSparks(tmp3.set(0, 0.7, 0.1), 2, 1.2, 1.0, 0.2);
+    }
+    for (let i = 0; i < SN; i++){
+      if (sLife[i] <= 0) continue;
+      const j = i * 3; sLife[i] -= dt;
+      if (sLife[i] <= 0){ sPos[j + 1] = -99; sCol[j] = sCol[j + 1] = sCol[j + 2] = 0; continue; }
+      const drag = 1 - 1.1 * dt;
+      sVel[j] *= drag; sVel[j + 1] *= drag; sVel[j + 2] *= drag;
+      sPos[j] += sVel[j] * dt + Math.sin(T * 2 + sPh[i]) * 0.003; sPos[j + 1] += sVel[j + 1] * dt; sPos[j + 2] += sVel[j + 2] * dt;
+      const f = sLife[i] / sMax[i], k = Math.min(1, f * 1.8) * (0.55 + 0.45 * Math.sin(T * 18 + sPh[i])) * 1.7;
+      sCol[j] = glowCol.r * k; sCol[j + 1] = glowCol.g * k; sCol[j + 2] = glowCol.b * k;
+    }
+    sparkGeo.attributes.position.needsUpdate = true; sparkGeo.attributes.color.needsUpdate = true;
+    // 塵煙
+    dusts.forEach(d => {
+      if (d.life <= 0) return;
+      d.life -= dt;
+      if (d.life <= 0){ d.s.visible = false; return; }
+      const f = d.life / d.max;
+      d.s.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - 1.5 * dt);
+      d.s.scale.setScalar(d.size * (0.35 + (1 - f) * 0.9));
+      d.s.material.opacity = 0.75 * Math.min(1, f * 1.5) * Math.min(1, (1 - f) * 6 + 0.2);
+    });
+    // 衝擊波
+    if (shockT >= 0){
+      shockT += dt;
+      const u = shockT / 0.8;
+      if (u >= 1){ shockT = -1; shockMat.opacity = 0; }
+      else { shockM.scale.setScalar(0.3 + u * 2.6 * shockK); shockMat.opacity = (1 - u) * 0.85; shockMat.color.copy(glowCol); }
+    }
+    // 光芒：撥土時從縫隙透出，可以羽化時微微亮，羽化瞬間爆開
+    const rayGoal = coverLeft > 0 ? Math.min(1, leak * 1.7) * 0.85 : opening ? 1.4 : readyK * 0.55;
+    rayK += (rayGoal - rayK) * Math.min(1, dt * (opening ? 8 : 3));
+    rays.material.opacity = Math.min(1, rayK);
+    rays.material.color.copy(glowCol);
+    rays.material.rotation += dt * (0.25 + tier * 0.25);
+    const rs = (1.3 + tier * 0.5) * (opening ? 1 + Math.min(1.6, openT * 2.2) : 1) * (0.92 + 0.08 * Math.sin(T * 3));
+    rays.scale.set(rs, rs, 1);
+    rays.position.set(0, CH.y * mound.scale.y, 0.05);
+    // 鏡頭震動
+    shake *= Math.pow(0.03, dt);
+    cam.position.copy(camBase);
+    if (shake > 0.0008 && !reduce){ cam.position.x += rnd(-1, 1) * shake; cam.position.y += rnd(-1, 1) * shake; }
+    cam.lookAt(camLook);
+  }
+
 
   let running = false, T = 0, last3 = 0, openT = 0, readyK = 0, burstDone = false;
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   function begin(){
-    const w = canvas.clientWidth || 340, hh = canvas.clientHeight || 340;
-    r3.setSize(w, hh, false);
-    cam.aspect = w / hh; cam.updateProjectionMatrix();
+    fitKey = ''; fit();
     mound.scale.set(0.001, 0.001, 0.001);
     resetClumps();
+    fxReset(!reduce);
     T = reduce ? 3 : 0; openT = 0; readyK = 0; burstDone = reduce; paceF = 1;
     if (reduce){ mound.scale.set(1.1, MY, 1.1); }
     halfR.position.set(0, 0, 0); halfL.position.set(0, 0, 0); halfR.rotation.set(0, 0, 0); halfL.rotation.set(0, 0, 0);
@@ -2455,6 +3331,7 @@ const pupa3d = (function(){
         launch(c, 2.2 + Math.random() * 2.6, 0.4 + Math.random() * 1.0);
       });
       sfx.dig();
+      emergeFX();
     }
     const S = 0.5 * grow;
     const twist = shaking ? Math.sin(T * 17) * 0.28 : ready ? Math.sin(T * 6) * 0.08 : Math.sin(T * 1.3) * 0.05;
@@ -2486,7 +3363,7 @@ const pupa3d = (function(){
     }));
     readyK += ((ready || opening ? 1 : 0) - readyK) * Math.min(1, dt * 4);
     glowLight.color.copy(glowCol);
-    glowLight.intensity = readyK * 2.4 + (opening ? 4 : 0);
+    glowLight.intensity = readyK * 2.4 + (opening ? 4 : 0) + leakNow() * 1.8;
     crackMat.color.copy(glowCol).lerp(new THREE.Color(0xffffff), 0.55);
     crackMat.opacity = opening ? 0 : readyK * (0.75 + 0.25 * Math.sin(T * 8));
 
@@ -2500,13 +3377,15 @@ const pupa3d = (function(){
       core.scale.setScalar(0.4 + 3.2 * o);
     }
 
+    fxStep(dt, opening);
+    fit();
     pupa.updateMatrixWorld(true);
     planeR.copy(baseR).applyMatrix4(halfR.matrixWorld);
     planeL.copy(baseL).applyMatrix4(halfL.matrixWorld);
-    r3.render(sc, cam);
+    render3(sc, cam);
     requestAnimationFrame(loop);
   }
-  return { begin, skin, glow, pace };
+  return { begin, skin, glow, pace, digAt, coverTo, coverFrac, coverClear, surge };
 })();
 
 function pupaSkin(name){
@@ -2517,73 +3396,11 @@ function pupaSkin(name){
 // 光色與蛹的顏色一起升級，看蛹就知道稀有度
 // 震動：只在玩家碰過畫面之後才震（瀏覽器規定），不支援的裝置就略過
 function buzz(p){ if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); }
-/* 開箱前的土層：拖過去就擦掉一塊，擦開的比例就是進度 */
+/* 開箱前的土層：3D 土塊蓋住蛹室，手指撥到的土塊會飛出去，撥開的比例就是進度 */
 const soil = (function(){
-  const cv = $('soil'), g = cv.getContext('2d'), GN = 14;
-  let on = false, cells = null, total = 0, cleared = 0, onProg = null, last = null, lastBuzz = 0, auto = 0, autoT = 0, need = 0.55;
-  function size(){
-    const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.max(1, Math.round(r.width * d)); cv.height = Math.max(1, Math.round(r.height * d));
-    return { w:cv.width, h:cv.height, d };
-  }
-  // 圓丘：底邊微彎、上面是圓頂，和後面的土堆輪廓一樣
-  function dome(w, h){
-    g.beginPath();
-    g.moveTo(w * 0.03, h * 0.8);
-    g.bezierCurveTo(w * 0.06, h * 0.2, w * 0.94, h * 0.2, w * 0.97, h * 0.8);
-    g.quadraticCurveTo(w * 0.5, h * 0.9, w * 0.03, h * 0.8);
-    g.closePath();
-  }
-  function paint(){
-    const { w, h } = size();
-    g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, w, h);
-    // 土堆的形狀：下寬上窄的圓丘，把整個蛹室蓋住
-    g.save();
-    dome(w, h); g.clip();
-    const grd = g.createLinearGradient(0, h * 0.2, 0, h);
-    grd.addColorStop(0, '#8a6644'); grd.addColorStop(0.5, '#6b4b30'); grd.addColorStop(1, '#4e3522');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 900; k++){
-      const x = Math.random() * w, y = h * 0.18 + Math.random() * h * 0.82, s = Math.random() * w * 0.008 + 0.5;
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(40,25,12,.35)' : 'rgba(190,150,105,.3)';
-      g.fillRect(x, y, s, s);
-    }
-    for (let k = 0; k < 26; k++){
-      const x = w * (0.1 + Math.random() * 0.8), y = h * (0.3 + Math.random() * 0.6), r = w * (0.006 + Math.random() * 0.014);
-      g.fillStyle = 'rgba(' + (120 + Math.random() * 50 | 0) + ',' + (100 + Math.random() * 40 | 0) + ',80,.85)';
-      g.beginPath(); g.ellipse(x, y, r * 1.3, r, Math.random() * 3, 0, Math.PI * 2); g.fill();
-    }
-    g.restore();
-    // 只算土堆範圍內的格子
-    cells = []; total = 0; cleared = 0;
-    dome(w, h);
-    for (let y = 0; y < GN; y++) for (let x = 0; x < GN; x++){
-      const inside = g.isPointInPath((x + 0.5) / GN * w, (y + 0.5) / GN * h);
-      cells.push(inside ? 1 : 0); if (inside) total++;
-    }
-  }
-  function erase(px, py, rad){
-    const { width:w, height:h } = cv, r = cv.getBoundingClientRect(), sx = w / r.width;
-    const x = (px - r.left) * sx, y = (py - r.top) * sx, R = rad * sx;
-    g.globalCompositeOperation = 'destination-out';
-    for (let k = 0; k < 4; k++){
-      const jx = x + (Math.random() - 0.5) * R * 0.6, jy = y + (Math.random() - 0.5) * R * 0.6, rr = R * (0.55 + Math.random() * 0.45);
-      const gr = g.createRadialGradient(jx, jy, 0, jx, jy, rr);
-      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.7, 'rgba(0,0,0,.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr; g.beginPath(); g.arc(jx, jy, rr, 0, Math.PI * 2); g.fill();
-    }
-    // 標記擦到的格子
-    const u = (px - r.left) / r.width, v = (py - r.top) / r.height, ru = rad / r.width * 0.85;
-    for (let yy = 0; yy < GN; yy++) for (let xx = 0; xx < GN; xx++){
-      const id = yy * GN + xx;
-      if (cells[id] !== 1) continue;
-      const du = (xx + 0.5) / GN - u, dv = (yy + 0.5) / GN - v;
-      if (du * du + dv * dv < ru * ru){ cells[id] = 2; cleared++; }
-    }
-    report();
-  }
-  function progress(){ return Math.min(1, Math.max(cleared / (total * need), auto)); }
+  const NEED = 0.6;   // 撥掉六成土塊就算挖開，剩下的會自己炸開
+  let on = false, onProg = null, last = null, lastBuzz = 0, auto = 0, autoT = 0;
+  function progress(){ return Math.min(1, Math.max(pupa3d.coverFrac() / NEED, auto)); }
   function report(){
     const p = progress();
     if (p - lastBuzz > 0.1){ lastBuzz = p; buzz(8); tone(180 + p * 220, 0, 0.05, 'triangle', 0.03); }
@@ -2592,13 +3409,12 @@ const soil = (function(){
   }
   function start(cb){
     on = true; onProg = cb; last = null; lastBuzz = 0; auto = 0; autoT = performance.now();
-    cv.classList.remove('gone'); gachaEl.classList.add('brushing');
-    paint();
-    // 都不動的話，土也會自己慢慢鬆開（大約 12 秒），不會卡住
+    gachaEl.classList.add('brushing');
+    // 都不動的話，土也會自己慢慢鬆落（大約 12 秒），不會卡住
     (function drift(){
       if (!on) return;
       const t = (performance.now() - autoT) / 1000;
-      if (t > 3){ auto = Math.min(1, (t - 3) / 9); report(); }
+      if (t > 3){ auto = Math.min(1, (t - 3) / 9); pupa3d.coverTo(auto * NEED, true); report(); }
       requestAnimationFrame(drift);
     })();
   }
@@ -2607,11 +3423,12 @@ const soil = (function(){
     if (!on) return;
     if (last) swallow = true;   // 手指還按著土就挖完了：放開時那一下不算「點擊羽化」
     on = false; onProg = null; last = null; gachaEl.classList.remove('brushing');
-    cv.classList.add('gone');
+    pupa3d.coverClear();
   }
   function dig(n){   // 鍵盤或沒有指標時：一次挖掉一大塊
     if (!on) return;
-    auto = Math.min(1, progress() + 0.18 * (n || 1)); report();
+    auto = Math.min(1, progress() + 0.18 * (n || 1));
+    pupa3d.coverTo(auto * NEED); report();
   }
   gachaEl.addEventListener('pointerdown', e => {
     if (!on) return;
@@ -2622,21 +3439,22 @@ const soil = (function(){
     if (!on || !last) return;
     const dx = e.clientX - last.x, dy = e.clientY - last.y, d = Math.hypot(dx, dy);
     if (d < 4) return;
-    const steps = Math.ceil(d / 10), from = last;
-    for (let k = 1; k <= steps && on; k++) erase(from.x + dx * k / steps, from.y + dy * k / steps, 30);
-    if (!last) return;   // 這一筆就把土挖完了
+    const steps = Math.ceil(d / 14), from = last;
+    for (let k = 1; k <= steps && on; k++) pupa3d.digAt(from.x + dx * k / steps, from.y + dy * k / steps, 22, dx / steps, dy / steps);
+    if (!last) return;
     last.moved += d; last.x = e.clientX; last.y = e.clientY;
     autoT = performance.now();
+    report();
   });
   gachaEl.addEventListener('pointerup', e => {
     if (!on || !last) return;
-    // 沒怎麼拖就放開 = 點一下：在點的位置挖掉一大塊（點在土堆外就挖中間）
+    // 沒怎麼拖就放開 = 點一下：在點的位置敲掉一塊（點在土堆外就隨機鬆掉一些）
     if (last.moved < 8){
-      const r = cv.getBoundingClientRect(), inBox = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
-      const x = inBox ? e.clientX : r.left + r.width * (0.25 + Math.random() * 0.5), y = inBox ? e.clientY : r.top + r.height * (0.4 + Math.random() * 0.4);
-      erase(x, y, 46); sfx.tap();
+      if (!pupa3d.digAt(e.clientX, e.clientY, 40, 0, 0)) pupa3d.coverTo(pupa3d.coverFrac() + 0.05);
+      sfx.tap();
     }
     last = null; autoT = performance.now();
+    report();
   });
   function eat(){ const s = swallow; swallow = false; return s; }
   gachaEl.addEventListener('pointerdown', () => { if (!on) swallow = false; }, true);
@@ -2650,6 +3468,7 @@ function setGlow(rar){
   pupaSkin(rar === 'R' && save.complete ? 'GOLD' : rar);
 }
 pupaSkin(save.complete ? 'GOLD' : 'R');
+function tintGlow(c){ document.documentElement.style.setProperty('--glow', c); pupa3d.glow(c); }   // 只換光色、不換蛹的外觀
 let reelSkip = null, glowTimers = [];
 
 /* 輪盤：做一長排隨機標本圖示，讓抽中的那格剛好停在指針下 */
@@ -2762,11 +3581,15 @@ function pull(count){
   tipEl.textContent = manual ? (count > 1 ? '十隻標本埋在土裡…' : '蛹埋在土裡…') + '用手指撥開泥土（點擊也可以）' : '蛹在動了…';
   glowTimers.forEach(clearTimeout);
   glowTimers = [];
-  let hintLv = 0;
+  let hintLv = 0, warm = false;
+  // SSR 有四成機率「裝成 SR」：光一路是綠的，挖開後才突然翻成金色
+  const fake = rar === 'SSR' && !reduce && Math.random() < 0.4;
   // 撥得越開，裂縫漏出的光越接近真正的稀有度：素白 → 青綠 → 金
   const hint = p => {
-    const lv = rar === 'SSR' ? (p > 0.75 ? 2 : p > 0.4 ? 1 : 0) : rar === 'SR' ? (p > 0.45 ? 1 : 0) : 0;
+    const lv = rar === 'SSR' ? (fake ? (p > 0.45 ? 1 : 0) : p > 0.75 ? 2 : p > 0.4 ? 1 : 0) : rar === 'SR' ? (p > 0.45 ? 1 : 0) : 0;
     if (lv > hintLv){ hintLv = lv; setGlow(lv === 2 ? 'SSR' : 'SR'); sfx.up(); }
+    // 真的 SSR：一開始挖，素白的光就偷偷帶一點暖金（眼尖的人會發現）
+    else if (rar === 'SSR' && !fake && !warm && hintLv === 0 && p > 0.1){ warm = true; tintGlow('#f6e4ac'); }
   };
   const spin = wait(manual ? 0 : 350).then(() => {
     const p = spinReel(i, reduce ? 300 : 4200, manual);
@@ -2774,11 +3597,22 @@ function pull(count){
     return p;
   });
 
-  Promise.all([spin, ready]).then(() => {
+  Promise.all([spin, ready]).then(async () => {
     soil.clear();
     glowTimers.forEach(clearTimeout);
     glowTimers = [];
-    if (rar !== 'R') sfx.up();
+    if (fake){
+      // 先讓人以為是 SR……停一拍，光從綠翻成金
+      setGlow('SR');
+      crateEl.className = 'crate ready';
+      tipEl.textContent = '……光的顏色好像在變';
+      await wait(1300);
+      setGlow('SSR'); pupa3d.surge();
+      sfx.up(); setTimeout(() => sfx.up(), 140); tone(1568, 0.28, 0.7, 'sine', 0.05);
+      buzz([20, 40, 30, 40, 70]);
+      const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+      await wait(700);
+    } else if (rar !== 'R') sfx.up();
     setGlow(rar);
     crateEl.className = 'crate ready';
     gachaEl.classList.add('ready');
@@ -2811,6 +3645,103 @@ function pull(count){
   });
 }
 
+/* ── 十連的土堆卡背：畫一次低多邊形的小土堆，存成圖片重複使用 ── */
+let soilArt = null;
+function soilBack(){
+  if (soilArt) return soilArt;
+  const c = document.createElement('canvas'); c.width = 160; c.height = 200;
+  const g = c.getContext('2d'), cols = ['#8a6644', '#6b4a2b', '#a38059', '#7a5636', '#5a3d22', '#94704a'];
+  const cx = 80, by = 168, rx = 66, ry = 92;
+  // 地面的影子
+  g.fillStyle = 'rgba(60,45,25,.18)'; g.beginPath(); g.ellipse(cx, by + 6, rx + 4, 12, 0, 0, Math.PI * 2); g.fill();
+  // 土堆由很多小多邊形拼成，下面暗、上面亮
+  for (let k = 0; k < 120; k++){
+    const a = Math.random() * Math.PI, rr = Math.sqrt(Math.random());
+    const x = cx + Math.cos(a) * rx * rr, y = by - Math.sin(a) * ry * rr, s = 9 + Math.random() * 12;
+    const top = 1 - (by - y) / ry;
+    g.fillStyle = cols[Math.floor(Math.random() * cols.length)];
+    g.globalAlpha = 1; g.beginPath();
+    for (let p = 0; p < 6; p++){ const t = p / 6 * Math.PI * 2 + Math.random() * 0.5, q = s * (0.6 + Math.random() * 0.5); g.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q * 0.8); }
+    g.fill();
+    g.fillStyle = 'rgba(30,18,8,' + (top * 0.25).toFixed(2) + ')'; g.fill();
+  }
+  // 頂上幾根草
+  g.strokeStyle = '#7fb35a'; g.lineWidth = 3; g.lineCap = 'round';
+  for (let k = 0; k < 7; k++){ const x = cx - 26 + k * 9 + Math.random() * 4; g.beginPath(); g.moveTo(x, by - ry + 14 + Math.abs(k - 3) * 4); g.quadraticCurveTo(x + (Math.random() - 0.5) * 10, by - ry - 4, x + (Math.random() - 0.5) * 18, by - ry - 14 - Math.random() * 10); g.stroke(); }
+  return (soilArt = c.toDataURL());
+}
+/* 挖開一堆土：土塊往外噴、土粒落下、一團塵煙；SR 以上有一道光柱，SSR 會冒出金色光點 */
+function soilBurst(el, rar, big){
+  if (reduce) return;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.6;
+  const layer = document.createElement('div'); layer.className = 'burst'; document.body.appendChild(layer);
+  const cols = ['#6b4a2b', '#4a321c', '#8a6644', '#a38059', '#5a3d22'];
+  const add = (cls, css) => { const e = document.createElement('i'); e.className = cls; e.style.cssText = css; layer.appendChild(e); return e; };
+  const n = big ? 30 : 16;
+  for (let k = 0; k < n; k++){
+    const sz = rnd(5, big ? 17 : 12), a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(50, big ? 230 : 140);
+    const pts = Array.from({ length:6 }, (x, p) => { const t = p / 6 * Math.PI * 2 + rnd(0, 0.6), q = rnd(32, 50); return (50 + Math.cos(t) * q).toFixed(0) + '% ' + (50 + Math.sin(t) * q).toFixed(0) + '%'; }).join(',');
+    const e = add('chunk', 'left:' + (cx + rnd(-r.width * 0.3, r.width * 0.3)) + 'px;top:' + cy + 'px;width:' + sz + 'px;height:' + (sz * rnd(0.7, 1)) + 'px;background:' + cols[k % 5] + ';clip-path:polygon(' + pts + ')');
+    const dx = Math.cos(a) * v, dy = Math.sin(a) * v, fall = rnd(140, 280), rot = rnd(-600, 600);
+    e.animate([
+      { transform:'translate(-50%,-50%)', opacity:1 },
+      { transform:'translate(calc(-50% + ' + (dx * 0.65) + 'px), calc(-50% + ' + (dy * 0.75) + 'px)) rotate(' + (rot * 0.5) + 'deg)', opacity:1, offset:0.35 },
+      { transform:'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + (dy * 0.3 + fall) + 'px)) rotate(' + rot + 'deg)', opacity:0 }
+    ], { duration:rnd(700, 1100), easing:'cubic-bezier(.25,.6,.45,1)', fill:'forwards' });
+  }
+  for (let k = 0; k < (big ? 4 : 2); k++){
+    const s = r.width * rnd(0.7, 1.1), e = add('puff', 'left:' + (cx + rnd(-15, 15)) + 'px;top:' + (cy + rnd(-8, 8)) + 'px;width:' + s + 'px;height:' + s + 'px');
+    e.animate([{ transform:'translate(-50%,-50%) scale(.3)', opacity:.9 }, { transform:'translate(-50%,-80%) scale(1.6)', opacity:0 }], { duration:rnd(800, 1200), easing:'ease-out', fill:'forwards' });
+  }
+  if (rar !== 'R'){
+    const e = add('beam', 'left:' + cx + 'px;top:' + (r.top + r.height) + 'px;width:' + (r.width * (big ? 1.1 : 0.7)) + 'px;height:' + (big ? 420 : 220) + 'px;--lk:' + LEAK[rar]);
+    e.animate([{ transform:'translate(-50%,-100%) scaleY(0)', opacity:1 }, { transform:'translate(-50%,-100%) scaleY(1)', opacity:1, offset:0.3 }, { transform:'translate(-50%,-100%) scaleY(1.1) scaleX(.4)', opacity:0 }], { duration:big ? 1400 : 900, easing:'ease-out', fill:'forwards' });
+  }
+  if (rar === 'SSR'){
+    for (let k = 0; k < (big ? 26 : 10); k++){
+      const e = add('spark', 'left:' + (cx + rnd(-r.width / 2, r.width / 2)) + 'px;top:' + cy + 'px');
+      e.animate([{ transform:'translate(-50%,-50%) scale(1)', opacity:1 }, { transform:'translate(calc(-50% + ' + rnd(-40, 40) + 'px), calc(-50% - ' + rnd(80, big ? 260 : 150) + 'px)) scale(.3)', opacity:0 }], { duration:rnd(900, 1500), delay:rnd(0, 250), easing:'ease-out', fill:'both' });
+    }
+  }
+  setTimeout(() => layer.remove(), 1900);
+}
+/* 新種收進圖鑑：圖示從結果卡飛進標本櫃裡的那一格，落下時那格亮一下 */
+function flyToDex(results){
+  const fresh = [];
+  results.forEach((r, n) => {
+    if (!r.isNew || fresh.some(f => f.i === r.i)) return;
+    const src = results.length > 1 ? rcEl.querySelector('.flip[data-n="' + n + '"]') : rcEl.querySelector('.rc-art');
+    const card = cardsEl.children[r.i];
+    if (src && card) fresh.push({ i:r.i, from:src.getBoundingClientRect(), card });
+  });
+  if (!fresh.length || reduce) return;
+  fresh.forEach(f => f.card.classList.add('await'));
+  fresh.forEach((f, k) => setTimeout(() => {
+    f.card.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
+    setTimeout(() => {
+      const to = f.card.getBoundingClientRect(), a = f.from;
+      const fly = document.createElement('div'); fly.className = 'flyer';
+      fly.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(specimens[f.i], f.i) + '.png)"></i>';
+      fly.style.cssText = 'left:' + (a.left + a.width / 2) + 'px;top:' + (a.top + a.height / 2) + 'px;--rc:' + RARITY[rarityOf(specimens[f.i])].color;
+      document.body.appendChild(fly);
+      const dx = to.left + to.width / 2 - (a.left + a.width / 2), dy = to.top + to.height / 2 - (a.top + a.height / 2);
+      const anim = fly.animate([
+        { transform:'translate(-50%,-50%) scale(1.3)', opacity:0 },
+        { transform:'translate(calc(-50% + ' + (dx * 0.35) + 'px), calc(-50% + ' + (dy * 0.35 - 120) + 'px)) scale(1.5) rotate(-12deg)', opacity:1, offset:0.4 },
+        { transform:'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.6) rotate(0)', opacity:1 }
+      ], { duration:900, easing:'cubic-bezier(.45,0,.3,1)', fill:'forwards' });
+      tone(660 + k * 60, 0, 0.2, 'sine', 0.035);
+      anim.onfinish = () => {
+        fly.remove();
+        f.card.classList.remove('await');
+        f.card.classList.remove('land'); void f.card.offsetWidth; f.card.classList.add('land');
+        tone(1047 + k * 80, 0, 0.25, 'triangle', 0.05); tone(1568 + k * 80, 0.07, 0.3, 'sine', 0.035);
+        buzz(12);
+      };
+    }, 320);
+  }, 350 + k * 520));
+}
+
 /* ── 羽化結果卡 ── */
 const resultEl = $('result'), rcEl = $('rc');
 let resultClose = null, flipRest = null;
@@ -2821,22 +3752,24 @@ function showResult(results, best){
   const refundTotal = results.reduce((s, r) => s + r.refund, 0);
   let html, state, stateNew;
   if (!multi){
-    html = '<div class="rc-tag">' + best.rar + '</div><div class="rc-stars">' + '★'.repeat(RARITY[best.rar].stars) + '</div>'
+    html = (best.isNew ? '<div class="rc-new" aria-hidden="true">NEW</div>' : '') + '<div class="rc-tag">' + best.rar + '</div><div class="rc-stars">' + '★'.repeat(RARITY[best.rar].stars) + '</div>'
       + '<div class="rc-art"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, best.i) + '.png)"></i></div>'
-      + '<div class="rc-name">' + esc(spec.name || spec.code) + '</div>' + (spec.latin ? '<div class="rc-latin">' + esc(spec.latin) + '</div>' : '')
+      + '<div class="rc-name">' + (best.isNew ? '<span class="nm-q">？？？</span>' : '') + '<span class="nm-r">' + esc(spec.name || spec.code) + '</span></div>' + (spec.latin ? '<div class="rc-latin">' + esc(spec.latin) + '</div>' : '')
       + (best.shiny ? '<div class="rc-shiny">✦ ' + tintOf(best.i)[0] + '異色個體' + (best.shinyNew ? ' · 首次發現' : '') + '</div>' : '');
     stateNew = best.isNew;
     state = best.isNew ? 'NEW！新標本入手' : best.refund ? '已滿級 · 換成 +' + best.refund + ' 孢子'
       : 'Lv.' + best.lv + ' ↑ 解鎖' + UNLOCKS[best.lv];
   } else {
-    // 十張蓋著的卡，一張一張翻；稀有的卡在翻開前邊緣就會發光
-    html = '<div class="rc-title">十連抽結果</div><div class="rc-sub" id="rcSub">點卡片翻開</div><div class="minis">' + results.map((r, n) => {
-      const s = specimens[r.i];
-      return '<button type="button" class="flip r-' + r.rar + '" data-n="' + n + '" style="--rc:' + RARITY[r.rar].color + ';--lk:' + LEAK[r.rar] + ';--d:' + (n * 60) + 'ms" aria-label="第 ' + (n + 1) + ' 張，點一下翻開">'
+    // 十小堆土，一堆一堆挖開；稀有的那堆土縫會透光。最好的一隻固定埋在最後一堆
+    const order = results.map((r, n) => n).filter(n => results[n] !== best).concat([results.indexOf(best)]);
+    html = '<div class="rc-title">十連抽結果</div><div class="rc-sub" id="rcSub">點一堆土挖開它</div><div class="minis">' + order.map((n, slot) => {
+      const r = results[n], s = specimens[r.i];
+      return '<button type="button" class="flip r-' + r.rar + (r === best ? ' last' : '') + '" data-n="' + n + '" style="--rc:' + RARITY[r.rar].color + ';--lk:' + LEAK[r.rar] + ';--d:' + (slot * 60) + 'ms" aria-label="' + (r === best ? '最後一堆，先挖開其他九堆' : '第 ' + (slot + 1) + ' 堆土，點一下挖開') + '">'
         + '<span class="fb"></span><div class="mini' + (r.shiny ? ' shiny' : '') + '"><span class="m-r">' + r.rar + '</span>'
         + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(s, r.i) + '.png)"></i><span class="m-n">' + esc(s.name || s.code) + '</span>'
         + (r.isNew ? '<b>NEW</b>' : '') + '</div></button>';
     }).join('') + '</div>';
+    rcEl.style.setProperty('--soil', 'url(' + soilBack() + ')');
     const newCount = results.filter(r => r.isNew).length;
     stateNew = newCount > 0;
     const shinyCount = results.filter(r => r.shiny).length;
@@ -2856,39 +3789,70 @@ function showResult(results, best){
     + '<button class="btn" id="rcAgain" type="button"' + (multi ? ' hidden' : '') + '>' + (multi ? '再十連' : '再抽一次') + '</button><button class="btn' + (multi ? '' : ' go') + '" id="rcKeep" type="button">收進圖鑑</button></div>';
   rcEl.innerHTML = html;
   flipRest = null;
+  if (!multi && best.isNew){
+    // 新種：先是一團黑色剪影，翻過來之後才「上色」，接著蓋上 NEW 印章
+    rcEl.classList.add('fresh');
+    setTimeout(() => {
+      if (!rcEl.classList.contains('fresh')) return;
+      rcEl.classList.add('lit');
+      fx.burst = Math.max(fx.burst, 0.8);
+      [784, 988, 1175, 1568].forEach((fq, k) => tone(fq, k * 0.07, 0.35, 'triangle', 0.05));
+      buzz([10, 30, 20]);
+    }, reduce ? 0 : 1200);
+  }
   if (multi){
     const flips = [...rcEl.querySelectorAll('.flip')];
     const allUp = () => {
-      $('rcState').classList.remove('wait'); $('rcSub').textContent = '全部翻開了';
+      $('rcState').classList.remove('wait'); $('rcSub').textContent = '全部挖開了';
       $('rcFlipAll').hidden = true; $('rcAgain').hidden = false; $('rcKeep').classList.add('go');
     };
+    const lastB = rcEl.querySelector('.flip.last');
+    const othersUp = () => flips.every(f => f === lastB || f.classList.contains('up'));
     const flip = (b, quiet) => {
       if (b.classList.contains('up')) return false;
+      if (b === lastB && !othersUp()){
+        // 最後一堆要等其他九堆都挖開
+        b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+        $('rcSub').textContent = '最好的一隻在最後一堆，先挖開其他九堆';
+        return false;
+      }
+      const r = results[+b.dataset.n], big = b === lastB;
+      soilBurst(b, r.rar, big);
       b.classList.add('up'); b.setAttribute('aria-label', b.querySelector('.m-n').textContent);
-      const r = results[+b.dataset.n];
       if (!quiet){
-        if (r.rar === 'SSR'){ sfx.up(); fx.burst = Math.max(fx.burst, 0.6); buzz([15, 30, 25]); }
-        else tone(r.rar === 'SR' ? 880 : 660, 0, 0.12, 'sine', 0.045);
+        tone(90 + Math.random() * 40, 0, 0.12, 'triangle', 0.05);
+        if (r.rar === 'SSR'){ sfx.up(); fx.burst = Math.max(fx.burst, big ? 1 : 0.6); buzz(big ? [20, 40, 30, 40, 70] : [15, 30, 25]); if (big) setTimeout(() => sfx.open('SSR'), 150); }
+        else tone(r.rar === 'SR' ? 880 : 660, 0.05, 0.12, 'sine', 0.045);
+        if (big && r.rar === 'SR') setTimeout(() => sfx.open('SR'), 150);
+      }
+      if (lastB && b !== lastB && othersUp()){
+        lastB.classList.add('armed'); lastB.setAttribute('aria-label', '最後一堆，點一下挖開');
+        $('rcSub').textContent = '最後一堆……';
+        tone(220, 0.1, 0.5, 'sine', 0.04); tone(330, 0.3, 0.5, 'sine', 0.04);
       }
       if (flips.every(f => f.classList.contains('up'))) allUp();
       return true;
     };
     flips.forEach(b => b.addEventListener('click', () => flip(b)));
-    // 全部翻開：一張接一張快速翻，稀有的留到最後
+    // 全部挖開：一堆接一堆快速挖，最後一堆停一拍再開
     flipRest = () => {
-      const left = flips.filter(f => !f.classList.contains('up'));
-      if (!left.length) return false;
+      const left = flips.filter(f => !f.classList.contains('up') && f !== lastB);
+      const lastLeft = lastB && !lastB.classList.contains('up');
+      if (!left.length && !lastLeft) return false;
       left.sort((a, b) => RANK[results[+a.dataset.n].rar] - RANK[results[+b.dataset.n].rar]);
-      left.forEach((b, k) => setTimeout(() => flip(b, k < left.length - 1 && results[+b.dataset.n].rar === 'R'), reduce ? 0 : k * 110));
+      left.forEach((b, k) => setTimeout(() => flip(b, results[+b.dataset.n].rar === 'R'), reduce ? 0 : k * 110));
+      if (lastLeft) setTimeout(() => flip(lastB), reduce ? 0 : left.length * 110 + (left.length ? 650 : 0));
       return true;
     };
     $('rcFlipAll').addEventListener('click', () => { sfx.tap(); flipRest(); });
+    $('rcFlipAll').textContent = '全部挖開';
   }
   if (refundTotal) setTimeout(() => addSpores(refundTotal, rcEl), 900);
   resultEl.classList.add('on');
   resultEl.setAttribute('aria-hidden', 'false');
   resultClose = again => {
     resultClose = null; flipRest = null;
+    if (!again) flyToDex(results);
     resultEl.classList.remove('on');
     resultEl.setAttribute('aria-hidden', 'true');
     fx.burst = 1;
@@ -4205,8 +5169,9 @@ function tick(now){
     }
   }
   tickParts(now, dt);
+  diorama.tick(now);
   updateCamera();
-  renderer.render(scene, camera);
+  renderMain(scene, camera);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
