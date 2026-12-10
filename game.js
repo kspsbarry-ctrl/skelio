@@ -2119,6 +2119,8 @@ function show(i, opts){
   setTimeout(() => { if (active === i){ renderInfo(i); infoEl.classList.remove('swap'); $('label').classList.remove('swap'); } }, reduce ? 0 : 180);
   if (opts.quiz) setFx('R', false);
   else history.replaceState(null, '', '#' + encodeURIComponent(keyOf(spec)));
+  // 分頁標題跟著標本走（猜剪影和還沒收集的不寫名字，免得洩漏答案）
+  document.title = !opts.quiz && owned(i) ? (spec.short || spec.name) + ' · 素樞 SKELIO' : '素樞 SKELIO';
   if (current){ if (revealGlow > 0) setRevealGlow(current, 0); scene.remove(current); current = null; }
   detailBtn.hidden = true;
   setStatus('LOADING');
@@ -5761,7 +5763,7 @@ const makeBreedRoom = function(){
       const j = jars[n]; j.unlockT = 1;
       for (let k = 0; k < 50; k++) spawnGrain(tmpG.set(JX[n] + rnd(-0.4, 0.4), rnd(0.2, 1.4), R + 0.1), tmpG2.set(rnd(-1, 1), rnd(1, 3), rnd(0, 1)), '#ffd84a');
       gainPop('新的飼育罐！', n);
-      tip('第 ' + (n + 1) + ' 個飼育罐解鎖了。點它放卵，就能多養一隻');
+      tip(allJars() ? '五個飼育罐全開了！之後點進任何一罐，都能花 ' + GOLD_COST + ' 孢子換上金蓋，讓牠長得更快' : '第 ' + (n + 1) + ' 個飼育罐解鎖了。點它放卵，就能多養一隻');
       renderBreed(); renderTools();
     }
     ask.classList.remove('on'); sfx.tap();
