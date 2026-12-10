@@ -863,7 +863,24 @@
   .m-st{ display:inline-block; margin-top:2px; padding:0 6px; border-radius:7px; font-size:11px; line-height:1.6; }
   .rc-egg-go{ margin-left:8px; padding:3px 10px; border:0; border-radius:10px; background:var(--lime); color:var(--ink); font:inherit; font-size:12px; cursor:pointer; box-shadow:0 2px 0 rgba(0,0,0,.15); }
   .rc-egg-go:hover{ transform:translateY(-1px); }
-  .rc-egg-full{ margin-left:4px; font-size:12px; opacity:.75; }
+  .rc-egg-full{ display:block; margin:2px 0 0; font-size:11px; opacity:.75; }
+  .st-grid{ display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
+  .st-c{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; padding:7px 4px 6px; border-radius:12px; background:var(--pale); text-align:center; letter-spacing:0; }
+  .st-c b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:19px; color:var(--ink); line-height:1.1; }
+  .st-c small{ font-size:11px; margin-left:1px; color:var(--mute); }
+  .st-c em{ flex-basis:100%; font-style:normal; font-size:11px; color:var(--mute); letter-spacing:.04em; white-space:nowrap; }
+  @media (max-width:420px){ .st-grid{ gap:4px; } .st-c{ padding:6px 2px 5px; } .st-c b{ font-size:16px; } .st-c em{ font-size:10px; letter-spacing:0; } }
+  /* 手機上任務列不再超出視窗：名稱可以換行，右邊的進度和獎勵固定寬度 */
+  .ser{ min-width:0; }
+  .ser > b{ flex:1 1 auto; min-width:0; white-space:normal; }
+  .ser > .tp, .ser > .rw, .ser > button{ flex:none; }
+  @media (max-width:420px){ .ser{ gap:8px; padding:8px 10px; } }
+  .rc-art.young .st-svg{ width:104px; height:104px; }
+  .rc-art.young .ico{ position:absolute; top:14px; right:14px; width:34px; height:34px; opacity:.8; }
+  .rc-art .rc-stage{ font-size:14px; padding:3px 12px; }
+  .rc-state{ background:var(--pale); color:var(--ink); }
+  .rc-state.new{ background:var(--wood); color:#fff; }
+  .rc-egg{ font-size:13px; font-weight:700; }
 
 
 
@@ -879,8 +896,17 @@
   .rt-pane > .m-sec:first-child{ margin-top:4px; }
   /* ── 挖土提示 ── */
   .gacha-tip:has(.dig-hand){ display:flex; align-items:center; gap:12px; padding:10px 18px; background:rgba(253,253,251,.92); box-shadow:0 0 0 1.5px var(--line), 0 6px 18px rgba(44,66,25,.12); color:var(--ink); letter-spacing:.12em; }
-  .dig-hand{ display:inline-block; font-size:28px; line-height:1; animation:digSwipe 1.6s ease-in-out infinite; }
-  @keyframes digSwipe{ 0%, 100%{ transform:translateX(-6px) rotate(-12deg); } 50%{ transform:translateX(8px) rotate(10deg); } }
+  .dig-hand{ position:relative; display:inline-block; width:34px; height:28px; flex:none; }
+  .dig-hand i{ position:absolute; left:6px; top:7px; width:14px; height:14px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 4px rgba(44,66,25,.18), 0 0 0 9px rgba(44,66,25,.07); animation:digSwipe 1.6s ease-in-out infinite; }
+  .gacha-tip.going .dig-hand i{ animation:none; background:var(--lime); box-shadow:0 0 0 4px rgba(150,210,80,.3); }
+  .gacha.ready .gacha-tip:has(.dig-hand){ background:var(--ink); color:var(--paper); box-shadow:none; animation:none; }
+  .gacha.ready .dig-t small{ color:rgba(253,253,251,.72); }
+  .dig-hand.tap i{ left:10px; background:var(--lime); box-shadow:0 0 0 4px rgba(150,210,80,.35); animation:tapPulse 1.1s ease-in-out infinite; }
+  @keyframes tapPulse{ 0%, 100%{ transform:scale(1); box-shadow:0 0 0 3px rgba(150,210,80,.35); } 50%{ transform:scale(.8); box-shadow:0 0 0 10px rgba(150,210,80,0); } }
+  @media (prefers-reduced-motion: reduce){ .dig-hand i, .dig-hand.tap i{ animation:none; } }
+  .dig-bar{ display:block; width:170px; height:7px; margin-top:5px; border-radius:4px; background:var(--pale); overflow:hidden; }
+  .dig-bar i{ display:block; height:100%; width:0; border-radius:4px; background:var(--lime); transition:width .25s ease-out; }
+  @keyframes digSwipe{ 0%, 100%{ transform:translateX(-4px); } 50%{ transform:translateX(12px); } }
   .dig-t{ display:flex; flex-direction:column; gap:2px; text-align:left; }
   .dig-t b{ font-size:18px; font-weight:700; }
   .dig-t small{ font-size:13px; letter-spacing:.06em; color:var(--mute); }
@@ -1701,11 +1727,11 @@ const glowMat = new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(255,2
   color:fx.color, transparent:true, depthWrite:false, opacity:0.5 });
 flatDisc(6.4, glowMat, -SLAB_T - 0.01);
 const ringMat = new THREE.MeshBasicMaterial({ color:fx.color, transparent:true, opacity:0.75, depthWrite:false, side:THREE.DoubleSide });
-const ring = new THREE.Mesh(new THREE.RingGeometry(2.55, 2.61, 128), ringMat);
+const ring = new THREE.Mesh(new THREE.RingGeometry(2.53, 2.63, 128), ringMat);
 ring.rotation.x = -Math.PI / 2; ring.position.y = -SLAB_T;
 scene.add(ring);
 const ring2Mat = ringMat.clone();
-const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.78, 2.81, 6, 1), ring2Mat);
+const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.76, 2.83, 6, 1), ring2Mat);
 ring2.rotation.x = -Math.PI / 2; ring2.position.y = -SLAB_T;
 scene.add(ring2);
 
@@ -4016,7 +4042,8 @@ function pull(count){
   pupa3d.begin();
   // 撥開泥土：手指（滑鼠）拖過土層，輪盤跟著前進；點一下也能挖掉一塊
   const manual = !reduce;
-  if (manual) tipEl.innerHTML = '<span class="dig-hand" aria-hidden="true">☝</span><span class="dig-t"><b>' + (count > 1 ? '十隻標本埋在土裡' : '蛹埋在土裡') + '</b><small>手指拖過土堆撥開，點一下也可以</small></span>';
+  tipEl.classList.remove('going');
+  if (manual) tipEl.innerHTML = '<span class="dig-hand" aria-hidden="true"><i></i></span><span class="dig-t"><b>' + (count > 1 ? '十隻標本埋在土裡' : '蛹埋在土裡') + '</b><small>手指拖過土堆撥開，點一下也可以</small></span>';
   else tipEl.textContent = '蛹在動了…';
   glowTimers.forEach(clearTimeout);
   glowTimers = [];
@@ -4030,9 +4057,18 @@ function pull(count){
     // 真的 SSR：一開始挖，素白的光就偷偷帶一點暖金（眼尖的人會發現）
     else if (rar === 'SSR' && !fake && !warm && hintLv === 0 && p > 0.1){ warm = true; tintGlow('#f6e4ac'); }
   };
+  // 開始撥土後，提示換成進度條，讓人知道還要撥多少
+  let tipStage = -1;
+  const digTip = p => {
+    const t = tipEl.querySelector('.dig-t'); if (!t || p < 0.03) return;
+    const st = p >= 0.7 ? 2 : p >= 0.35 ? 1 : 0;
+    if (st !== tipStage){ tipStage = st; tipEl.classList.add('going');
+      t.innerHTML = '<b>' + ['繼續撥開泥土', '看到蛹室了', '快挖開了！'][st] + '</b><span class="dig-bar"><i></i></span>'; }
+    const bar = t.querySelector('.dig-bar i'); if (bar) bar.style.width = Math.round(p * 100) + '%';
+  };
   const spin = wait(manual ? 0 : 350).then(() => {
     const p = spinReel(i, reduce ? 300 : 4200, manual);
-    if (manual) soil.start(prog => { hint(prog); if (reelSet) reelSet(prog); });
+    if (manual) soil.start(prog => { hint(prog); if (reelSet) reelSet(prog); digTip(prog); });
     return p;
   });
 
@@ -4055,7 +4091,7 @@ function pull(count){
     setGlow(rar);
     crateEl.className = 'crate ready';
     gachaEl.classList.add('ready');
-    tipEl.textContent = '光圈疊上虛線時點擊：點得越準，卵越有機會直接孵成幼蟲或成蟲';
+    tipEl.innerHTML = '<span class="dig-hand tap" aria-hidden="true"><i></i></span><span class="dig-t"><b>光圈碰到虛線時點一下</b><small>點得越準，卵和幼蟲越可能直接長大</small></span>';
     ringStart();
     openCrate = () => {
       openCrate = null;
@@ -4191,6 +4227,14 @@ function flyToDex(results){
 /* ── 羽化結果卡 ── */
 const resultEl = $('result'), rcEl = $('rc');
 let resultClose = null, flipRest = null;
+// 抽到卵或幼蟲：結果卡畫卵／幼蟲本身，成蟲圖示縮到角落當「長大後」的提示
+function stageSvg(st){
+  if (st === 'egg') return '<svg class="st-svg" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="31" rx="16" ry="21" fill="#fff"/><ellipse cx="24" cy="22" rx="4" ry="6.5" fill="rgba(44,66,25,.12)"/></svg>';
+  let c = '';
+  for (let k = 0; k < 9; k++){ const a = (-50 + k * 30) * Math.PI / 180, r = 7.4 - Math.abs(k - 4) * 0.35;
+    c += '<circle cx="' + (30 + Math.cos(a) * 14).toFixed(1) + '" cy="' + (30 + Math.sin(a) * 14).toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + (k === 8 ? '#d9a35a' : '#fff') + '"/>'; }
+  return '<svg class="st-svg" viewBox="0 0 60 60" aria-hidden="true">' + c + '</svg>';
+}
 function showResult(results, best){
   const multi = results.length > 1, spec = specimens[best.i];
   rcEl.className = 'rc' + (multi ? ' multi' : '') + (best.rar === 'SSR' ? ' ssr' : '') + (!multi && best.shiny ? ' shiny' : '');
@@ -4199,11 +4243,11 @@ function showResult(results, best){
   let html, state, stateNew;
   if (!multi){
     html = '<div class="rc-plate"><span>SKELIO 素樞 標本室</span><b>No.' + esc(spec.code) + '</b></div>' + (best.isNew ? '<div class="rc-new" aria-hidden="true">NEW</div>' : '') + '<div class="rc-tag">' + best.rar + '</div><div class="rc-stars">' + '★'.repeat(RARITY[best.rar].stars) + '</div>'
-      + '<div class="rc-art"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, best.i) + '.png)"></i><span class="rc-stage st-' + best.stage + '">' + STAGE_NAME[best.stage] + '</span></div>' + (best.up ? '<div class="rc-up">✦ 點得好！' + STAGE_NAME[best.up] + ' → ' + STAGE_NAME[best.stage] + '</div>' : '')
+      + '<div class="rc-art' + (best.stage !== 'adult' ? ' young' : '') + '">' + (best.stage !== 'adult' ? stageSvg(best.stage) : '') + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, best.i) + '.png)"' + (best.stage !== 'adult' ? ' title="長大後的樣子"' : '') + '></i><span class="rc-stage st-' + best.stage + '">' + (best.stage === 'larva' ? (best.egg && best.egg.si === 2 ? '2 齡' : '1 齡') : '') + STAGE_NAME[best.stage] + '</span></div>' + (best.up ? '<div class="rc-up">✦ 點得好！' + STAGE_NAME[best.up] + ' → ' + STAGE_NAME[best.stage] + '</div>' : '')
       + '<div class="rc-name">' + (best.isNew ? '<span class="nm-q">？？？</span>' : '') + '<span class="nm-r">' + esc(spec.name || spec.code) + '</span></div>' + (spec.latin ? '<div class="rc-latin">' + esc(spec.latin) + '</div>' : '')
       + (best.shiny ? '<div class="rc-shiny">✦ ' + tintOf(best.i)[0] + '異色個體' + (best.shinyNew ? ' · 首次發現' : '') + '</div>' : '');
     stateNew = best.isNew;
-    state = best.stage !== 'adult' ? (best.egg === 'full' ? '卵盒滿了 · 換成 +' + best.refund + ' 孢子' : '抽到' + (best.stage === 'larva' ? (best.egg && best.egg.si === 2 ? ' 2 齡' : ' 1 齡') : '') + STAGE_NAME[best.stage] + ' · 養到出土就會收進圖鑑')
+    state = best.stage !== 'adult' ? (best.egg === 'full' ? '卵盒滿了 · 換成 +' + best.refund + ' 孢子' : '養到出土，就會收進圖鑑')
       : best.isNew ? 'NEW！新標本入手' : best.refund ? '已滿級 · 換成 +' + best.refund + ' 孢子'
       : 'Lv.' + best.lv + ' ↑ 解鎖' + UNLOCKS[best.lv];
   } else {
@@ -4649,7 +4693,10 @@ function openAch(){
     li.querySelector('.rw').textContent = save.series[s.id] ? '已領取' : '+' + s.reward;
     sl.appendChild(li);
   });
-  $('achSub').textContent = '今日孢子菇 ' + shroomsToday() + '/' + SHROOM_DAILY + ' · 成就 ' + ACH.filter(a => save.ach[a.id]).length + ' / ' + ACH.length + ' · 連續簽到 ' + save.streak + ' 天 · 猜剪影答對 ' + save.quizRight + ' 次 · 累計開箱 ' + save.pulls + ' 次';
+  // 一長串統計拆成幾格，掃一眼就看得到
+  const stat = (k, v, u) => '<span class="st-c"><b>' + v + '</b><small>' + (u || '') + '</small><em>' + k + '</em></span>';
+  $('achSub').innerHTML = '<div class="st-grid">' + stat('成就', ACH.filter(a => save.ach[a.id]).length, '/' + ACH.length) + stat('連續簽到', save.streak, '天')
+    + stat('今日孢子菇', shroomsToday(), '/' + SHROOM_DAILY) + stat('猜剪影答對', save.quizRight, '次') + stat('累計開箱', save.pulls, '次') + '</div>';
   achModal.classList.add('on');
   document.body.classList.add('modal-open');
   achModal.setAttribute('aria-hidden', 'false');
