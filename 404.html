@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- 素樞 SKELIO：找不到頁面時（網址打錯）顯示這頁，幾秒後自動回到標本室 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>找不到這一頁 · 素樞 SKELIO</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6f7f1">
+<link rel="icon" type="image/png" href="/skelio/assets/kv/favicon.png">
+<style>
+  html, body{ margin:0; height:100%; }
+  body{ display:grid; place-items:center; background:#f6f7f1 url(/skelio/assets/elements/band-px.png) top center / 100% auto no-repeat; color:#2c4219;
+    font-family:'Huninn', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; text-align:center; }
+  main{ padding:24px; }
+  img{ height:clamp(52px, 9vw, 80px); }
+  h1{ margin:18px 0 6px; font-size:20px; font-weight:400; letter-spacing:.14em; }
+  p{ margin:0 0 20px; font-size:13px; line-height:1.7; letter-spacing:.06em; color:#5f675c; }
+  a.go{ display:inline-block; padding:10px 22px; border-radius:999px; background:#5fb428; color:#fff; text-decoration:none; letter-spacing:.12em; font-size:14px; }
+  a.go:focus-visible{ outline:2.5px solid #2c4219; outline-offset:3px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/skelio/assets/kv/logo-px.png" alt="SKELIO 素樞">
+  <h1>這一頁好像鑽進土裡了</h1>
+  <p>網址可能打錯了，或是頁面已經搬家。<br>幾秒後會帶你回到標本室。</p>
+  <a class="go" href="/skelio/">回到標本室</a>
+</main>
+<script>
+  // 只有在 /skelio/ 底下才自動跳回去（本機預覽時不跳）
+  if (location.pathname.indexOf('/skelio/') === 0) setTimeout(function(){ location.replace('/skelio/'); }, 4000);
+</script>
+</body>
+</html>
