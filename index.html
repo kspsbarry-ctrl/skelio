@@ -463,6 +463,10 @@
   .boot img{ height:clamp(56px, 8vw, 84px); }
   .boot svg{ width:70px; height:100px; animation:breathe 1.6s ease-in-out infinite; }
   .boot p{ font-size:13px; letter-spacing:0.3em; color:var(--mute); }
+  .boot.fail svg{ animation:none; opacity:.5; }
+  .boot.fail p{ display:grid; justify-items:center; gap:10px; max-width:min(86vw, 340px); text-align:center; letter-spacing:.08em; line-height:1.7; }
+  .boot.fail p b{ font-weight:400; font-size:17px; letter-spacing:.2em; color:var(--ink); }
+  .boot.fail p .btn{ margin-top:4px; }
 
   /* ══ 主視覺統一：跟海報一樣平塗、不用陰影與模糊；灰色墨漬＋萊姆綠；白色剪影；海報的花邊與洋蔥念珠當裝飾 ══ */
   :root{ --paper:#fdfdfb; --pale:#e6eae8; }
@@ -598,6 +602,7 @@
   .broom{ position:fixed; inset:0; z-index:8; background:#f6f7f1; opacity:0; pointer-events:none; transition:opacity .35s; }
   .broom.on{ opacity:1; pointer-events:auto; }
   .broom canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  .broom::after{ content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(90deg, rgba(20,26,16,.55), rgba(20,26,16,0) 9%, rgba(20,26,16,0) 91%, rgba(20,26,16,.55)); }
   html.pixel .broom canvas{ image-rendering:pixelated; }
   .br-top{ position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px; padding:12px 14px; z-index:2; pointer-events:none; }
   .br-top > *{ pointer-events:auto; white-space:nowrap; flex-shrink:0; }
@@ -1182,10 +1187,14 @@
     .info-more{ position:relative; padding:6px 12px; }
     .info-more::before{ content:''; position:absolute; inset:-8px -6px; }
   }
+  @media (pointer:coarse){ .q-opt kbd{ display:none; } }
   @media (max-width:520px){ .tools{ width:auto; margin-left:auto; } .rates-i{ right:2px; top:-8px; } }
   @media (max-width:420px){
     .row .btn{ height:34px; padding:0 10px; font-size:12px; letter-spacing:.04em; }
     .row #lamp, .row #share{ padding:0 10px; gap:4px; }
+    .row .chip-hd{ padding:0 8px; }
+    .row{ flex-wrap:nowrap; }
+    .row #buy{ flex:0 1 auto; min-width:0; padding:0 10px; }
     .btn .lg{ display:none; }
     .row{ gap:6px; }
     .btn .price{ font-size:13px; }
@@ -1391,6 +1400,18 @@
 <script>
 (function(){
 const statusEl = document.getElementById('status');
+function bootFail(title, tip){
+  setStatus(title);
+  const bm = document.getElementById('bootMsg'), bt = document.getElementById('boot');
+  if (!bm || !bt) return;
+  bt.classList.add('fail');
+  bm.innerHTML = '';
+  const b = document.createElement('b'); b.textContent = title;
+  const s = document.createElement('span'); s.textContent = tip;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn go'; btn.textContent = '重新整理';
+  btn.addEventListener('click', () => location.reload());
+  bm.append(b, s, btn);
+}
 function setStatus(text){
   const ld = text === 'LOADING';
   statusEl.classList.toggle('loading', ld);
@@ -1405,8 +1426,8 @@ if (location.protocol === 'file:'){
   setStatus('請以 Live Server 開啟，否則無法載入模型');
   return;
 }
-if (!window.THREE || !THREE.GLTFLoader){ setStatus('3D 程式庫載入失敗'); return; }
-if (!window.SKELIO || !Array.isArray(SKELIO.specimens)){ setStatus('標本資料載入失敗'); return; }
+if (!window.THREE || !THREE.GLTFLoader){ bootFail('3D 程式庫載入失敗', '可能是網路不穩，重新整理再試一次。'); return; }
+if (!window.SKELIO || !Array.isArray(SKELIO.specimens)){ bootFail('標本資料載入失敗', '可能是網路不穩，重新整理再試一次。'); return; }
 
 /* ── 標本清單（來自 specimens.js） ── */
 const specimens = SKELIO.specimens.filter(s => s && typeof s.model === 'string' && s.model && !s.retired);
@@ -1695,7 +1716,7 @@ const stage = document.getElementById('stage');
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
-} catch (err){ setStatus('此瀏覽器不支援 WebGL'); return; }
+} catch (err){ bootFail('3D 畫面開不起來', '請關掉其他分頁再重新整理；若還是不行，到瀏覽器設定開啟「硬體加速」，或改用 Chrome、Safari。'); return; }
 renderer.setPixelRatio(pixelRatioFor(1.75));
 const renderMain = pixelPass(renderer);
 pixelHooks.push(() => { renderer.setPixelRatio(pixelRatioFor(1.75)); resize(); });
@@ -2865,18 +2886,6 @@ const diorama = (function(){
     return g;
   }
   // 柱狀仙人掌：有稜的柱子 + 幾支側枝
-  function cactus(h, col){
-    const g = new THREE.Group();
-    const geo = () => { const c = new THREE.CylinderGeometry(1, 1, 1, 12, 4), p = c.attributes.position; for (let k = 0; k < p.count; k++){ const a = Math.atan2(p.getZ(k), p.getX(k)), rr = 1 + 0.12 * Math.cos(a * 6); p.setX(k, p.getX(k) * rr); p.setZ(k, p.getZ(k) * rr); } c.computeVertexNormals(); return c; };
-    const main = new THREE.Mesh(geo(), mat(col)); main.scale.set(0.13, h, 0.13); main.position.y = h / 2; g.add(main);
-    const top = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 5, 0, 6.28, 0, Math.PI / 2), mat(col)); top.position.y = h; g.add(top);
-    [[0.12, h * 0.45, 1], [-0.12, h * 0.6, -1]].forEach(([x, y, sd]) => {
-      const elbow = new THREE.Mesh(geo(), mat(col)); elbow.scale.set(0.08, 0.22, 0.08); elbow.rotation.z = sd * -Math.PI / 2; elbow.position.set(x + sd * 0.08, y, 0); g.add(elbow);
-      const arm = new THREE.Mesh(geo(), mat(col)); arm.scale.set(0.08, h * 0.35, 0.08); arm.position.set(x + sd * 0.2, y + h * 0.17, 0); g.add(arm);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 4, 0, 6.28, 0, Math.PI / 2), mat(col)); cap.position.set(x + sd * 0.2, y + h * 0.345, 0); g.add(cap);
-    });
-    return g;
-  }
   // 水窪：亮亮的一灘水
   function puddle(s, col){
     const geo = new THREE.CircleGeometry(1, 16), p = geo.attributes.position;
@@ -4594,8 +4603,9 @@ function startQuiz(){
   if (!quizLeft()){ toast('今天的猜剪影玩完了，明天再來！'); return; }
   if (save.quizDay !== dayStr(0)){ save.quizDay = dayStr(0); save.quizPlays = 0; }
   sfx.tap();
-  const q = Math.floor(Math.random() * N);
-  const choices = shuffle([q].concat(shuffle(specimens.map((s, i) => i).filter(i => i !== q)).slice(0, 2)));
+  const mine = specimens.map((s, i) => i).filter(owned), pool = mine.length >= 3 ? mine : specimens.map((s, i) => i);
+  const q = pool[Math.floor(Math.random() * pool.length)];
+  const choices = shuffle([q].concat(shuffle(pool.filter(i => i !== q)).slice(0, 2)));
   quiz = { q, answered:false };
   document.body.classList.add('quizzing');
   quizEl.classList.add('on');
@@ -6801,8 +6811,16 @@ $('lamp').addEventListener('click', () => { save.lamp = save.lamp ? 0 : 1; persi
 syncLamp();
 
 /* ── 動畫迴圈 ── */
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); setStatus('顯示中斷'); });
-renderer.domElement.addEventListener('webglcontextrestored', () => setStatus(''));
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  persist();
+  if (document.getElementById('ctxNote')) return;
+  const n = document.createElement('div'); n.id = 'ctxNote'; n.className = 'away on'; n.setAttribute('role', 'alert');
+  n.innerHTML = '<b>畫面暫停了</b><small>進度已經存好</small><ul><li>手機切到別的 App 時，系統有時會收回 3D 畫面。</li></ul><div class="away-btns"><button class="btn go" type="button">重新載入</button></div>';
+  n.querySelector('button').addEventListener('click', () => location.reload());
+  document.body.appendChild(n);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => { persist(); location.reload(); });
 let last = performance.now(), fxLevel = 0.4, fxHex = 0;
 function tick(now){
   const dt = Math.min(0.05, (now - last) / 1000);
