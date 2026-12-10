@@ -865,6 +865,23 @@
   .rc-egg-go:hover{ transform:translateY(-1px); }
   .rc-egg-full{ margin-left:4px; font-size:12px; opacity:.75; }
 
+
+  /* ── UI/UX：切換標本時的載入提示 ── */
+  .status.loading{ display:flex; flex-direction:column; align-items:center; gap:8px; font-family:inherit; font-size:13px; letter-spacing:.3em; color:var(--mute); }
+  .status.loading svg{ width:34px; height:48px; animation:breathe 1.6s ease-in-out infinite; }
+  /* ── UI/UX：開箱按鈕的費用和保底做成標籤 ── */
+  .pull small{ opacity:1 !important; width:max-content; padding:1px 9px; border-radius:9px; background:rgba(44,66,25,.14); color:var(--ink); font-weight:700; }
+  .pull.poor small{ background:rgba(164,80,42,.16); color:#8a3c1c; }
+  /* 十連錢不夠：不再像停用的灰按鈕，而是寫清楚還差多少 */
+  .pull10.poor{ background:var(--ink) !important; opacity:1 !important; }
+  .pull10.poor .p10-x{ color:#9fb58a !important; }
+  .pull10.poor small{ opacity:1; color:#ffd2b8; font-weight:700; }
+  /* ── UI/UX：手機上名稱那一行不被 3D 場景蓋住 ── */
+  @media (max-width:760px){
+    .info{ position:relative; isolation:isolate; }
+    .info::before{ content:''; position:absolute; z-index:-1; inset:-18px -20px -6px; pointer-events:none;
+      background:linear-gradient(to bottom, rgba(253,253,251,0), rgba(253,253,251,.9) 30px); }
+  }
   /* ── UI/UX：設定選單 ── */
   .tools{ position:relative; align-items:center; }
   .tool.gear svg{ flex:none; transition:transform .4s; }
@@ -1219,7 +1236,10 @@
 (function(){
 const statusEl = document.getElementById('status');
 function setStatus(text){
-  statusEl.textContent = text || '';
+  const ld = text === 'LOADING';
+  statusEl.classList.toggle('loading', ld);
+  if (ld) statusEl.innerHTML = '<svg viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg><span>整理標本中…</span>';
+  else statusEl.textContent = text || '';
   statusEl.classList.toggle('off', !text);
   // 開場載入畫面還在時，把錯誤訊息也寫在上面
   const bm = document.getElementById('bootMsg');
@@ -2326,8 +2346,26 @@ function makeCard(){
     g.fillStyle = col; roundRect(g, 80, 1010, tw, 64, 32); g.fill();
     g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(rar, 106, 1044);
     g.fillStyle = col; g.font = '34px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('★'.repeat(RARITY[rar].stars), 100 + tw, 1044);
-    g.fillStyle = '#2c4219'; g.font = '84px Huninn, "M PLUS Rounded 1c", sans-serif'; g.textBaseline = 'alphabetic'; g.fillText(spec.name || spec.code, 76, 1172);
-    if (spec.latin){ g.fillStyle = '#5fb428'; g.font = '36px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText(spec.latin, 80, 1224); }
+    // 館藏名牌（和畫面上的標本標籤同一個樣式）
+    const lv2 = level(i) >= 2, rows = [lv2 && spec.origin ? ['產地', spec.origin] : null, lv2 && spec.size ? ['體長', spec.size] : null, ['等級', '★'.repeat(RARITY[rar].stars) + '  ' + rar], ['收藏', 'Lv.' + level(i)]].filter(Boolean);
+    const PX = 712, PW = 300, PH = 82 + rows.length * 38, PY = 1210 - PH;
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#2c4219'; g.lineWidth = 3; roundRect(g, PX, PY, PW, PH, 18); g.fill(); g.stroke();
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = '#5f675c'; let hf = 18; g.font = hf + 'px "M PLUS Rounded 1c", sans-serif'; while (g.measureText('SKELIO 素樞 標本室').width > PW - 150 && hf > 12){ hf--; g.font = hf + 'px "M PLUS Rounded 1c", sans-serif'; } g.fillText('SKELIO 素樞 標本室', PX + 22, PY + 40);
+    g.textAlign = 'right'; g.fillStyle = '#2c4219'; g.font = '26px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('No.' + (spec.code || '—'), PX + PW - 22, PY + 41);
+    g.strokeStyle = '#8e9699'; g.lineWidth = 2; g.beginPath(); g.moveTo(PX + 22, PY + 56); g.lineTo(PX + PW - 22, PY + 56); g.stroke();
+    g.textAlign = 'left';
+    rows.forEach(([k, v], n) => {
+      const y = PY + 96 + n * 38;
+      g.fillStyle = '#5f675c'; g.font = '21px "M PLUS Rounded 1c", sans-serif'; g.fillText(k, PX + 22, y);
+      g.fillStyle = '#2c4219'; g.font = '22px "M PLUS Rounded 1c", sans-serif';
+      let t = String(v); while (g.measureText(t).width > PW - 110 && t.length > 2) t = t.slice(0, -2) + '…';
+      g.fillText(t, PX + 88, y);
+    });
+    // 名稱太長時縮小，不要壓到名牌
+    let nf = 84; g.font = nf + 'px Huninn, "M PLUS Rounded 1c", sans-serif';
+    while (g.measureText(spec.name || spec.code).width > PX - 106 && nf > 48){ nf -= 4; g.font = nf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; }
+    g.fillStyle = '#2c4219'; g.fillText(spec.name || spec.code, 76, 1172);
+    if (spec.latin){ g.fillStyle = '#5fb428'; let lf = 36; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; while (g.measureText(spec.latin).width > PX - 110 && lf > 22){ lf -= 2; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; } g.fillText(spec.latin, 80, 1224); }
     g.fillStyle = '#7b8478'; g.font = '30px Huninn, "M PLUS Rounded 1c", sans-serif';
     g.fillText('Lv.' + level(i) + (spec.code ? '　#' + spec.code : '') + '　圖鑑 ' + ownedCount() + '/' + N, 80, 1282);
     g.textAlign = 'right'; g.fillStyle = '#9a4630'; g.font = '28px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('素樞 SKELIO 標本圖鑑', W - 80, 1282);
@@ -4211,6 +4249,9 @@ function renderWallet(){
   if (!rolling){ shownSpores = save.spores; setWalletText(shownSpores); }
   $('pull').classList.toggle('poor', save.spores < PULL_COST);
   $('pull10').classList.toggle('poor', save.spores < PULL_COST * MULTI);
+  const lack = PULL_COST * MULTI - save.spores;
+  $('pull10Cost').textContent = lack > 0 ? '還差 ' + lack.toLocaleString('en-US') : (PULL_COST * MULTI).toLocaleString('en-US');
+  $('pull10').title = lack > 0 ? '十連抽需要 ' + (PULL_COST * MULTI).toLocaleString('en-US') + ' 孢子，還差 ' + lack.toLocaleString('en-US') : '十連抽';
 }
 // 錢包數字像里程表一樣滾到新數字
 function rollWallet(delay){
