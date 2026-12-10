@@ -20,8 +20,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 3D 程式庫和模型解壓程式在別的網域，先把連線建好，手機開頁少等幾個來回 -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <!-- 字體：全部用圓體。Huninn 粉圓（中文、英文、數字）＋ M PLUS Rounded 1c（粉圓沒有的字、粗體備用） -->
-<link href="https://fonts.googleapis.com/css2?family=Huninn&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
@@ -64,6 +69,9 @@
   .emblem{ position:fixed; left:50%; top:47%; width:min(78vw, 760px); transform:translate(-50%, -50%); opacity:.07; pointer-events:none; z-index:0; transition:opacity .6s; }
   @media (max-aspect-ratio: 9/10){ .emblem{ top:36%; width:92vw; } }
 
+  /* 手機快速連點按鈕時不要觸發「點兩下放大」；雙指縮放照常可用（3D 畫面自己處理手勢，維持 none） */
+  html, body{ touch-action:manipulation; }
+  button, a, label, input, textarea, select, [role="button"], .card, .tool{ touch-action:manipulation; }
   #stage{ position:fixed; inset:0; cursor:grab; touch-action:none; z-index:1; }
   #stage.dragging{ cursor:grabbing; }
   #stage canvas{ display:block; width:100%; height:100%; }
@@ -139,7 +147,7 @@
   .card > span{ position:relative; z-index:1; }
   /* 已收集：淡淡的年輪底紋 */
   .card.owned{ border-color:var(--rc); background:color-mix(in srgb, var(--rc) 14%, var(--paper)); }
-  .card.owned::before{ content:''; position:absolute; inset:3px; background:url(assets/elements/tree-ring.png) center / 115% auto no-repeat; opacity:.22; border-radius:inherit; }
+  .card.owned::before{ content:''; position:absolute; inset:3px; background:url(assets/elements/tree-ring.webp) center / 115% auto no-repeat; opacity:.22; border-radius:inherit; }
   .card.owned .dot{ z-index:2; }
   /* 未收集：深色剪影卡，隱約透出樹皮紋 */
   .card.locked{ background:#353d3f; border-color:#2a3133; }
@@ -356,7 +364,7 @@
   .rc-tag{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:54px; line-height:1; color:var(--rc); -webkit-text-stroke:1.5px var(--ink); paint-order:stroke fill; }
   .rc-stars{ color:var(--rc); letter-spacing:0.2em; margin:4px 0 10px; }
   .rc-art{ width:150px; height:150px; margin:0 auto; display:grid; place-items:center; border-radius:var(--blob-a); border:2px solid var(--rc);
-    background:url(assets/elements/tree-ring.png) center / 125% auto no-repeat, color-mix(in srgb, var(--rc) 18%, var(--paper)); }
+    background:url(assets/elements/tree-ring.webp) center / 125% auto no-repeat, color-mix(in srgb, var(--rc) 18%, var(--paper)); }
   .rc-art .ico{ width:84px; height:84px; color:var(--ink); filter:drop-shadow(0 0 3px var(--paper)) drop-shadow(0 0 2px var(--paper)); }
   .rc-name{ font-size:30px; letter-spacing:0.12em; margin-top:14px; }
   .rc-latin{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; color:var(--sr); font-size:15px; }
@@ -447,6 +455,8 @@
   .bk-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
   .bk-text{ display:block; width:100%; min-height:84px; margin-bottom:10px; padding:10px 12px; border:0; border-radius:14px; background:var(--pale); font:12px/1.4 ui-monospace, Consolas, monospace; color:var(--ink); resize:vertical; word-break:break-all; }
   .bk-text[hidden], .bk-row[hidden]{ display:none; }
+  /* iPhone：輸入框字小於 16px，點進去整頁會自動放大 */
+  @media (pointer:coarse){ .bk-text{ font-size:16px; } }
   .m-sec{ font-size:14px; letter-spacing:0.24em; margin:4px 0 8px; }
   .series{ list-style:none; display:grid; gap:8px; margin-bottom:18px; }
   .ser{ display:flex; align-items:center; gap:12px; padding:9px 14px; border-radius:var(--blob-b); background:rgba(142,150,153,.12); }
@@ -618,7 +628,6 @@
     .br-title{ font-size:15px; padding:5px 10px; letter-spacing:.08em; }
     .br-clock{ display:none; }
     .br-title{ margin-right:auto; }
-    .br-tip{ top:58px; font-size:13px; letter-spacing:0; padding:6px 12px; max-width:calc(100vw - 20px); }
   }
   .br-title{ display:flex; align-items:center; gap:6px; font-size:18px; letter-spacing:.14em; padding:6px 14px; background:rgba(246,243,232,.85); border-radius:16px; }
   .br-title .ico{ width:22px; height:22px; }
@@ -676,6 +685,8 @@
   .br-title, .br-clock{ background:rgba(246,247,241,.92); color:var(--ink); border:1.5px solid var(--ink); border-radius:999px; }
   .br-clock{ color:var(--mute); }
   .br-tip{ background:rgba(44,66,25,.92); color:var(--paper); border-radius:999px; border:0; }
+  /* 手機：提示框要寫在上面那兩條之後才蓋得過；字多換行時改成圓角框，不再是兩頭尖的膠囊 */
+  @media (max-width:520px){ .br-tip{ top:58px; font-size:13px; letter-spacing:.02em; padding:7px 14px; max-width:calc(100vw - 24px); width:max-content; border-radius:18px; line-height:1.5; } }
   .broom .btn, body.room-on #breedModal .btn{ border-radius:999px; box-shadow:0 2px 0 rgba(44,66,25,.35); }
   .broom .mini-btn{ border-radius:12px; box-shadow:0 2px 0 rgba(44,66,25,.35); }
   .br-chip{ color:var(--ink) !important; background:rgba(246,247,241,.95) !important; border-color:var(--ink) !important; }
@@ -893,6 +904,11 @@
   .ser > b{ flex:1 1 auto; min-width:0; white-space:normal; }
   .ser > .tp, .ser > .rw, .ser > button{ flex:none; }
   @media (max-width:420px){ .ser{ gap:8px; padding:8px 10px; } }
+  /* 系列名和進度各自不拆開；圖示排成一列，手機上縮小一點 */
+  .ser .sn, .ser .sc, .ach small .pg{ white-space:nowrap; }
+  .ser .sc{ font-size:13px; color:var(--mute); letter-spacing:0; }
+  .ser .icos{ flex-wrap:nowrap; flex:none; }
+  @media (max-width:420px){ .ser .icos{ gap:2px; } .ser .icos .ico{ width:17px; height:17px; } }
   .rc-art.young .st-svg{ width:104px; height:104px; color:#fff; }
   .mini .st-svg{ width:34px; height:34px; color:var(--ink); }
   .mini .ico.m-sp{ position:absolute; top:44px; right:5px; width:17px; height:17px; opacity:.6; }
@@ -1213,6 +1229,52 @@
     .info.locked .info-more{ display:none; }
   }
   @media (prefers-reduced-motion: reduce){ .info-more::after{ transition:none; } }
+
+  /* ── 浮雕按鈕：不畫外框線，按鈕本身像從紙面凸起（上緣一道亮光、下緣一圈厚度和淡淡的落影），裡面的圖形也是浮雕 ── */
+  html body{ --dp:3px; --dc:#c4ccba; --emb:inset 0 1.5px 0 rgba(255,255,255,.85), inset 0 -2px 0 rgba(44,66,25,.10); --drop:0 calc(var(--dp) + 3px) 7px rgba(44,66,25,.16); }
+  html body :is(.btn, .pull, .pull10, .arrow, .q-opt, .shiny-btn, .info-more, .mini-btn, #cbSkip){
+    border-color:transparent !important;
+    box-shadow:var(--emb), 0 var(--dp) 0 var(--dc), var(--drop);
+    transition:transform .09s ease-out, box-shadow .09s ease-out, background .2s, color .2s;
+  }
+  /* 綠底按鈕墊深綠；深綠底按鈕墊更深的綠，亮光淡一點；教學泡泡裡的略過鈕墊半透明白 */
+  html body :is(.btn.go, .pull, #cbNext){ --dc:#4a8a1f; --emb:inset 0 1.5px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(20,40,8,.18); }
+  html body .pull10, html body .broom .mini-btn.nb.on{ --dc:#141f0b; --emb:inset 0 1.5px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.25); }
+  html body #cbSkip{ --dc:rgba(246,247,241,.3); --emb:inset 0 1px 0 rgba(255,255,255,.2); --drop:0 0 0 transparent; background:rgba(246,247,241,.12); }
+  html body .q-opt.wrong{ --dc:#7c2d1e; --emb:inset 0 1.5px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.18); }
+  /* 白底按鈕：底色比紙面再亮一點，才分得出凸起來的面 */
+  html body :is(.btn:not(.go), .arrow, .q-opt:not(.right):not(.wrong), .info-more, .shiny-btn, .mini-btn:not(.on)){ background-color:#fdfdfb; }
+  /* 大按鈕厚一點 */
+  html body :is(.pull, .pull10){ --dp:5px; }
+  /* 按鈕裡的圖形：上緣亮、下緣暗，像壓出來的浮雕 */
+  html body :is(.btn, .pull, .pull10, .arrow, .q-opt, .tool, .mini-btn, .shiny-btn) .ico{ filter:drop-shadow(0 -1px 0 rgba(255,255,255,.75)) drop-shadow(0 1.2px 0 rgba(20,32,11,.35)); }
+  html body :is(.pull10, .tool.gear) .ico{ filter:drop-shadow(0 -1px 0 rgba(255,255,255,.25)) drop-shadow(0 1.2px 0 rgba(0,0,0,.45)); }
+  /* 圖鑑卡片：保留稀有度的色框（那是資訊），本身也做成淺浮雕 */
+  html body .card{ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8), 0 2px 0 rgba(44,66,25,.18), 0 4px 6px rgba(44,66,25,.10); transition:transform .09s ease-out, box-shadow .09s ease-out, background .2s; }
+  html body .card.on{ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8), 0 3px 0 var(--ink), 0 6px 8px rgba(44,66,25,.16); }
+  html body .card .ico{ filter:drop-shadow(0 -1px 0 rgba(255,255,255,.8)) drop-shadow(0 1px 0 rgba(20,32,11,.3)); }
+  html body .rates-i{ border-color:transparent; background-color:#fdfdfb; box-shadow:var(--emb), 0 2.5px 0 var(--dc), 0 5px 6px rgba(44,66,25,.16); transition:transform .09s ease-out, box-shadow .09s ease-out, background .2s, color .2s; }
+  /* 滑鼠移上去：微微浮起 */
+  @media (hover:hover){
+    html body :is(.btn, .pull, .pull10, .arrow, .q-opt, .shiny-btn, .info-more, .mini-btn):hover:not(:disabled){ transform:translateY(-1px); box-shadow:var(--emb), 0 calc(var(--dp) + 1px) 0 var(--dc), 0 calc(var(--dp) + 5px) 9px rgba(44,66,25,.2); }
+  }
+  /* 按下：整顆往下壓到底，厚度和落影都消失 */
+  html body :is(.btn, .pull, .pull10, .arrow, .q-opt, .shiny-btn, .info-more, .mini-btn, #cbSkip):active:not(:disabled){ transform:translateY(var(--dp)); box-shadow:var(--emb), 0 0 0 var(--dc), 0 0 0 transparent; }
+  html body .card:active{ transform:translateY(2px); box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8), 0 0 0 transparent, 0 0 0 transparent; }
+  html body .rates-i:active{ transform:translateY(2.5px); box-shadow:var(--emb), 0 0 0 var(--dc), 0 0 0 transparent; }
+  html body :is(.btn, .pull, .pull10, .q-opt):disabled{ box-shadow:var(--emb), 0 1px 0 var(--dc); }
+  html body .tool.gear{ box-shadow:0 3px 0 rgba(44,66,25,.16); transition:transform .09s ease-out, box-shadow .09s ease-out, background .2s; }
+  html body .tool.gear:active{ transform:translateY(3px); box-shadow:0 0 0 rgba(44,66,25,.16); }
+  html body .tools > .tool:not(.gear):active, html body .setmenu .tool:active{ transform:translateY(2px); }
+  @media (prefers-reduced-motion: reduce){ html body :is(.btn, .pull, .pull10, .arrow, .q-opt, .card){ transition:none; } }
+
+  /* ── 外框形狀：原本三組歪斜圓角像隨手圈的，改成對稱、乾淨的形狀 ── */
+  :root{ --blob-a:999px; --blob-b:999px; --blob-c:999px; }
+  /* 按鈕、標籤、列表：膠囊形；圖鑑卡片、十連抽的格子、結果卡圖案：對稱橢圓 */
+  html body :is(.card, .flip .fb, .mini, .tile, .rc-art){ border-radius:50% !important; }
+  /* 多行文字框、3D 預覽：一般圓角，內容才不會被圓弧切掉 */
+  html body :is(.fact, .bx canvas.bx3d){ border-radius:18px !important; }
+  html body .pull{ animation:none; }
 </style>
 </head>
 <body>
@@ -1243,6 +1305,7 @@
       <button class="tool" id="pixelBtn" type="button" title="像素 / 寫實 畫面切換" aria-label="像素畫面切換" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-14.png)"></i><span>像素 開</span></button>
       <button class="tool" id="mute" type="button" title="音效開關" aria-label="音效開關"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>音效 開</span></button>
       <button class="tool" id="bkBtn" type="button" title="匯出或匯入備份碼" aria-label="存檔備份"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span>存檔備份</span></button>
+      <button class="tool" id="coachBtn" type="button" title="再看一次新手教學" aria-label="重看教學"><i class="ico" style="--i:url(assets/icons/icon-10.png)"></i><span>重看教學</span></button>
       <button class="tool opt" id="reset" type="button" title="重置圖鑑" aria-label="重置圖鑑"><i class="ico" style="--i:url(assets/icons/icon-46.png)"></i><span>重置圖鑑</span></button>
       </div>
     </div>
@@ -1342,8 +1405,8 @@
 
 <div class="gacha" id="gacha" aria-hidden="true">
   <div class="rays"></div>
-  <img class="g-scape l" src="assets/elements/scapes.png" alt="">
-  <img class="g-scape r" src="assets/elements/scapes.png" alt="">
+  <img class="g-scape l" src="assets/elements/scapes.webp" alt="" loading="lazy" decoding="async">
+  <img class="g-scape r" src="assets/elements/scapes.webp" alt="" loading="lazy" decoding="async">
   <div class="crate-wrap">
     <img class="crate-logo" src="assets/kv/logo.png" alt="">
     <svg class="pupa-art" aria-hidden="true">
@@ -1512,10 +1575,10 @@ const SERIES = [
 ];
 /* ── 每日任務：每天換新，完成自動發孢子；全部完成再送寶箱 ── */
 const TASKS = [
-  { id:'view',  icon:'44', name:'觀察 3 隻已收集的標本', goal:3, reward:30 },
+  { id:'view',  icon:'44', name:'查看 3 隻收集的標本', goal:3, reward:30 },
   { id:'quiz',  icon:'28', name:'玩 1 次猜剪影',         goal:1, reward:30 },
   { id:'share', icon:'56', name:'分享 1 次圖卡',         goal:1, reward:50 },
-  { id:'ig',    icon:'50', name:'拜訪素樞 IG（購買按鈕）', goal:1, reward:50 }
+  { id:'ig',    icon:'50', name:'點「購買」逛素樞 IG', goal:1, reward:50 }
 ];
 const TASK_BONUS = 100;
 /* ── 孢子菇：展台上隨機長出來，點一下採收 ── */
@@ -1650,10 +1713,18 @@ function chirpOnce(){
 ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => ambient.start(), { passive:true }));
 
 /* ── 像素模式：3D 先用低解析度算圖，再做色階、抖色和描邊，最後用不柔化的方式放大 ── */
-const PIXEL = { on:true, px:3 };   // px：一顆像素佔幾個 CSS 像素
+// px：一顆像素佔幾個 CSS 像素。手機畫面窄，3 會只剩一百多顆像素寬、看起來糊，所以手機用 2
+const pixelSizeFor = () => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 2 : 3);
+const PIXEL = { on:true, px:pixelSizeFor() };
 try { PIXEL.on = localStorage.getItem('skelio.pixel') !== '0'; } catch (e){}
 document.documentElement.classList.toggle('pixel', PIXEL.on);
 const pixelHooks = [];
+window.addEventListener('resize', () => {
+  const p = pixelSizeFor();
+  if (p === PIXEL.px) return;
+  PIXEL.px = p;
+  if (PIXEL.on) pixelHooks.forEach(f => f(true));
+});
 function pixelRatioFor(max, px){ return PIXEL.on ? 1 / (px || PIXEL.px) : Math.min(window.devicePixelRatio || 1, max); }
 function pixelPass(r, o){
   const soft = !!(o && o.soft), pxs = o && o.px, crisp = !!(o && o.crisp);
@@ -1778,9 +1849,9 @@ function flatDisc(size, mat, y){
   scene.add(m);
   return m;
 }
-/* ── 年輪展台：標本擺在一片綠色年輪木切片上（assets/elements/tree-ring.png） ── */
+/* ── 年輪展台：標本擺在一片綠色年輪木切片上（assets/elements/tree-ring.webp） ── */
 const SLAB_W = 3.5, SLAB_D = SLAB_W * 421 / 333, SLAB_T = 0.14;   // 寬、深（依圖片比例）、厚度
-const ringTex = new THREE.TextureLoader().load('assets/elements/tree-ring.png');
+const ringTex = new THREE.TextureLoader().load('assets/elements/tree-ring.webp');
 ringTex.encoding = THREE.sRGBEncoding;
 ringTex.anisotropy = 4;
 function slabLayer(y, mat){
@@ -2054,7 +2125,8 @@ const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 5, 40, 1, tru
 beam.position.y = 2.5; beam.visible = false; scene.add(beam);
 
 /* 未收集的標本：用主視覺那種平塗灰色墨漬剪影顯示 */
-const shadowMat = new THREE.MeshStandardMaterial({ color:0x2f3638, roughness:0.6, metalness:0.1, envMapIntensity:0.3 });
+// 剪影：純色、不吃光，打光或反光都不會照出甲殼紋路（猜剪影才不會洩題）
+const shadowMat = new THREE.MeshBasicMaterial({ color:new THREE.Color(0x2f3638).convertSRGBToLinear() });
 function setSilhouette(group, on){
   group.traverse(o => {
     if (!o.isMesh) return;
@@ -2106,6 +2178,7 @@ if (THREE.DRACOLoader){
   const draco = new THREE.DRACOLoader();
   draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
   gltfLoader.setDRACOLoader(draco);
+  draco.preload();   // 解壓程式跟第一隻模型同時下載，不用等模型下載完才開始抓
 }
 if (window.MeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
@@ -2692,6 +2765,7 @@ function syncPixel(){
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sm.hidden){ setOpen(false); sb.focus(); } });
   $('reset').addEventListener('click', () => setOpen(false));
   $('bkBtn').addEventListener('click', () => { setOpen(false); openBk(); });
+  $('coachBtn').addEventListener('click', () => { setOpen(false); if (!coachOn) setTimeout(() => runCoach(), 120); });
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.on); syncPixel(); sfx.tap(); });
 syncPixel();
@@ -3206,7 +3280,10 @@ function show(i, opts){
     bootDone();
     syncDetail();
     // 背景預載下一隻和上一隻（第一次開網頁時等開場收起後再載，不跟第一隻搶下載與解壓）
-    const warmNext = () => { if (active !== i) return; ensure((i + 1) % N).catch(() => {}); ensure((i - 1 + N) % N).catch(() => {}); };
+    // 手機或省流量模式：不預載 2 MB 以上的大模型，免得跟玩家正在做的事搶網路
+    const lean = matchMedia('(pointer:coarse)').matches || (navigator.connection && navigator.connection.saveData);
+    const warm = j => { if (lean && packedModel[specimens[j].model]) return; ensure(j).catch(() => {}); };
+    const warmNext = () => { if (active !== i) return; warm((i + 1) % N); warm((i - 1 + N) % N); };
     if (firstShow){ firstShow = false; setTimeout(warmNext, 1500); } else warmNext();
     trimCache();
   }).catch(err => {
@@ -4127,8 +4204,8 @@ function pull(count){
   // 撥開泥土：手指（滑鼠）拖過土層，輪盤跟著前進；點一下也能挖掉一塊
   const manual = !reduce;
   tipEl.classList.remove('going');
-  if (manual) tipEl.innerHTML = '<span class="dig-hand" aria-hidden="true"><i></i></span><span class="dig-t"><b>' + (count > 1 ? '十隻標本埋在土裡' : '蛹埋在土裡') + '</b><small>手指拖過土堆撥開，點一下也可以</small></span>';
-  else tipEl.textContent = '蛹在動了…';
+  if (manual) tipEl.innerHTML = '<span class="dig-hand" aria-hidden="true"><i></i></span><span class="dig-t"><b>' + (count > 1 ? '十隻標本埋在土裡' : '標本埋在土裡') + '</b><small>手指拖過土堆撥開，點一下也可以</small></span>';
+  else tipEl.textContent = '土堆在動了…';
   glowTimers.forEach(clearTimeout);
   glowTimers = [];
   let hintLv = 0, warm = false;
@@ -4756,13 +4833,13 @@ function openAch(){
     li.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + a.icon + '.png)"></i><div><b></b><small></small></div><span class="rw"></span>';
     li.querySelector('b').textContent = a.name;
     const pg = !save.ach[a.id] && ACH_PROG[a.id] ? ACH_PROG[a.id]() : null;
-    li.querySelector('small').textContent = a.desc + (pg ? '　目前 ' + Math.min(pg[0], pg[1]) + '/' + pg[1] : '');
+    li.querySelector('small').innerHTML = esc(a.desc) + (pg ? '　<span class="pg">目前 ' + Math.min(pg[0], pg[1]) + '/' + pg[1] + '</span>' : '');
     li.querySelector('.rw').textContent = save.ach[a.id] ? '已領取' : '+' + a.reward;
     list.appendChild(li);
   });
   const tl = $('taskList'), ts = taskState();
   tl.innerHTML = '';
-  TASKS.concat([{ id:'bonus', icon:'19', name:'今日任務全部完成 · 寶箱', goal:0, reward:TASK_BONUS }]).forEach(t => {
+  TASKS.concat([{ id:'bonus', icon:'19', name:'全部完成 · 寶箱', goal:0, reward:TASK_BONUS }]).forEach(t => {
     const li = document.createElement('li');
     li.className = 'ser' + (ts.got[t.id] ? ' done' : '') + (t.id === 'bonus' ? ' bonus' : '');
     li.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + t.icon + '.png)"></i><b></b><span class="tp"></span><span class="rw"></span>';
@@ -4780,7 +4857,7 @@ function openAch(){
     const li = document.createElement('li');
     li.className = 'ser' + (save.series[s.id] ? ' done' : '');
     li.innerHTML = '<b></b><span class="icos">' + idx.map(i => '<i class="ico' + (owned(i) ? ' got' : '') + '" style="--i:url(assets/icons/icon-' + iconOf(specimens[i], i) + '.png)"></i>').join('') + '</span><span class="rw"></span>';
-    li.querySelector('b').textContent = s.name + ' ' + got + '/' + idx.length;
+    li.querySelector('b').innerHTML = '<span class="sn">' + esc(s.name) + '</span> <small class="sc">' + got + '/' + idx.length + '</small>';
     li.querySelector('.rw').textContent = save.series[s.id] ? '已領取' : '+' + s.reward;
     sl.appendChild(li);
   });
@@ -5059,7 +5136,7 @@ function cardsHtml(){
   const nm = x => x.s.spec ? x.s.spec.name : x.r.code;
   const cmp = { pow:(a, b) => b.s.pow - a.s.pow || a.n - b.n, mm:(a, b) => b.r.mm - a.r.mm || a.n - b.n, new:(a, b) => a.n - b.n, kind:(a, b) => nm(a).localeCompare(nm(b), 'zh-Hant') || b.r.mm - a.r.mm }[breedSort];
   const list = save.breed.raised.map((r, n) => ({ r, n, s:cardStats(r) })).sort(cmp);
-  if (!list.length) return '<div class="fact">還沒有飼育卡。把卵養到出土、收進標本櫃，那隻個體就會變成一張卡：體長是力量，照顧得越好星等越高。</div>';
+  if (!list.length) return '<div class="fact">還沒有飼育卡。<br>把卵養到出土、收進標本櫃，就會得到牠的卡：體長就是力量，照顧得越好，星等越高。</div>';
   const sel = save.breed.raised[breedCard];
   const big = save.breed.raised.reduce((m, r) => !m || r.mm > m.mm ? r : m, null), bs = specByCode(big.code);
   const dl = save.breed.raised.filter(r => r.days), avgD = dl.length ? Math.round(dl.reduce((s, r) => s + r.days, 0) / dl.length) : null;
@@ -6060,7 +6137,7 @@ const makeBreedRoom = function(){
   }
   function drawTag(j, b){
     let l1, l2, warn = false;
-    if (!b){ l1 = '飼育瓶 ' + (j.n + 1); l2 = save.breed.eggs.length ? '鋪好了 · 可以放卵' : '鋪好了 · 等卵'; }
+    if (!b){ l1 = '飼育瓶 ' + (j.n + 1); l2 = save.breed.eggs.length ? '可以放卵' : '等卵中'; }
     let fresh = false;
     if (b){ const s = specByCode(b.code), nd = boxNeed(b); l1 = s ? (s.short || s.name) : b.code; l2 = STAGES[b.si].short + ' · ' + b.temp.toFixed(1) + '°C'; warn = !!nd && nd !== 'egg'; fresh = b.seen != null && b.si > b.seen; }
     const key = [l1, l2, warn, fresh].join('|');
