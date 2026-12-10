@@ -2979,7 +2979,7 @@ const diorama = (function(){
       put(g, rock(0.16, 0x7a7a70), 1.4, 1.55, 0.04);
       return g;
     },
-    // 傑森暴龍（赫克力士長戟大兜蟲）：哥倫比亞雲霧林。滿是苔蘚的枝幹、鳳梨科植物、垂下的松蘿
+    // 傑森暴龍（Megaceras jason）：南美洲北部的山地森林。滿是苔蘚的枝幹、鳳梨科植物、垂下的松蘿
     'REX'(){
       const g = new THREE.Group();
       g.add(ground('#2e3a24', ['#4a6a2e', '#5a7a36', '#2a2a1a'], ['#1a2010', '#7aa04a', '#5a4a30']));
@@ -3002,19 +3002,19 @@ const diorama = (function(){
       [[0.6, 1.5, 0.22], [-0.6, 1.45, 0.25], [1.7, 1.55, 0.18]].forEach(([o, r, s]) => put(g, moss(s, 0x5a9030), o, r, 0));
       return g;
     },
-    // 巨人柱（象兜）：墨西哥韋拉克魯斯，較乾的熱帶林。仙人掌、龍舌蘭、砂土和石塊
+    // 巨人柱（Oryctes gigas）：非洲熱帶的獨角兜，幼蟲住在棕櫚樹幹和腐植裡。棕櫚、蕨、砂土和石塊
     'SAG'(){
       const g = new THREE.Group();
       g.add(ground('#a07a4a', ['#b8905a', '#8a6a3e', '#c8a06a'], ['#6a4a2a', '#d8b888', '#9a7a52']));
-      put(g, cactus(1.7, 0x4a7a3a), -0.45, 1.9, 0, rnd(0, 6));
-      put(g, cactus(1.1, 0x557f40), 0.55, 1.85, 0, rnd(0, 6));
-      put(g, rosette(11, 0.55, 0.09, 0x6a9a7a, 0.45), 1.25, 1.55, 0);
-      put(g, rosette(9, 0.38, 0.07, 0x7aaa8a, 0.5), -1.25, 1.6, 0);
+      put(g, palm(2.0, 0x4f8a2e), -0.45, 1.9, 0);
+      put(g, palm(1.3, 0x5a9432), 0.6, 1.85, 0);
+      put(g, fern(0.42, 0x5a9432, 6), 1.3, 1.55, 0);
+      put(g, fern(0.34, 0x4f8a2e, 5), -1.3, 1.6, 0);
       [[0.1, 1.55, 0.24], [-0.9, 1.75, 0.16], [1.6, 1.6, 0.13], [0.85, 1.35, 0.1]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0xb09a7a : 0x9a8264), o, r, s * 0.25));
       const tw = twig(0.7, 0x8a7a60); tw.rotation.y = 0.4; put(g, tw, -0.2, 1.4, 0);
       return g;
     },
-    // 龍荔天牛：華南、台灣的龍眼和荔枝園。成蟲吃果樹的嫩枝，旁邊掉了幾顆荔枝
+    // 龍荔天牛（Tithoes confinis）：非洲的鋸天牛，幼蟲蛀食腰果樹等漆樹科的樹幹。樹上和地上是腰果的果實
     'LLC'(){
       const g = new THREE.Group();
       g.add(ground('#5a4a2e', ['#6a8a3a', '#4a3a24', '#7a9a44'], ['#2a2014', '#8ab04a', '#a07a44']));
@@ -3025,17 +3025,17 @@ const diorama = (function(){
         const b = new THREE.Group(); b.position.y = y; b.rotation.y = a;
         const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.75, 6), mat(0x6a5440)); st.rotation.z = -1.0; st.position.set(0.3, 0.2, 0); b.add(st);
         for (let k = 0; k < 14; k++){ const l = new THREE.Mesh(lgeo, leafMat(k % 3 ? 0x3f7a2a : 0x5a9a3a)); l.position.set(0.45 + rnd(-0.2, 0.25), 0.38 + rnd(-0.12, 0.15), rnd(-0.2, 0.2)); l.rotation.set(rnd(0.5, 1.5), rnd(0, 6.28), 0, 'YXZ'); b.add(l); }
-        const fr = fruits(7, 0xc83a3a, 0.07); fr.position.set(0.55, 0.25, 0.05); b.add(fr);
+        const fr = fruits(7, 0xe0782a, 0.07); fr.position.set(0.55, 0.25, 0.05); b.add(fr);
         tree.add(swayIt(b, 0.015, rnd(0.7, 1.1)));
       });
       tree.scale.setScalar(0.85);
       put(g, tree, -0.35, 1.95, 0);
-      const fallen = fruits(5, 0xb8343a, 0.18); fallen.position.y = 0.04; put(g, fallen, 0.75, 1.45, 0.04);
+      const fallen = fruits(5, 0xd86a24, 0.18); fallen.position.y = 0.04; put(g, fallen, 0.75, 1.45, 0.04);
       g.add(litter(40, [0x3f7a2a, 0x8a7a3a, 0x6a5a2a], k => { const a = rnd(0, 6.28), r = rnd(1.15, 1.75); return [Math.sin(a) * r, 0.01, Math.cos(a) * r]; }));
       put(g, fern(0.3, 0x6aa83a, 5), 1.4, 1.55, 0);
       return g;
     },
-    // 蠍子（亞洲雨林蠍）：越南季風雨林。白天躲在石頭和洞穴底下，地上是紅土和乾葉
+    // 帝王蠍（Pandinus imperator）：西非的熱帶雨林與疏林。白天躲在石頭和洞穴底下，地上是紅土和乾葉
     'SCP'(){
       const g = new THREE.Group();
       g.add(ground('#8a4a2a', ['#a85a32', '#6a3a1e', '#b86a3e'], ['#4a2414', '#c88a5a', '#7a4a2a']));
