@@ -867,6 +867,24 @@
 
 
 
+
+  /* ── 機率說明：階段標籤、分頁 ── */
+  .rt .tg.st-adult{ background:var(--ink); color:#ffe9a8; }
+  .rt .tg.st-larva{ background:#f4e2c0; color:#7a4a20; box-shadow:inset 0 0 0 1.5px #c8935a; }
+  .rt .tg.st-egg{ background:#fffaf0; color:#6e5638; box-shadow:inset 0 0 0 1.5px #c8b48c; }
+  .rt-tabs{ position:sticky; top:-2px; z-index:2; display:flex; gap:6px; margin:0 0 10px; padding:6px 0 8px; background:var(--paper); border-bottom:1.5px solid var(--line); }
+  .rt-tabs button{ flex:1; border:0; border-radius:10px; padding:7px 6px; font:inherit; font-size:13px; letter-spacing:.06em; color:var(--mute); background:var(--pale); cursor:pointer; }
+  .rt-tabs button[aria-selected="true"]{ background:var(--ink); color:var(--paper); }
+  .rt-pane[hidden]{ display:none; }
+  .rt-pane > .m-sec:first-child{ margin-top:4px; }
+  /* ── 挖土提示 ── */
+  .gacha-tip:has(.dig-hand){ display:flex; align-items:center; gap:12px; padding:10px 18px; background:rgba(253,253,251,.92); box-shadow:0 0 0 1.5px var(--line), 0 6px 18px rgba(44,66,25,.12); color:var(--ink); letter-spacing:.12em; }
+  .dig-hand{ display:inline-block; font-size:28px; line-height:1; animation:digSwipe 1.6s ease-in-out infinite; }
+  @keyframes digSwipe{ 0%, 100%{ transform:translateX(-6px) rotate(-12deg); } 50%{ transform:translateX(8px) rotate(10deg); } }
+  .dig-t{ display:flex; flex-direction:column; gap:2px; text-align:left; }
+  .dig-t b{ font-size:18px; font-weight:700; }
+  .dig-t small{ font-size:13px; letter-spacing:.06em; color:var(--mute); }
+  @media (prefers-reduced-motion: reduce){ .dig-hand{ animation:none; } }
   /* ── 進飼育室的牛皮紙幕 ── */
   .broom.on{ transition:none; }
   .br-curtain{ position:absolute; inset:0; z-index:40; display:grid; place-content:center; justify-items:center; gap:12px; pointer-events:none; opacity:0; transition:opacity .5s ease;
@@ -1987,10 +2005,29 @@ function parseBuffer(buffer, file){
     }, reject);
   });
 }
+// 開場畫面還在時，把模型下載的進度寫在上面（多個檔案一起算）
+const bootDL = {};
+function bootProgress(){
+  const bm = document.getElementById('bootMsg'), bt = document.getElementById('boot');
+  if (!bm || !bt || bt.classList.contains('off')) return;
+  let got = 0, all = 0; Object.values(bootDL).forEach(d => { got += d.got; all += d.all; });
+  if (all) bm.textContent = '標本甦醒中… ' + Math.min(99, Math.floor(got / all * 100)) + '%';
+}
 function fetchBuffer(url, signal){
   return fetch(url, signal ? { signal } : undefined).then(res => {
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.arrayBuffer();
+    const all = +res.headers.get('content-length'), bt = document.getElementById('boot');
+    if (!all || !res.body || !res.body.getReader || !bt || bt.classList.contains('off')) return res.arrayBuffer();
+    const rd = res.body.getReader(), chunks = [], d = bootDL[url] = { got:0, all };
+    const pump = () => rd.read().then(({ done, value }) => {
+      if (done){
+        const out = new Uint8Array(d.got); let o = 0; chunks.forEach(c => { out.set(c, o); o += c.length; });
+        return out.buffer;
+      }
+      chunks.push(value); d.got += value.length; bootProgress();
+      return pump();
+    });
+    return pump();
   });
 }
 function ensureBrotli(){
@@ -3918,7 +3955,8 @@ function pull(count){
   pupa3d.begin();
   // 撥開泥土：手指（滑鼠）拖過土層，輪盤跟著前進；點一下也能挖掉一塊
   const manual = !reduce;
-  tipEl.textContent = manual ? (count > 1 ? '十隻標本埋在土裡…' : '蛹埋在土裡…') + '用手指撥開泥土（點擊也可以）' : '蛹在動了…';
+  if (manual) tipEl.innerHTML = '<span class="dig-hand" aria-hidden="true">☝</span><span class="dig-t"><b>' + (count > 1 ? '十隻標本埋在土裡' : '蛹埋在土裡') + '</b><small>手指拖過土堆撥開，點一下也可以</small></span>';
+  else tipEl.textContent = '蛹在動了…';
   glowTimers.forEach(clearTimeout);
   glowTimers = [];
   let hintLv = 0, warm = false;
@@ -4583,12 +4621,28 @@ function openRates(){
     + '</table><div class="m-sec">卵的等級</div><table class="rt"><tr><th>羽化時機</th><th class="n">普通 / 優良 / 極品</th></tr>'
     + eggRow('perfect', '完美羽化') + eggRow('good', '不錯') + eggRow('miss', '沒對準')
     + '</table><p class="rt-note">卵和幼蟲放在卵盒裡（最多 ' + EGG_MAX + ' 個），滿了會換成 ' + FULL_EGG_SPORES + ' 孢子。優良卵體型 +' + Math.round(EGG_GRADES.g.bonus * 100) + '%、極品卵 +' + Math.round(EGG_GRADES.x.bonus * 100) + '% 的加成。</p>';
+  // 分頁：抽到什麼＋點擊升級｜稀有度＋保底｜異色與卵
+  {
+    const body = $('ratesBody'), parts = body.innerHTML.split('<div class="m-sec">').filter(Boolean);
+    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']]];
+    const pick = t => parts.filter(p => TABS.find(x => x[0] === t)[2].some(n => p.startsWith(n + '<'))).map(p => '<div class="m-sec">' + p).join('');
+    const cur = openRates.tab || 'stage';
+    body.innerHTML = '<div class="rt-tabs" role="tablist">' + TABS.map(([k, t]) => '<button type="button" role="tab" data-rtab="' + k + '" aria-selected="' + (k === cur) + '">' + t + '</button>').join('') + '</div>'
+      + TABS.map(([k]) => '<div class="rt-pane" data-pane="' + k + '" role="tabpanel"' + (k === cur ? '' : ' hidden') + '>' + pick(k) + '</div>').join('');
+  }
   ratesModal.classList.add('on');
   ratesModal.setAttribute('aria-hidden', 'false');
   document.body.classList.add('modal-open');
 }
 function closeRates(){ document.body.classList.remove('modal-open'); ratesModal.classList.remove('on'); ratesModal.setAttribute('aria-hidden', 'true'); }
 $('ratesBtn').addEventListener('click', openRates);
+$('ratesBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-rtab]'); if (!b) return;
+  openRates.tab = b.dataset.rtab; sfx.tap();
+  $('ratesBody').querySelectorAll('[data-rtab]').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('ratesBody').querySelectorAll('.rt-pane').forEach(p => p.hidden = p.dataset.pane !== b.dataset.rtab);
+  $('ratesBody').closest('.sheet') && ($('ratesBody').closest('.sheet').scrollTop = 0);
+});
 $('ratesClose').addEventListener('click', () => { sfx.tap(); closeRates(); });
 ratesModal.addEventListener('click', e => { if (e.target === ratesModal) closeRates(); });
 /* 存檔備份：整份存檔轉成一串備份碼，可以貼到別的裝置還原 */
@@ -5430,14 +5484,13 @@ const breedRoom = (function(){
     }
     return g;
   }
-  function wriggle(gr, T, amp){
-    const curl = 1 + 0.09 * amp * Math.sin(T * 1.7), sway = Math.sin(T * 2.6) * 0.24 * amp;
+  function wriggle(gr, T, amp, curlK){
+    const curl = 1 + (curlK || 0) + 0.03 * amp * Math.sin(T * 1.2), nod = Math.sin(T * 1.9) * 0.1 * amp;
     gr.children.forEach(s => {
       const u = s.userData; if (u.a == null) return;
-      const wave = Math.sin(T * 5.5 - u.t * 7.5);   // 一節一節往前傳的收縮
-      const a = u.a * curl + (u.head ? sway : u.t > 0.8 ? sway * 0.35 : 0), rr = 0.11 * (1 - 0.035 * amp * wave), r = u.rad * (1 + 0.13 * amp * wave);
-      s.position.set(Math.cos(a) * rr, Math.sin(a) * rr, 0);
-      s.scale.set(r, r * (1 - 0.05 * amp * wave), r * 0.8);
+      const a = u.a * curl + (u.head ? nod : 0);
+      s.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0);
+      s.scale.set(u.rad, u.rad, u.rad * 0.8);
     });
   }
   const pupaGeo = (function(){ const pts = []; for (let k = 0; k <= 12; k++){ const t = k / 12; pts.push(new THREE.Vector2(0.06 * Math.sin(Math.PI * Math.pow(t, 0.8)) * (1 + 0.15 * Math.sin(t * 20)) + 0.001, t * 0.24 - 0.12)); } return new THREE.LatheGeometry(pts, 10); })();
@@ -5708,7 +5761,13 @@ const breedRoom = (function(){
   let leaveUntil = 0, looping = false, shelfX = -0.7;
   function setGoal(){
     if (!on){ goalPos.copy(DOOR_P); goalLook.copy(DOOR_L); return; }
-    if (mode === 'shelf'){ const cx = cam.aspect < 0.8 ? shelfX : 0.4; goalPos.set(cx, 1.7, 7.4); goalLook.set(cx, 0.75, 0); }
+    if (mode === 'shelf'){
+      if (cam.aspect < 0.8){
+        // 三個瓶子（x -2.61 ～ 1.21）左右各留一點邊，全部放進畫面
+        const z = Math.max(7.4, 2.2 / (Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect));
+        goalPos.set(shelfX, 1.7 + (z - 7.4) * 0.09, z); goalLook.set(shelfX, 0.62, 0);
+      } else { goalPos.set(0.4, 1.7, 7.4); goalLook.set(0.4, 0.75, 0); }
+    }
     else if (busy === 'weigh' && weigh && !weigh.back){ goalPos.set(SCX - 0.2, 1.5, 3.4); goalLook.set(SCX - 0.1, 0.35, 0); }
     else { const x = JX[idx]; goalPos.set(x + 0.2, 1.55, 4.3); goalLook.set(x, 0.68, 0); }
   }
@@ -5870,23 +5929,34 @@ const breedRoom = (function(){
       gr.visible = busy !== 'lift' || j.n !== idx;
       const s = stageScale(st) * grubScale(b);
       gr.scale.set(s, s, s * 0.7);
-      if (j.poke > 0){ j.poke -= dt; const q = Math.min(1, j.poke); gr.scale.multiplyScalar(1 - 0.2 * q); j.wander -= dt * 2.4 * q; }
+      let curlK = 0;
+      if (j.poke > 0){ j.poke -= dt; const q = Math.min(1, j.poke); curlK = 0.22 * q; j.gw = Math.max(j.gw || 0, 0.8); }
       let p0 = end, p1 = end, p2 = P[Math.max(0, j.chamI - 1)];
       if (st !== 'pre'){
         // 在已經鑽好的那段通道後半，來回慢慢爬
-        const n = Math.max(2, Math.round(P.length * fracOf(b, st))), f = (0.5 + 0.5 * (0.5 + 0.5 * Math.sin(j.wander))) * (n - 1);
+        if (j.gw == null){ j.gp = Math.random(); j.gd = Math.random() < 0.5 ? 1 : -1; j.gw = rnd(0.5, 3); j.gm = 0; }
+        if (j.gw > 0){ j.gw -= dt; if (j.gw <= 0) j.gm = 1; }
+        else {
+          j.gm -= dt;
+          const push = Math.max(0, Math.sin(Math.PI * (1 - Math.max(0, j.gm))));   // 一推：慢→快→慢
+          j.gp += j.gd * push * dt * 0.16; curlK = -0.07 * push;
+          if (j.gp > 1 || j.gp < 0){ j.gp = Math.max(0, Math.min(1, j.gp)); j.gd = -j.gd; j.gm = 0; }
+          if (j.gm <= 0) j.gw = rnd(1.5, 4);
+        }
+        const n = Math.max(2, Math.round(P.length * fracOf(b, st))), f = (0.5 + 0.5 * j.gp) * (n - 1);
         const k = Math.min(n - 2, Math.floor(f)), t = f - k;
         p0 = { u:P[k].u + (P[k + 1].u - P[k].u) * t, v:P[k].v + (P[k + 1].v - P[k].v) * t }; p1 = P[k + 1]; p2 = P[k];
       }
       gr.position.copy(onWall(p0, R - 0.032)).add(tmpJ.set(gx, 0, 0));
       const headA = Math.atan2((p1.v - p2.v) * lv, (p1.u - p2.u) * Math.PI * 2 * R);
-      gr.rotation.set(0, Math.PI + p0.u * Math.PI * 2, headA + Math.sin(T * 2 + j.n) * 0.04 + (st === 'pre' ? 1.57 : 0) + (j.poke > 0 ? Math.sin(T * 20) * 0.12 * Math.min(1, j.poke) : 0));
-      wriggle(gr, T + j.n * 1.7, st === 'pre' ? 0.15 : 0.5 + 0.5 * Math.abs(Math.cos(j.wander)) + (j.poke > 0 ? 1.3 * Math.min(1, j.poke) : 0));
+      if (st !== 'pre' && j.gd < 0) gr.scale.x = -gr.scale.x;   // 往回爬：頭朝另一邊
+      gr.rotation.set(0, Math.PI + p0.u * Math.PI * 2, headA + (st === 'pre' ? 1.57 : 0));
+      wriggle(gr, T + j.n * 1.7, st === 'pre' ? 0.2 : 0.6, curlK);
       gr.children.forEach(c => { if (!c.userData.head) c.material = st === 'pre' ? preMat : grubMat; });
     } else {
       // 換木屑時先把幼蟲放在瓶子旁邊
       gr.visible = true;
-      gr.position.set(j.g.position.x + 0.72, 0.06, 0.3); gr.rotation.set(-1.4, 0, Math.sin(T * 3) * 0.12); wriggle(gr, T, 1.3);
+      gr.position.set(j.g.position.x + 0.72, 0.06, 0.3); gr.rotation.set(-1.4, 0, Math.sin(T * 1.5) * 0.06); wriggle(gr, T, 1, 0.08 * Math.sin(T * 1.1));
     }
     // 出土的成蟲：把真的標本模型放在木屑上
     if (st === 'out'){
@@ -5983,7 +6053,7 @@ const breedRoom = (function(){
       const u = Math.min(1, wg.t / 1.0), e = u * u * (3 - 2 * u);
       if (wg.t < 1.0) wg.done = false;
       gr.position.copy(bez(wg.from, top, pan, e));
-      gr.rotation.set(-1.4 * e, 0, Math.sin(T * 4) * 0.12); wriggle(gr, T * 1.4, 1.6);
+      gr.rotation.set(-1.4 * e, 0, Math.sin(T * 1.6) * 0.06); wriggle(gr, T, 1, 0.1 * Math.sin(T * 1.3));
       if (u >= 1){
         // 數字一路往上跳，最後停在體重
         const k = Math.min(1, (wg.t - 1.0) / 0.9);
@@ -6004,7 +6074,7 @@ const breedRoom = (function(){
     } else {
       const u = Math.min(1, wg.t / 0.9), e = u * u * (3 - 2 * u);
       gr.position.copy(bez(pan, top, wg.from, e));
-      gr.rotation.set(-1.4 * (1 - e), 0, 0); wriggle(gr, T, 0.9);
+      gr.rotation.set(-1.4 * (1 - e), 0, 0); wriggle(gr, T, 0.8);
       if (u >= 1){ weigh = null; busy = null; drawScale(null); renderTools(); }
     }
   }
@@ -6030,7 +6100,7 @@ const breedRoom = (function(){
     mode = 'shelf'; setGoal();
     breedModal.classList.remove('on'); breedModal.setAttribute('aria-hidden', 'true'); fitKey = '';
     $('brBack').hidden = true;
-    tip(save.breed.boxes.some(Boolean) ? (cam.aspect < 0.8 ? '左右滑動看整排層架，點瓶子推近' : '點一個飼育瓶，鏡頭會推近')
+    tip(save.breed.boxes.some(Boolean) ? (innerWidth / innerHeight < 0.8 ? '點瓶子推近 · 左右滑看秤和飼料' : '點一個飼育瓶，鏡頭會推近')
       : save.breed.eggs.length ? '點一個鋪好木屑的瓶子，放進你的第一顆卵' : '木屑都鋪好了。去開箱抽到「卵」，就能拿回來養');
     renderTools();
   }
