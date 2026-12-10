@@ -3130,6 +3130,7 @@ const diorama = (function(){
   return { set, tick, has:code => !!BUILD[code] };
 })();
 
+let firstShow = true;
 function show(i, opts){
   opts = opts || {};
   if (i === active && !opts.force) return;
@@ -3167,9 +3168,9 @@ function show(i, opts){
     setStatus('');
     bootDone();
     syncDetail();
-    // 背景預載下一隻和上一隻
-    ensure((i + 1) % N).catch(() => {});
-    ensure((i - 1 + N) % N).catch(() => {});
+    // 背景預載下一隻和上一隻（第一次開網頁時等開場收起後再載，不跟第一隻搶下載與解壓）
+    const warmNext = () => { if (active !== i) return; ensure((i + 1) % N).catch(() => {}); ensure((i - 1 + N) % N).catch(() => {}); };
+    if (firstShow){ firstShow = false; setTimeout(warmNext, 1500); } else warmNext();
     trimCache();
   }).catch(err => {
     console.error('模型載入失敗', spec.model, err);
@@ -5031,7 +5032,15 @@ function cardsHtml(){
 }
 const hrsText = h => h >= 1 ? '約 ' + Math.max(1, Math.round(h)) + ' 小時' : '約 ' + Math.max(5, Math.round(h * 60 / 5) * 5) + ' 分鐘';
 /* ── 立體飼育箱：壓克力箱、食材層、貼著箱壁的幼蟲隧道與蛹室，出土後換成真的標本模型 ── */
-const breed3d = (function(){
+// 飼育箱和飼育室各要一個 3D 畫布：第一次打開飼育才建立，開網頁時不用多等
+let breed3d = null, breedRoom = null, breedMade = false;
+function makeBreedScenes(){
+  if (breedMade) return;
+  breedMade = true;
+  breed3d = makeBreed3d();
+  breedRoom = makeBreedRoom();
+}
+const makeBreed3d = function(){
   const canvas = document.createElement('canvas');
   canvas.className = 'bx3d';
   let r4;
@@ -5353,7 +5362,7 @@ const breed3d = (function(){
       r4.renderLists.dispose();
     }
   };
-})();
+};
 // 體重成長曲線：每次上磅秤的紀錄
 function slimWts(w){
   const n = w.length, pick = n <= 6 ? w : [0, 1, 2, 3, 4, 5].map(k => w[Math.round(k * (n - 1) / 5)]);
@@ -5525,6 +5534,7 @@ function startBox(code, grade, si){
 function openBreed(){
   if (pulling || quiz) return;
   sfx.tap();
+  makeBreedScenes();
   if (breedRoom){ breedRoom.open(); return; }
   breedSim(Date.now()); persist();
   const needs = save.breed.boxes.map(boxNeed);
@@ -5539,7 +5549,7 @@ function openBreed(){
 function closeBreed(){ if (breedRoom) breedRoom.close(); if (breed3d) breed3d.stop(); document.body.classList.remove('modal-open'); breedModal.classList.remove('on'); breedModal.setAttribute('aria-hidden', 'true'); renderBreedBadge(); }
 /* ── 飼育室：不是彈出來的視窗，而是一個房間。層架上擺著三個飼育瓶、磅秤和幾包木屑；
       點一個瓶子鏡頭推近，可以親手挖掉舊木屑、倒進新的，或把幼蟲拿到磅秤上秤重 ── */
-const breedRoom = (function(){
+const makeBreedRoom = function(){
   const el = $('broom'), canvas = $('broomCv');
   let r;
   try { r = new THREE.WebGLRenderer({ canvas, antialias:true }); } catch (e){ return null; }
@@ -6501,7 +6511,7 @@ const breedRoom = (function(){
     tip('挑一顆卵或一隻幼蟲放進這個瓶子');
   }
   return { open, close, refill, focus, shelf, renderTools, liftOut, placeEgg, get on(){ return on; }, get busy(){ return busy; } };
-})();
+};
 
 $('breedBtn').addEventListener('click', openBreed);
 // 在飼育室裡，面板的「關閉」只是收起面板，回到瓶子前面
