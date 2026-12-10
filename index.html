@@ -1148,11 +1148,37 @@
     background:var(--paper); color:var(--ink); box-shadow:0 0 0 1.5px var(--ink); font:italic 700 14px/1 Georgia, serif; cursor:pointer; transition:background .2s, color .2s, transform .2s; }
   .rates-i:hover{ background:var(--ink); color:var(--paper); transform:scale(1.1); }
   .info-more{ display:none; }
+  /* ══ 功能鍵整理（fix41） ══ */
+  /* 鍵盤焦點：統一一圈墨綠框，只在用鍵盤時出現 */
+  :where(button, a[href], [tabindex]):focus-visible{ outline:2.5px solid var(--ink); outline-offset:3px; }
+  .card:focus-visible{ outline:2.5px solid var(--ink) !important; outline-offset:2px; }
+  .pull:focus-visible, .pull10:focus-visible{ outline-offset:4px; }
+  /* 工具列有文字時，提醒字接在文字後面，不蓋住字 */
+  @media (min-width:1101px){
+    .tools > .tool small{ position:static; height:18px; margin-left:3px; box-shadow:none; }
+  }
+  /* 打光開著：萊姆綠底、圖示發亮 */
+  .row #lamp[aria-pressed="true"]{ background:var(--lime); color:var(--ink); border-color:var(--ink); }
+  .row #lamp[aria-pressed="true"] .ico{ filter:drop-shadow(0 0 3px #fffbd0) drop-shadow(0 0 6px #fff2a0); }
+  /* 高細節：小小的 HD 切換鈕 */
+  .row .chip-hd{ padding:0 11px; font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; letter-spacing:.06em; }
+  .row .chip-hd.on{ background:var(--pale); border-color:transparent; opacity:1; }
+  .btn .lg{ font-style:normal; }
+  /* 手機：點擊範圍至少 40px 上下（外觀盡量不變） */
+  @media (max-width:760px), (pointer:coarse){
+    .tools > .tool{ min-height:38px; min-width:42px; justify-content:center; }
+    .rates-i{ width:30px; height:30px; font-size:16px; }
+    .rates-i::after{ content:''; position:absolute; inset:-8px; }
+    .arrow{ position:relative; width:38px; height:34px; }
+    .info-more{ position:relative; padding:6px 12px; }
+    .info-more::before{ content:''; position:absolute; inset:-8px -6px; }
+  }
   @media (max-width:520px){ .tools{ width:auto; margin-left:auto; } .rates-i{ right:2px; top:-8px; } }
   @media (max-width:420px){
     .row .btn{ height:34px; padding:0 10px; font-size:12px; letter-spacing:.04em; }
-    .row #lamp span, .row #share span{ display:none; }
-    .row #lamp, .row #share{ width:38px; padding:0; justify-content:center; }
+    .row #lamp, .row #share{ padding:0 10px; gap:4px; }
+    .btn .lg{ display:none; }
+    .row{ gap:6px; }
     .btn .price{ font-size:13px; }
     .lvrow{ display:none !important; }
     .info-more{ display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:3px 10px; border:0; border-radius:10px; background:var(--pale); color:var(--ink); font:inherit; font-size:12px; letter-spacing:.1em; cursor:pointer; }
@@ -1205,10 +1231,10 @@
       <div class="summary" id="summary"></div>
       <div class="lvrow" id="lvrow"><span class="lvpips" id="lvpips"></span><span id="lvNext"></span></div>
       <div class="row">
-        <button class="btn go" id="buy" type="button" hidden><i class="ico" style="--i:url(assets/icons/icon-50.png)"></i><span>購買實體標本</span><b class="price" id="price"></b></button>
+        <button class="btn go" id="buy" type="button" aria-label="購買實體標本" hidden><i class="ico" style="--i:url(assets/icons/icon-50.png)"></i><span>購買<em class="lg">實體標本</em></span><b class="price" id="price"></b></button>
         <button class="btn" id="share" type="button" aria-label="分享圖卡" title="分享圖卡"><i class="ico" style="--i:url(assets/icons/icon-56.png)"></i><span>分享圖卡</span></button>
         <button class="btn" id="lamp" type="button" aria-label="打光" aria-pressed="false" title="從鏡頭方向補光，深色標本看得更清楚"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>打光</span></button>
-        <button class="btn" id="detail" type="button" hidden>高細節</button>
+        <button class="btn chip-hd" id="detail" type="button" hidden title="載入高細節模型（約 20 MB）" aria-label="載入高細節模型（約 20 MB）">HD</button>
       </div>
     </div>
     <div class="nav">
@@ -1740,7 +1766,6 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(2.53, 2.63, 128), ringMat);
 ring.rotation.x = -Math.PI / 2; ring.position.y = -SLAB_T;
 scene.add(ring);
 const ring2Mat = ringMat.clone();
-const RING_PAPER = new THREE.Color(0xfdfdfb);
 const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.76, 2.83, 6, 1), ring2Mat);
 ring2.rotation.x = -Math.PI / 2; ring2.position.y = -SLAB_T;
 scene.add(ring2);
@@ -2547,6 +2572,11 @@ function makeCard(){
     return new Promise(res => c.toBlob(res, 'image/png'));
   });
 }
+// 手機上按鈕寬度有限：分享按鈕顯示短字
+const shareMQ = window.matchMedia('(max-width:420px)');
+const shareLabel = () => shareMQ.matches ? '分享' : '分享圖卡';
+const syncShareLabel = () => { const l = shareBtn.querySelector('span'); if (l && !shareBtn.classList.contains('busy')) l.textContent = shareLabel(); };
+if (shareMQ.addEventListener) shareMQ.addEventListener('change', syncShareLabel); syncShareLabel();
 shareBtn.addEventListener('click', () => {
   const spec = specimens[active];
   const url = new URL(location.href);
@@ -2568,7 +2598,7 @@ shareBtn.addEventListener('click', () => {
   }).catch(err => {
     console.error('圖卡製作失敗', err);
     copyLink().then(() => toast('已複製連結'));
-  }).then(() => { label.textContent = '分享圖卡'; shareBtn.classList.remove('busy'); shareBtn.removeAttribute('aria-busy'); bumpTask('share'); });
+  }).then(() => { label.textContent = shareLabel(); shareBtn.classList.remove('busy'); shareBtn.removeAttribute('aria-busy'); bumpTask('share'); });
 });
 
 /* ── 購買實體標本 ── */
@@ -2641,7 +2671,10 @@ function syncDetail(){
   if (detailBtn.hidden) return;
   const q = slot.entry.quality;
   detailBtn.disabled = q === 'high' || q === 'loading';
-  detailBtn.textContent = q === 'high' ? '已是高細節' : q === 'loading' ? '高細節載入中…' : q === 'error' ? '重試高細節' : '高細節（約 20 MB）';
+  detailBtn.textContent = q === 'high' ? 'HD ✓' : q === 'loading' ? 'HD…' : q === 'error' ? 'HD ↻' : 'HD';
+  const hdTxt = q === 'high' ? '已是高細節模型' : q === 'loading' ? '高細節模型載入中…' : q === 'error' ? '高細節載入失敗，點一下重試（約 20 MB）' : '載入高細節模型（約 20 MB）';
+  detailBtn.title = hdTxt; detailBtn.setAttribute('aria-label', hdTxt);
+  detailBtn.classList.toggle('on', q === 'high');
 }
 detailBtn.addEventListener('click', () => {
   const index = active, slot = cache[index];
@@ -6775,12 +6808,12 @@ function tick(now){
   fxLevel += (fx.level - fxLevel) * Math.min(1, dt * 4);
   const pulse = 0.85 + 0.15 * Math.sin(now / 500);
   ringMat.color.copy(fx.color); glowMat.color.copy(fx.color); pMat.color.copy(fx.color);
-  // 光圈不用半透明（像素模式會把半透明打成點點），改成把顏色往紙色混
-  const ringA = Math.min(1, (0.2 + 0.45 * fxLevel) * pulse + fx.burst);
-  ringMat.opacity = 1; ringMat.color.copy(RING_PAPER).lerp(fx.color, ringA * 0.55); ring.visible = ringA > 0.02;
+  ringMat.opacity = Math.min(1, (0.2 + 0.45 * fxLevel) * pulse + fx.burst);
+  // 像素模式：細細的半透明光圈會被打成一點一點、還會描上黑邊，看起來像灰塵，所以只留地面的光暈
+  ring.visible = ring2.visible = !PIXEL.on;
   fxHex += (fx.hex - fxHex) * Math.min(1, dt * 3);
-  const ring2A = Math.min(1, fxHex * 0.65 * pulse + fx.burst * 0.6);
-  ring2Mat.opacity = 1; ring2Mat.color.copy(RING_PAPER).lerp(fx.color, ring2A * 0.45); ring2.visible = ring2A > 0.02;
+  ring2Mat.color.copy(fx.color);
+  ring2Mat.opacity = Math.min(1, fxHex * 0.65 * pulse + fx.burst * 0.6);
   glowMat.opacity = Math.min(0.9, 0.1 + 0.35 * fxLevel + fx.burst * 0.5);
   pMat.opacity = Math.min(1, 0.06 + 0.3 * fxLevel + fx.burst * 0.6);
   ring.rotation.z += dt * 0.25;
