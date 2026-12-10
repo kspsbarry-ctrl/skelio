@@ -104,6 +104,7 @@ window.SKELIO.specimens = [
   },
   {
     code: 'RBB',
+    no: '1100',
     name: '彩虹藍',
     latin: 'Phalacrognathus muelleri (Blue Morph)',
     model: '彩虹+藍.glb',
