@@ -13,7 +13,8 @@
 <meta property="og:site_name" content="素樞 SKELIO">
 <meta property="og:title" content="素樞 SKELIO 標本圖鑑">
 <meta property="og:description" content="孵化甲蟲蛹、收集 12 種實體昆蟲標本，每天簽到、猜剪影拿孢子。">
-<meta property="og:image" content="assets/kv/og.jpg">
+<meta property="og:url" content="https://kspsbarry-ctrl.github.io/skelio/">
+<meta property="og:image" content="https://kspsbarry-ctrl.github.io/skelio/assets/kv/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -594,7 +595,7 @@
   .wc-foot{ display:flex; justify-content:space-between; font-size:12px; color:var(--mute); padding:2px 0 2px; }
   #breedCount.fresh{ background:var(--lime); color:var(--ink); }
   /* ── 飼育室：全螢幕的 3D 房間，照顧面板從下方（桌機是右側）滑出來 ── */
-  .broom{ position:fixed; inset:0; z-index:8; background:#ebe4d2; opacity:0; pointer-events:none; transition:opacity .35s; }
+  .broom{ position:fixed; inset:0; z-index:8; background:#f6f7f1; opacity:0; pointer-events:none; transition:opacity .35s; }
   .broom.on{ opacity:1; pointer-events:auto; }
   .broom canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
   html.pixel .broom canvas{ image-rendering:pixelated; }
@@ -644,8 +645,8 @@
   @media (max-width:520px){ .br-chip{ padding:3px 7px 4px; } .br-chip b{ font-size:12px; } .br-chip small{ font-size:10px; } }
   /* 飼育室裡的介面全部換成同一套：牛皮紙、木頭色、深棕墨水，和瓶子上的標籤一樣 */
   .broom, body.room-on #breedModal .sheet{
-    --paper:#efe3c8; --pale:#e3d1ab; --ink:#3a2814; --mute:#6e5638; --lime:#7fa83c; --grey:#8a7458; --line:rgba(58,40,20,.2);
-    --kraft:#d9bd8c; --woodD:#6e4a2c;
+    --paper:#f6f7f1; --pale:#e6eae8; --ink:#2c4219; --mute:#5f675c; --lime:#74c934; --grey:#8e9699; --line:rgba(44,66,25,.16);
+    --kraft:#d3e6c4; --woodD:#2c4219;
   }
   .broom .btn, .broom .mini-btn, body.room-on #breedModal .btn{ border:1.5px solid var(--woodD); border-radius:8px; background:var(--paper); color:var(--ink); box-shadow:0 3px 0 var(--woodD); font-family:inherit; }
   .broom .btn:active, .broom .mini-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--woodD); }
@@ -661,9 +662,15 @@
   .broom .mini-btn.nb{ width:40px; display:inline-grid; place-items:center; }
   .broom .mini-btn.nb svg{ width:19px; height:19px; }
   .broom .mini-btn.nb.on{ background:var(--ink); color:var(--paper); }
-  .br-title, .br-clock{ background:var(--kraft); color:var(--ink); border:1.5px dashed var(--woodD); border-radius:8px; }
+  .br-title, .br-clock{ background:rgba(246,247,241,.92); color:var(--ink); border:1.5px solid var(--ink); border-radius:999px; }
   .br-clock{ color:var(--mute); }
-  .br-tip{ background:rgba(58,40,20,.92); color:var(--paper); border-radius:8px; border:1.5px solid #9a744a; }
+  .br-tip{ background:rgba(44,66,25,.92); color:var(--paper); border-radius:999px; border:0; }
+  .broom .btn, body.room-on #breedModal .btn{ border-radius:999px; box-shadow:0 2px 0 rgba(44,66,25,.35); }
+  .broom .mini-btn{ border-radius:12px; box-shadow:0 2px 0 rgba(44,66,25,.35); }
+  .br-chip{ color:var(--ink) !important; background:rgba(246,247,241,.95) !important; border-color:var(--ink) !important; }
+  .br-chip small{ color:var(--mute) !important; }
+  .br-hint{ background:var(--ink); color:var(--paper); }
+  .br-hint::after{ border-top-color:var(--ink); }
   body.room-on #breedModal .sheet{
     color:var(--ink); border:2px solid var(--woodD);
     background:
@@ -923,10 +930,10 @@
   /* ── 進飼育室的牛皮紙幕 ── */
   .broom.on{ transition:none; }
   .br-curtain{ position:absolute; inset:0; z-index:40; display:grid; place-content:center; justify-items:center; gap:12px; pointer-events:none; opacity:0; transition:opacity .5s ease;
-    background:url(assets/elements/beads.png) center calc(50% + 62px) / 90px auto no-repeat, #efe3c8; }
+    background:url(assets/elements/beads.png) center calc(50% + 62px) / 90px auto no-repeat, #f6f7f1; }
   .br-curtain.show{ opacity:1; transition:none; }
   .br-curtain img{ height:clamp(48px, 8vw, 72px); }
-  .br-curtain span{ font-size:14px; letter-spacing:.6em; margin-right:-.6em; color:#6e5638; }
+  .br-curtain span{ font-size:14px; letter-spacing:.6em; margin-right:-.6em; color:#5f675c; }
   /* 瓶子小牌只剩狀態，字放大一點 */
   .br-chip b{ font-size:12px; letter-spacing:.06em; }
   /* ── 任務面板：狀態分清楚 ── */
@@ -934,7 +941,9 @@
   .ach.done, .ser.done{ background:transparent; box-shadow:inset 0 0 0 1.5px rgba(44,66,25,.08); }
   .ach.done b, .ser.done b, .ach.done small{ color:var(--mute); }
   .ach.done > .ico, .ser.done > .ico{ color:#a9b0a6; }
-  .ach .rw, .ser .rw{ padding:2px 10px; border-radius:10px; background:var(--lime); color:var(--ink); font-size:14px; }
+  .ach .rw, .ser .rw{ padding:2px 10px; border-radius:10px; background:transparent; color:var(--mute); font-size:13px; box-shadow:inset 0 0 0 1.5px var(--line); }
+  .ach .rw::before, .ser .rw::before{ content:'獎勵 '; font-size:11px; letter-spacing:.08em; }
+  .ach.done .rw::before, .ser.done .rw::before{ content:none; }
   .ach.done .rw, .ser.done .rw{ background:transparent; color:var(--mute); font-size:13px; padding:2px 0; }
   .ach.done .rw::before, .ser.done .rw::before{ content:'✓ '; color:var(--sr); }
   .ser.bonus:not(.done){ background:color-mix(in srgb, var(--lime) 12%, #fff); box-shadow:inset 0 0 0 1.5px var(--lime); }
@@ -1218,6 +1227,7 @@
       <div class="setmenu" id="setMenu" role="menu" hidden>
       <button class="tool" id="pixelBtn" type="button" title="像素 / 寫實 畫面切換" aria-label="像素畫面切換" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-14.png)"></i><span>像素 開</span></button>
       <button class="tool" id="mute" type="button" title="音效開關" aria-label="音效開關"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>音效 開</span></button>
+      <button class="tool" id="bkBtn" type="button" title="匯出或匯入備份碼" aria-label="存檔備份"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span>存檔備份</span></button>
       <button class="tool opt" id="reset" type="button" title="重置圖鑑" aria-label="重置圖鑑"><i class="ico" style="--i:url(assets/icons/icon-46.png)"></i><span>重置圖鑑</span></button>
       </div>
     </div>
@@ -1273,6 +1283,15 @@
     <div id="ratesBody"></div>
   </div>
 </div>
+<div class="modal" id="bkModal" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-label="存檔備份">
+    <div class="m-head"><b><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i>存檔備份</b><button class="btn" id="bkClose" type="button">關閉</button></div>
+    <div class="m-sub" style="margin-bottom:10px">進度只存在這個瀏覽器裡。換手機、換瀏覽器或清除瀏覽資料前，先匯出備份碼存起來；在新的裝置貼上就能接著玩。</div>
+    <div class="bk-row"><button class="btn" id="bkExport" type="button">匯出備份碼</button><button class="btn" id="bkImport" type="button">匯入備份碼</button></div>
+    <textarea class="bk-text" id="bkText" hidden spellcheck="false" autocomplete="off" aria-label="備份碼" placeholder="把備份碼貼在這裡"></textarea>
+    <div class="bk-row" id="bkApplyRow" hidden><button class="btn go" id="bkApply" type="button">用這個備份碼還原</button></div>
+  </div>
+</div>
 <div class="modal" id="achModal" aria-hidden="true">
   <div class="sheet" role="dialog" aria-label="任務與成就">
     <div class="m-head"><b><i class="ico" style="--i:url(assets/icons/icon-27.png)"></i>任務與成就</b><button class="btn" id="achClose" type="button">關閉</button></div>
@@ -1283,11 +1302,6 @@
     <ul class="series" id="seriesList"></ul>
     <div class="m-sec">成就</div>
     <ul class="ach-list" id="achList"></ul>
-    <div class="m-sec">存檔備份</div>
-    <div class="m-sub" style="margin-bottom:10px">進度只存在這個瀏覽器裡。換手機、換瀏覽器或清除瀏覽資料前，先匯出備份碼存起來；在新的裝置貼上就能接著玩。</div>
-    <div class="bk-row"><button class="btn" id="bkExport" type="button">匯出備份碼</button><button class="btn" id="bkImport" type="button">匯入備份碼</button></div>
-    <textarea class="bk-text" id="bkText" hidden spellcheck="false" autocomplete="off" aria-label="備份碼" placeholder="把備份碼貼在這裡"></textarea>
-    <div class="bk-row" id="bkApplyRow" hidden><button class="btn go" id="bkApply" type="button">用這個備份碼還原</button></div>
   </div>
 </div>
 
@@ -1498,6 +1512,7 @@ function rarityOf(spec){
   return p >= 2500 ? 'SSR' : p >= 1000 ? 'SR' : 'R';
 }
 function keyOf(spec){ return spec.code || spec.name; }
+const noOf = spec => spec.no || spec.code || '';
 
 /* ── 存檔（瀏覽器 localStorage） ── */
 const SAVE_KEY = 'skelio.dex.v1';
@@ -2398,11 +2413,11 @@ function renderLabel(i){
   el.classList.toggle('locked', !has);
   const row = (k, v) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>';
   const lockTxt = '— Lv.2 解鎖 —';
-  el.innerHTML = '<div class="l-head"><span>SKELIO 素樞 標本室</span><span class="l-no">No.' + esc(has ? (spec.code || '—') : '???') + '</span></div>'
+  el.innerHTML = '<div class="l-head"><span>SKELIO 素樞 標本室</span><span class="l-no">No.' + esc(has ? (noOf(spec) || '—') : '???') + '</span></div>'
     + '<div class="l-latin">' + esc(has ? (spec.latin || spec.name || spec.code) : '? ? ? ? ?') + '</div>'
     + '<dl>' + row('和名', has ? (spec.name || '—') : '尚未發現')
-    + row('產地', !has ? '—' : lv >= 2 ? (spec.origin || '未記錄') : lockTxt)
-    + row('體長', !has ? '—' : lv >= 2 ? (spec.size || '未記錄') : lockTxt)
+    + (has && lv >= 2 && !spec.origin ? '' : row('產地', !has ? '—' : lv >= 2 ? spec.origin : lockTxt))
+    + (has && lv >= 2 && !spec.size ? '' : row('體長', !has ? '—' : lv >= 2 ? spec.size : lockTxt))
     + row('等級', has ? '★'.repeat(RARITY[rar].stars) + '　' + rar : '—')
     + (has && shinyHas(i) ? row('個體', '✦ ' + tintOf(i)[0] + '異色') : '')
     + (has && save.breed.best[keyOf(spec)] ? row('飼育', '最大 ' + save.breed.best[keyOf(spec)].toFixed(1) + ' mm') : '') + '</dl><div class="l-foot"></div>';
@@ -2424,7 +2439,7 @@ function renderInfo(i){
   $('stars').textContent = '★'.repeat(RARITY[rar].stars);
   const lv = level(i);
   fill($('own'), has ? 'Lv.' + lv + (lv >= MAX_LV ? ' MAX' : '') + ' · 持有 ×' + save.owned[keyOf(spec)] : '未收集');
-  fill($('code'), has && spec.code ? '#' + spec.code : '');
+  fill($('code'), has && noOf(spec) ? 'No.' + noOf(spec) : '');
   if (has){
     fill($('name'), spec.name);
     fill($('latin'), spec.latin);
@@ -2470,7 +2485,7 @@ function renderDex(){
     const spec = specimens[i], has = owned(i), k = keyOf(spec);
     card.classList.toggle('owned', has);
     card.classList.toggle('locked', !has);
-    card.querySelector('.c-n').textContent = has ? (spec.name || spec.code) : '？？？';
+    card.querySelector('.c-n').textContent = has ? (spec.short || spec.name || spec.code) : '？？？';
     card.querySelector('.c-x').innerHTML = has ? Array.from({ length:MAX_LV }, (x, n) => '<i' + (n < level(i) ? ' class="on"' : '') + '></i>').join('') : '';
     card.title = has ? (spec.name || spec.code) + ' · ' + (level(i) >= MAX_LV ? 'Lv.MAX' : 'Lv.' + level(i)) : '尚未發現';
     const dot = card.querySelector('.dot');
@@ -2550,7 +2565,7 @@ function makeCard(){
     const PX = 712, PW = 300, PH = 82 + rows.length * 38, PY = 1210 - PH;
     g.fillStyle = '#ffffff'; g.strokeStyle = '#2c4219'; g.lineWidth = 3; roundRect(g, PX, PY, PW, PH, 18); g.fill(); g.stroke();
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = '#5f675c'; let hf = 18; g.font = hf + 'px "M PLUS Rounded 1c", sans-serif'; while (g.measureText('SKELIO 素樞 標本室').width > PW - 150 && hf > 12){ hf--; g.font = hf + 'px "M PLUS Rounded 1c", sans-serif'; } g.fillText('SKELIO 素樞 標本室', PX + 22, PY + 40);
-    g.textAlign = 'right'; g.fillStyle = '#2c4219'; g.font = '26px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('No.' + (spec.code || '—'), PX + PW - 22, PY + 41);
+    g.textAlign = 'right'; g.fillStyle = '#2c4219'; g.font = '26px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('No.' + (noOf(spec) || '—'), PX + PW - 22, PY + 41);
     g.strokeStyle = '#8e9699'; g.lineWidth = 2; g.beginPath(); g.moveTo(PX + 22, PY + 56); g.lineTo(PX + PW - 22, PY + 56); g.stroke();
     g.textAlign = 'left';
     rows.forEach(([k, v], n) => {
@@ -2566,7 +2581,7 @@ function makeCard(){
     g.fillStyle = '#2c4219'; g.fillText(spec.name || spec.code, 76, 1172);
     if (spec.latin){ g.fillStyle = '#5fb428'; let lf = 36; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; while (g.measureText(spec.latin).width > PX - 110 && lf > 22){ lf -= 2; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; } g.fillText(spec.latin, 80, 1224); }
     g.fillStyle = '#7b8478'; g.font = '30px Huninn, "M PLUS Rounded 1c", sans-serif';
-    g.fillText('Lv.' + level(i) + (spec.code ? '　#' + spec.code : '') + '　圖鑑 ' + ownedCount() + '/' + N, 80, 1282);
+    g.fillText('Lv.' + level(i) + (noOf(spec) ? '　No.' + noOf(spec) : '') + '　圖鑑 ' + ownedCount() + '/' + N, 80, 1282);
     g.textAlign = 'right'; g.fillStyle = '#9a4630'; g.font = '28px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('素樞 SKELIO 標本圖鑑', W - 80, 1282);
     g.strokeStyle = col; g.lineWidth = 8; roundRect(g, 22, 22, W - 44, H - 44, 48); g.stroke();
     return new Promise(res => c.toBlob(res, 'image/png'));
@@ -2605,7 +2620,7 @@ shareBtn.addEventListener('click', () => {
 $('buy').addEventListener('click', () => {
   const spec = specimens[active];
   sfx.tap();
-  const msg = '您好，我想詢問素樞實體標本：' + spec.name + (spec.code ? '（#' + spec.code + '）' : '') + (typeof spec.price === 'number' ? '　NT$ ' + spec.price : '');
+  const msg = '您好，我想詢問素樞實體標本：' + spec.name + (noOf(spec) ? '（No.' + noOf(spec) + '）' : '') + (typeof spec.price === 'number' ? '　NT$ ' + spec.price : '');
   if (SHOP_URL){
     const u = new URL(SHOP_URL, location.href);
     const isIG = /instagram.com$/.test(u.hostname);
@@ -2648,6 +2663,7 @@ function syncPixel(){
   document.addEventListener('click', e => { if (!sm.hidden && !sm.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sm.hidden){ setOpen(false); sb.focus(); } });
   $('reset').addEventListener('click', () => setOpen(false));
+  $('bkBtn').addEventListener('click', () => { setOpen(false); openBk(); });
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.on); syncPixel(); sfx.tap(); });
 syncPixel();
@@ -2664,10 +2680,15 @@ $('reset').addEventListener('click', () => {
 });
 
 /* 高細節：大模型另外載入原檔（約 20 MB） */
+const hdOK = {};   // 模型名 → 伺服器上有沒有高細節檔（null 表示還在問）
 function syncDetail(){
   const slot = cache[active];
-  const packed = !!packedModel[specimens[active].model];
-  detailBtn.hidden = !packed || !slot || !slot.entry || !owned(active);
+  const model = specimens[active].model, packed = !!packedModel[model];
+  if (packed && !(model in hdOK)){
+    hdOK[model] = null;
+    fetch(MODEL_BASE + encodeURIComponent(model) + '.br?v=6', { method:'HEAD' }).then(r => { hdOK[model] = r.ok; }, () => { hdOK[model] = false; }).then(() => { if (specimens[active].model === model) syncDetail(); });
+  }
+  detailBtn.hidden = !packed || !hdOK[model] || !slot || !slot.entry || !owned(active);
   if (detailBtn.hidden) return;
   const q = slot.entry.quality;
   detailBtn.disabled = q === 'high' || q === 'loading';
@@ -4288,12 +4309,12 @@ function showResult(results, best){
   const refundTotal = results.reduce((s, r) => s + r.refund, 0);
   let html, state, stateNew;
   if (!multi){
-    html = '<div class="rc-plate"><span>SKELIO 素樞 標本室</span><b>No.' + esc(spec.code) + '</b></div>' + (best.isNew ? '<div class="rc-new" aria-hidden="true">NEW</div>' : '') + '<div class="rc-tag">' + best.rar + '</div><div class="rc-stars">' + '★'.repeat(RARITY[best.rar].stars) + '</div>'
+    html = '<div class="rc-plate"><span>SKELIO 素樞 標本室</span><b>No.' + esc(noOf(spec)) + '</b></div>' + (best.isNew ? '<div class="rc-new" aria-hidden="true">NEW</div>' : '') + '<div class="rc-tag">' + best.rar + '</div><div class="rc-stars">' + '★'.repeat(RARITY[best.rar].stars) + '</div>'
       + '<div class="rc-art' + (best.stage !== 'adult' ? ' young' : '') + '">' + (best.stage !== 'adult' ? stageSvg(best.stage) : '') + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, best.i) + '.png)"' + (best.stage !== 'adult' ? ' title="長大後的樣子"' : '') + '></i><span class="rc-stage st-' + best.stage + '">' + (best.stage === 'larva' ? (best.egg && best.egg.si === 2 ? '2 齡' : '1 齡') : '') + STAGE_NAME[best.stage] + '</span></div>' + (best.up ? '<div class="rc-up">✦ 點得好！' + STAGE_NAME[best.up] + ' → ' + STAGE_NAME[best.stage] + '</div>' : '')
       + '<div class="rc-name">' + (best.isNew ? '<span class="nm-q">？？？</span>' : '') + '<span class="nm-r">' + esc(spec.name || spec.code) + '</span></div>' + (spec.latin ? '<div class="rc-latin">' + esc(spec.latin) + '</div>' : '')
       + (best.shiny ? '<div class="rc-shiny">✦ ' + tintOf(best.i)[0] + '異色個體' + (best.shinyNew ? ' · 首次發現' : '') + '</div>' : '');
     stateNew = best.isNew;
-    state = best.stage !== 'adult' ? (best.egg === 'full' ? '卵盒滿了 · 換成 +' + best.refund + ' 孢子' : '養到出土，就會收進圖鑑')
+    state = best.stage !== 'adult' ? (best.egg === 'full' ? '卵盒已滿 ' + EGG_MAX + ' 個 · 換成 +' + best.refund + ' 孢子' : '養到出土，就會收進圖鑑')
       : best.isNew ? 'NEW！新標本入手' : best.refund ? '已滿級 · 換成 +' + best.refund + ' 孢子'
       : 'Lv.' + best.lv + ' ↑ 解鎖' + UNLOCKS[best.lv];
   } else {
@@ -4317,7 +4338,6 @@ function showResult(results, best){
   if (!multi){
     const e = best.egg;
     if (e && typeof e === 'object') html += '<div class="rc-egg">＋ ' + EGG_GRADES[e.grade].name.replace('卵', '') + (e.stage === 'larva' ? '幼蟲' : '卵') + '放進卵盒' + eggGoBtn() + '</div>';
-    else if (e === 'full') html += '<div class="rc-egg">卵盒已經放滿 ' + EGG_MAX + ' 個，這次換成孢子</div>';
   } else {
     const got = results.filter(r => r.egg && typeof r.egg === 'object');
     const g = got.filter(r => r.egg.grade !== 'n').length;
@@ -4441,6 +4461,7 @@ window.addEventListener('keydown', e => {
   if (roomOn()){ if (e.key === 'Escape') closeBreed(); return; }
   if (breedModal.classList.contains('on')){ if (e.key === 'Escape') closeBreed(); return; }
   if (achModal.classList.contains('on')){ if (e.key === 'Escape') closeAch(); return; }
+  if (bkModal.classList.contains('on')){ if (e.key === 'Escape') closeBk(); return; }
   if (ratesModal.classList.contains('on')){ if (e.key === 'Escape') closeRates(); return; }
   if (quiz){
     if (['1', '2', '3'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b) b.click(); }
@@ -4650,6 +4671,11 @@ const ACH = [
   { id:'breedBig', icon:'44', name:'大型個體',    desc:'養出達到該種 90% 最大體型的個體', reward:300, test:() => save.breed.raised.some(r => r.pct >= 0.9) },
   { id:'shiny4',  icon:'39', name:'七彩標本櫃',   desc:'收集 4 種異色個體',         reward:500,  test:() => Object.keys(save.shiny).length >= 4 }
 ];
+const ACH_PROG = {
+  dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), 6], dexAll:() => [ownedCount(), N],
+  quiz10:() => [save.quizRight || 0, 10], streak3:() => [save.streak || 0, 3], pull30:() => [save.pulls || 0, 30],
+  shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4]
+};
 function taskState(){
   if (save.taskDay !== dayStr(0) || !save.task){ save.taskDay = dayStr(0); save.task = { view:[], quiz:0, share:0, ig:0, got:{} }; }
   return save.task;
@@ -4711,7 +4737,8 @@ function openAch(){
     li.className = 'ach' + (save.ach[a.id] ? ' done' : '');
     li.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + a.icon + '.png)"></i><div><b></b><small></small></div><span class="rw"></span>';
     li.querySelector('b').textContent = a.name;
-    li.querySelector('small').textContent = a.desc;
+    const pg = !save.ach[a.id] && ACH_PROG[a.id] ? ACH_PROG[a.id]() : null;
+    li.querySelector('small').textContent = a.desc + (pg ? '　目前 ' + Math.min(pg[0], pg[1]) + '/' + pg[1] : '');
     li.querySelector('.rw').textContent = save.ach[a.id] ? '已領取' : '+' + a.reward;
     list.appendChild(li);
   });
@@ -4837,6 +4864,11 @@ $('bkApply').addEventListener('click', () => {
   location.reload();
 });
 achModal.addEventListener('click', e => { if (e.target === achModal) closeAch(); });
+const bkModal = $('bkModal');
+function openBk(){ sfx.tap(); $('bkText').hidden = true; $('bkApplyRow').hidden = true; bkModal.classList.add('on'); document.body.classList.add('modal-open'); bkModal.setAttribute('aria-hidden', 'false'); }
+function closeBk(){ document.body.classList.remove('modal-open'); bkModal.classList.remove('on'); bkModal.setAttribute('aria-hidden', 'true'); }
+$('bkClose').addEventListener('click', () => { sfx.tap(); closeBk(); });
+bkModal.addEventListener('click', e => { if (e.target === bkModal) closeBk(); });
 
 /* ══ 飼育：從卵養到成蟲出土 ══
    以下飼育知識與體型範圍為初稿，請以實際飼育資料校正。
@@ -6011,7 +6043,7 @@ const makeBreedRoom = function(){
     let l1, l2, warn = false;
     if (!b){ l1 = '飼育瓶 ' + (j.n + 1); l2 = save.breed.eggs.length ? '鋪好了 · 可以放卵' : '鋪好了 · 等卵'; }
     let fresh = false;
-    if (b){ const s = specByCode(b.code), nd = boxNeed(b); l1 = s ? s.name : b.code; l2 = STAGES[b.si].short + ' · ' + b.temp.toFixed(1) + '°C'; warn = !!nd && nd !== 'egg'; fresh = b.seen != null && b.si > b.seen; }
+    if (b){ const s = specByCode(b.code), nd = boxNeed(b); l1 = s ? (s.short || s.name) : b.code; l2 = STAGES[b.si].short + ' · ' + b.temp.toFixed(1) + '°C'; warn = !!nd && nd !== 'egg'; fresh = b.seen != null && b.si > b.seen; }
     const key = [l1, l2, warn, fresh].join('|');
     if (key === j.tg.s) return;
     j.tg.s = key;
@@ -6624,6 +6656,8 @@ function showAwayReport(){
     + awayReport.items.slice(0, 5).map(it => '<li' + (it.hot ? ' class="hot"' : '') + '><i class="ico" style="--i:url(assets/icons/icon-' + it.icon + '.png)"></i>' + esc(it.text) + '</li>').join('')
     + '</ul><div class="away-btns"><button class="btn go" type="button" data-a="breed">去飼育箱</button><button class="btn" type="button" data-a="close">知道了</button></div>';
   document.body.appendChild(el);
+  const topBar = document.querySelector('.top');
+  if (topBar) el.style.top = Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px';
   requestAnimationFrame(() => el.classList.add('on'));
   const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); };
   el.addEventListener('click', e => {

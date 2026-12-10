@@ -21,21 +21,34 @@ window.SKELIO.specimens = [
   },
   {
     code: 'JBF',
+    no: '0601',
     name: '巨扁',
+    latin: 'Serrognathus titanus yasuokai',
+    origin: '印尼 蘇門答臘',
+    summary: '扁鍬形蟲裡體型最大的一群，身體扁平寬厚，粗壯的大顎內側排著整列小齒。',
     model: '巨扁.glb',
     price: 750,
     cameraWaypoint: { yaw: 0.57, pitch: 0.30, radiusRatio: 0.88, heightOffset: 0.12 }
   },
   {
     code: 'BNY',
+    no: '1600',
     name: '婆羅洲南洋大兜蟲',
+    short: '南洋大兜',
+    latin: 'Chalcosoma moellenkampi',
+    origin: '婆羅洲',
+    summary: '婆羅洲特有的南洋大兜蟲，三支彎長的角配上帶金屬光澤的黑亮鞘翅。',
     model: '婆羅洲南洋大兜蟲.glb',
     price: 1280,
     cameraWaypoint: { yaw: 0.86, pitch: 0.26, radiusRatio: 0.82, heightOffset: 0.08 }
   },
   {
     code: 'LLC',
+    no: '1101',
     name: '龍荔天牛',
+    latin: 'Tithoes confinis',
+    origin: '非洲 中西部',
+    summary: '非洲的大型鋸天牛，大顎粗短有力，前胸邊緣帶鋸齒，觸角又長又結實。',
     model: '龍荔天牛.glb',
     price: 1080,
     cameraWaypoint: { yaw: 1.14, pitch: 0.20, radiusRatio: 0.74, heightOffset: 0.05 }
@@ -54,6 +67,7 @@ window.SKELIO.specimens = [
   {
     code: '1500',
     name: '兔子尤犀金龜',
+    short: '兔子尤犀',
     latin: 'Eupatorus birmanicus',
     model: '兔子.glb',
     price: 550,
@@ -76,6 +90,7 @@ window.SKELIO.specimens = [
   {
     code: '1100',
     name: '澳洲彩虹鍬形蟲',
+    short: '彩虹鍬形',
     latin: 'Phalacrognathus muelleri',
     model: '彩虹.glb',
     price: 2680,
