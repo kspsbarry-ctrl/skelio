@@ -6993,8 +6993,21 @@ $('pull10Cost').textContent = (PULL_COST * MULTI).toLocaleString('en-US');
 renderDex();
 renderQuizBtn();
 renderAchCount();
+// 朋友分享的連結指到一隻還沒收集的甲蟲：開場後說明一下，不然只看到「？？？」會不知道為什麼
+const sharedIdx = (location.hash.length > 1 || /[?&](id|code)=/.test(location.search)) ? indexFromHash() : -1;
+let sharedKey = ''; try { sharedKey = decodeURIComponent(location.hash.slice(1)); } catch (e){}
+sharedKey = sharedKey || new URLSearchParams(location.search).get('id') || new URLSearchParams(location.search).get('code') || '';
+// 重新整理、或是從站內跳過來的不算（遊戲自己會在網址加上 #編號）
+const navType = (performance.getEntriesByType && (performance.getEntriesByType('navigation')[0] || {}).type) || '';
+const fromOutside = navType !== 'reload' && navType !== 'back_forward' && !(document.referrer && document.referrer.indexOf(location.origin) === 0);
+const sharedLocked = fromOutside && sharedIdx >= 0 && !owned(sharedIdx) && (specimens[sharedIdx].code === sharedKey || specimens[sharedIdx].name === sharedKey);
 show(indexFromHash());
 setTimeout(bootDone, 700);
+if (sharedLocked){
+  const k = 'skelio.shared.' + specimens[sharedIdx].code; let seen = false;
+  try { seen = !!localStorage.getItem(k); localStorage.setItem(k, '1'); } catch (e){}
+  if (!seen) setTimeout(() => toast('有人分享了這隻甲蟲給你！開箱就有機會挖到牠', 4200), save.tutorial || save.pulls ? 1800 : 600);
+}
 // 離線快取（sw.js）：看過的模型和圖片存在裝置裡，下次打開不用重新下載。只有 https 或本機網址能用
 if ('serviceWorker' in navigator && window.isSecureContext){
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
