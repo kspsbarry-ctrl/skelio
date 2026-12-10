@@ -60,7 +60,7 @@
   *{ margin:0; padding:0; box-sizing:border-box; }
   html, body{ height:100%; overflow:hidden; background:var(--paper); color:var(--ink); }
   body{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; -webkit-font-smoothing:antialiased; }
-  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  button{ font:inherit; color:inherit; background:none; border:0; cursor:var(--cur-tap, pointer); }
 
 
   /* 蒜苔擺動（開箱畫面用） */
@@ -73,8 +73,8 @@
   /* 手機快速連點按鈕時不要觸發「點兩下放大」；雙指縮放照常可用（3D 畫面自己處理手勢，維持 none） */
   html, body{ touch-action:manipulation; }
   button, a, label, input, textarea, select, [role="button"], .card, .tool{ touch-action:manipulation; }
-  #stage{ position:fixed; inset:0; cursor:grab; touch-action:none; z-index:1; }
-  #stage.dragging{ cursor:grabbing; }
+  #stage{ position:fixed; inset:0; cursor:var(--cur-grab, grab); touch-action:none; z-index:1; }
+  #stage.dragging{ cursor:var(--cur-grabbing, grabbing); }
   #stage canvas{ display:block; width:100%; height:100%; }
   html.pixel #stage canvas, html.pixel #pupa3d{ image-rendering:pixelated; image-rendering:crisp-edges; }
 
@@ -116,7 +116,7 @@
   .price{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:22px; letter-spacing:0.04em; }
   .btn{ font-size:13px; letter-spacing:0.12em; padding:8px 16px; border:1.5px solid var(--ink); border-radius:var(--blob-b); background:rgba(246,247,241,.75); transition:background .2s, color .2s, border-radius .4s; }
   .btn:hover{ background:var(--ink); color:var(--paper); border-radius:var(--blob-c); }
-  .btn:disabled{ opacity:.45; cursor:default; background:none; color:inherit; }
+  .btn:disabled{ opacity:.45; cursor:var(--cur, default); background:none; color:inherit; }
   .btn[hidden]{ display:none; }
 
   /* ── 右下：開箱按鈕與圖鑑卡片 ── */
@@ -195,8 +195,8 @@
   .crate canvas.soil{ display:none; }   /* 舊的 2D 土層：改成 3D 土塊後不再使用 */
   .gacha > #pupa3d{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }   /* 3D 畫布鋪滿開箱畫面，土塊和光點才飛得出框 */
   .gacha > .crate-wrap{ z-index:2; }
-  .gacha.brushing{ touch-action:none; cursor:grab; }
-  .gacha.brushing:active{ cursor:grabbing; }
+  .gacha.brushing{ touch-action:none; cursor:var(--cur-grab, grab); }
+  .gacha.brushing:active{ cursor:var(--cur-grabbing, grabbing); }
   .crate .float{ width:100%; height:100%; transform-style:preserve-3d; animation:hover 3s ease-in-out infinite; }
   @keyframes hover{ 0%,100%{ transform:translateY(8px); } 50%{ transform:translateY(-14px); } }
   .crate .spin{ position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:sway 6s ease-in-out infinite; }
@@ -223,7 +223,7 @@
   .crate.shake .spin{ animation-duration:2.2s; }
   @keyframes wriggle{ 0%,100%{ transform:rotate(0) scale(1,1); } 25%{ transform:rotate(-7deg) scale(1.04,.96); } 50%{ transform:rotate(2deg) scale(.97,1.04); } 75%{ transform:rotate(6deg) scale(1.03,.97); } }
   /* 可以點了：發光、裂縫出現 */
-  .crate.ready{ cursor:pointer; }
+  .crate.ready{ cursor:var(--cur-tap, pointer); }
   .crate.ready .half svg{ filter:drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 24px var(--glow)); }
   .crate.ready .crack{ opacity:1; transform:scaleY(1); }
   .crate.ready .wriggle{ animation:breathe 1s ease-in-out infinite; }
@@ -267,7 +267,7 @@
   .rv-name{ margin-top:12px; font-size:24px; letter-spacing:0.2em; padding:4px 18px; border-radius:var(--blob-c); background:rgba(246,247,241,.85); display:inline-block; }
 
   /* ── 遊戲系統：孢子錢包、每日簽到、猜剪影、成就（數值在 script 的「遊戲數值」區） ── */
-  .wallet{ position:relative; display:flex; align-items:center; gap:7px; padding:6px 16px 6px 12px; border-radius:var(--blob-b); background:var(--ink); color:var(--paper); cursor:help; }
+  .wallet{ position:relative; display:flex; align-items:center; gap:7px; padding:6px 16px 6px 12px; border-radius:var(--blob-b); background:var(--ink); color:var(--paper); cursor:var(--cur, help); }
   .wallet .ico{ color:var(--lime); width:20px; height:20px; }
   .wallet b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:19px; letter-spacing:0.04em; display:inline-block; }
   .wallet.bump b{ animation:bump .5s ease; }
@@ -312,7 +312,7 @@
   .q-opt kbd{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:12px; color:var(--mute); margin-right:6px; }
   .q-opt.right{ background:var(--lime); }
   .q-opt.wrong{ background:var(--ssr); border-color:var(--ssr); color:#fff; }
-  .q-opt:disabled{ cursor:default; transform:none; }
+  .q-opt:disabled{ cursor:var(--cur, default); transform:none; }
   .q-quit{ margin-top:14px; }
 
   .modal{ position:fixed; inset:0; display:grid; place-items:center; background:rgba(246,247,241,.72); -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); opacity:0; pointer-events:none; transition:opacity .3s; z-index:8; }
@@ -380,7 +380,7 @@
   .result.on .mini{ animation:pop .45s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(.55s + var(--d)); }
   @keyframes pop{ to{ opacity:1; transform:none; } }
   .rc-sub{ margin:-6px 0 10px; font-size:12px; color:var(--mute); letter-spacing:.1em; }
-  .flip{ position:relative; display:block; padding:0; border:0; background:none; font:inherit; color:inherit; cursor:pointer; perspective:700px; opacity:0; transform:translateY(12px) scale(.8); -webkit-tap-highlight-color:transparent; }
+  .flip{ position:relative; display:block; padding:0; border:0; background:none; font:inherit; color:inherit; cursor:var(--cur-tap, pointer); perspective:700px; opacity:0; transform:translateY(12px) scale(.8); -webkit-tap-highlight-color:transparent; }
   .result.on .flip{ animation:pop .45s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(.45s + var(--d)); }
   .result.on .flip .mini{ animation:none; opacity:1; }
   .flip .mini{ transform:rotateY(180deg); backface-visibility:hidden; transition:transform .5s cubic-bezier(.3,1.3,.5,1); height:100%; box-sizing:border-box; }
@@ -472,7 +472,7 @@
   .ser.done > .ico{ color:var(--ink); }
   .ser .tp{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:14px; color:var(--mute); }
   .ser.bonus{ border:1.5px dashed var(--line); }
-  #stage.pick{ cursor:pointer; }
+  #stage.pick{ cursor:var(--cur-tap, pointer); }
 
   /* ── 開場載入畫面 ── */
   .boot{ position:fixed; inset:0; z-index:20; display:grid; place-items:center; align-content:center; gap:16px; background:var(--paper); transition:opacity .6s, visibility .6s; }
@@ -571,7 +571,7 @@
   .mini.shiny{ outline:2px solid #c9a227; outline-offset:1px; }
   .mini.shiny .m-r::after{ content:' ✦'; color:#c9a227; }
   @keyframes holo{ to{ background-position:300% 0; } }
-  .shiny-btn{ margin-left:8px; padding:3px 10px; white-space:nowrap; border:0; border-radius:var(--blob-b); font:inherit; font-size:12px; letter-spacing:.12em; cursor:pointer; color:var(--ink); background:var(--pale); }
+  .shiny-btn{ margin-left:8px; padding:3px 10px; white-space:nowrap; border:0; border-radius:var(--blob-b); font:inherit; font-size:12px; letter-spacing:.12em; cursor:var(--cur-tap, pointer); color:var(--ink); background:var(--pale); }
   .shiny-btn.on{ background:linear-gradient(110deg, #e8c25a, #c9f29a, #9fd8ea, #f2b6c6); }
   .shiny-btn[hidden]{ display:none; }
   @media (max-width: 600px){ .shiny-btn{ font-size:0; margin-left:4px; padding:3px 8px; } .shiny-btn::before{ content:'✦'; font-size:12px; } }
@@ -625,7 +625,8 @@
   .br-top > *{ pointer-events:auto; white-space:nowrap; flex-shrink:0; }
   @media (max-width:520px){
     .br-top{ gap:6px; padding:10px; }
-    .br-top .btn{ padding:6px 12px; font-size:13px; }
+    .br-top .btn{ padding:6px 12px; font-size:13px; min-height:38px; }   /* 手指好按：至少 38px 高 */
+    .br-top .mini-btn{ width:38px; height:38px; }
     .br-title{ font-size:15px; padding:5px 10px; letter-spacing:.08em; }
     .br-clock{ display:none; }
     .br-title{ margin-right:auto; }
@@ -638,7 +639,7 @@
   .br-tools{ position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:8px; align-items:center; z-index:2; transition:bottom .3s, transform .3s; }
   .br-tools .btn{ white-space:nowrap; }
   @media (max-width:520px){ .br-tools{ gap:5px; max-width:calc(100vw - 16px); } .br-tools .btn{ padding:7px 9px; font-size:12px; letter-spacing:.02em; } .br-tools .btn.arrow, .br-tools [data-rt=prev], .br-tools [data-rt=next]{ padding:7px 8px; } }
-  .br-chip{ position:absolute; z-index:1; transform:translate(-50%, -100%) translateY(6px); display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 12px 6px; font:inherit; color:#3a2814; background:#efe3c8; border:1.5px solid #6e4a2c; border-top:4px solid var(--lc); border-radius:8px; box-shadow:0 3px 0 #6e4a2c; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; white-space:nowrap; }
+  .br-chip{ position:absolute; z-index:1; transform:translate(-50%, -100%) translateY(6px); display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 12px 6px; font:inherit; color:#3a2814; background:#efe3c8; border:1.5px solid #6e4a2c; border-top:4px solid var(--lc); border-radius:8px; box-shadow:0 3px 0 #6e4a2c; cursor:var(--cur-tap, pointer); opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; white-space:nowrap; }
   .br-chip i{ position:absolute; top:-11px; left:-10px; padding:1px 6px; border-radius:6px; background:var(--lime, #7fa83c); color:#1f2a10; font-style:normal; font-size:11px; font-weight:700; letter-spacing:.06em; animation:chipNew 1.2s ease-in-out infinite; }
   @keyframes chipNew{ 50%{ transform:translateY(-3px); } }
   @media (max-width:520px){ .br-hint{ font-size:12px; padding:3px 7px; letter-spacing:.04em; } }
@@ -648,7 +649,7 @@
   .br-tut.on{ display:flex; }
   .br-tut::after{ content:''; position:absolute; left:50%; bottom:-8px; margin-left:-7px; border:7px solid transparent; border-bottom:0; border-top-color:var(--ink); }
   .br-tut small{ display:block; font-size:11px; color:var(--mute); letter-spacing:.15em; }
-  .br-tut button{ flex:none; border:0; background:var(--pale); font:inherit; font-size:12px; padding:4px 8px; border-radius:8px; color:var(--mute); cursor:pointer; }
+  .br-tut button{ flex:none; border:0; background:var(--pale); font:inherit; font-size:12px; padding:4px 8px; border-radius:8px; color:var(--mute); cursor:var(--cur-tap, pointer); }
   .tut-ring{ animation:tutRing 1.3s ease-in-out infinite; }
   @keyframes tutRing{ 0%, 100%{ box-shadow:0 0 0 0 rgba(127,168,60,.9); } 60%{ box-shadow:0 0 0 9px rgba(127,168,60,0); } }
   .br-hint{ position:absolute; z-index:1; transform:translate(-50%, -100%); padding:4px 10px; border-radius:8px; background:#3a2814; color:#f6ecd6; font-size:12px; letter-spacing:.08em; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .3s; }
@@ -673,14 +674,15 @@
   .broom .btn:active, .broom .mini-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--woodD); }
   .broom .btn.go, body.room-on #breedModal .btn.go{ background:var(--lime); color:#1f2a10; }
   .broom .btn.go:hover{ background:#93bd4c; color:#1f2a10; }
-  .broom .mini-btn{ width:34px; height:32px; font-size:18px; }
+  .broom .mini-btn{ width:40px; height:40px; font-size:20px; }
   .broom .mini-btn.br-amb{ display:inline-grid; place-items:center; flex:none; }
   .broom .mini-btn.br-amb svg{ width:18px; height:18px; }
   .broom .mini-btn.br-amb .x{ display:none; }
   .broom .mini-btn.br-amb.off{ color:var(--mute); }
   .broom .mini-btn.br-amb.off .x{ display:inline; }
   .broom .mini-btn.br-amb.off .w, .broom .mini-btn.br-amb.lv1 .w2, .broom .mini-btn.br-amb.lv1 .w3, .broom .mini-btn.br-amb.lv2 .w3{ display:none; }
-  .broom .mini-btn.nb{ width:40px; display:inline-grid; place-items:center; }
+  /* 照顧面板鈕：圖示加字，一看就知道是做什麼的 */
+  .broom .mini-btn.nb{ width:auto; padding:0 14px 0 11px; display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:700; letter-spacing:.08em; }
   .broom .mini-btn.nb svg{ width:19px; height:19px; }
   .broom .mini-btn.nb.on{ background:var(--ink); color:var(--paper); }
   .br-title, .br-clock{ background:rgba(246,247,241,.92); color:var(--ink); border:1.5px solid var(--ink); border-radius:999px; }
@@ -729,8 +731,8 @@
   }
   .bx{ position:relative; margin:2px 0 12px; }
   .bx svg{ display:block; width:100%; height:auto; }
-  .bx canvas.bx3d{ display:block; width:100%; cursor:grab; touch-action:pan-y; border-radius:var(--blob-b); background:radial-gradient(ellipse at 50% 30%, #fff, var(--pale)); }
-  .bx canvas.bx3d:active{ cursor:grabbing; }
+  .bx canvas.bx3d{ display:block; width:100%; cursor:var(--cur-grab, grab); touch-action:pan-y; border-radius:var(--blob-b); background:radial-gradient(ellipse at 50% 30%, #fff, var(--pale)); }
+  .bx canvas.bx3d:active{ cursor:var(--cur-grabbing, grabbing); }
   .bx.is3d .bx-tag{ color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.5); }
   .bx-hint{ position:absolute; right:12px; bottom:8px; font-size:11px; letter-spacing:.15em; color:var(--mute); pointer-events:none; }
   .bx-c{ position:absolute; left:50%; top:62%; width:var(--s, 40px); height:var(--s, 40px); transform:translate(-50%, -50%); color:#fff; transition:width .6s, height .6s; }
@@ -756,23 +758,26 @@
   .bar .band{ position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--lime) 45%, transparent); }
   .bar .pin{ position:absolute; top:0; bottom:0; width:4px; margin-left:-2px; background:var(--ink); border-radius:2px; }
   .bar .pin.warn{ background:var(--ssr); }
-  .mini-btn{ flex:none; border:0; border-radius:var(--blob-a); background:var(--paper); width:30px; height:26px; font:inherit; font-size:16px; line-height:1; cursor:pointer; color:var(--ink); }
+  .mini-btn{ flex:none; border:0; border-radius:var(--blob-a); background:var(--paper); width:30px; height:26px; font:inherit; font-size:16px; line-height:1; cursor:var(--cur-tap, pointer); color:var(--ink); }
   .mini-btn:hover{ background:var(--ink); color:var(--paper); }
   .foods{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:4px 0 12px; }
-  .food{ border:0; border-radius:var(--blob-c); padding:9px 6px 8px; background:var(--pale); text-align:center; cursor:pointer; font:inherit; font-size:13px; letter-spacing:.1em; color:var(--ink); }
+  .food{ border:0; border-radius:var(--blob-c); padding:9px 6px 8px; background:var(--pale); text-align:center; cursor:var(--cur-tap, pointer); font:inherit; font-size:13px; letter-spacing:.1em; color:var(--ink); }
   .food i{ display:block; height:12px; width:70%; margin:0 auto 6px; border-radius:6px; background:var(--fc); }
   .food small{ display:block; font-size:11px; letter-spacing:0; color:var(--mute); line-height:1.45; margin-top:3px; }
   .food.on{ outline:2px solid var(--ink); outline-offset:1px; }
-  .food:disabled{ opacity:.45; cursor:default; }
+  .food:disabled{ opacity:.45; cursor:var(--cur, default); }
+  .tools-buy .food .tb-price{ display:block; margin-top:6px; font-size:12px; letter-spacing:.04em; color:var(--ink); }
+  .tools-buy .food.on .tb-price{ color:var(--mute); font-weight:400; }
+  .tools-buy .food.on{ cursor:var(--cur, default); }
   .fact{ font-size:12.5px; line-height:1.75; background:color-mix(in srgb, var(--lime) 14%, #fff); padding:10px 14px; border-radius:var(--blob-b); margin-bottom:12px; }
   .fact small{ display:block; color:var(--mute); margin-top:4px; font-size:12px; }
   .bx-acts{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
   .eggs, .adopt{ display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; margin-bottom:14px; }
-  .eggs button, .adopt button{ position:relative; border:0; border-radius:var(--blob-c); padding:10px 6px 8px; background:var(--pale); font:inherit; font-size:12px; color:var(--ink); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .eggs button, .adopt button{ position:relative; border:0; border-radius:var(--blob-c); padding:10px 6px 8px; background:var(--pale); font:inherit; font-size:12px; color:var(--ink); cursor:var(--cur-tap, pointer); display:flex; flex-direction:column; align-items:center; gap:4px; }
   .eggs button:hover, .adopt button:hover{ background:color-mix(in srgb, var(--lime) 30%, #fff); }
   .eggs .ico, .adopt .ico{ width:26px; height:26px; }
   .adopt button.no{ background:var(--grey); color:#fff; }
-  .adopt button.lock{ opacity:.4; cursor:default; }
+  .adopt button.lock{ opacity:.4; cursor:var(--cur, default); }
   .eggs small, .adopt small{ font-size:11px; color:var(--mute); }
   .adopt button.no small{ color:rgba(255,255,255,.8); }
   .egg-dot{ width:18px; height:22px; border-radius:50% 50% 46% 46% / 58% 58% 42% 42%; background:#fff; box-shadow:inset 0 0 0 2px var(--grey); }
@@ -790,7 +795,7 @@
   .parts{ position:fixed; inset:0; z-index:2; pointer-events:none; transition:opacity .3s; }
   .parts.off{ opacity:0; }
   .parts.off .pt{ pointer-events:none; }
-  .pt{ position:absolute; left:0; top:0; width:34px; height:34px; margin:-17px 0 0 -17px; padding:0; border:0; background:none; cursor:pointer; pointer-events:auto; font:inherit; }
+  .pt{ position:absolute; left:0; top:0; width:34px; height:34px; margin:-17px 0 0 -17px; padding:0; border:0; background:none; cursor:var(--cur-tap, pointer); pointer-events:auto; font:inherit; }
   .pt i{ position:absolute; left:11px; top:11px; width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 0 0 3px rgba(155,225,93,.55), 0 2px 6px rgba(0,0,0,.35); animation:ptPulse 2.2s ease-in-out infinite; }
   .pt span{ position:absolute; left:30px; top:8px; white-space:nowrap; font-size:12px; letter-spacing:.08em; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.7); opacity:0; transform:translateX(-4px); transition:.2s; }
   .pt:hover span, .pt:focus-visible span, .pt.on span{ opacity:1; transform:none; }
@@ -801,7 +806,7 @@
   .part-tip{ position:fixed; z-index:3; left:0; top:0; width:min(78vw, 260px); padding:12px 30px 12px 14px; border-radius:16px; background:var(--paper); box-shadow:0 8px 24px rgba(30,40,20,.2), inset 0 0 0 1.5px var(--pale); font-size:13px; line-height:1.6; color:var(--ink); }
   .part-tip b{ font-weight:400; font-size:15px; letter-spacing:.12em; }
   .part-tip p{ margin:4px 0 0; }
-  .part-tip button{ position:absolute; right:6px; top:6px; width:26px; height:26px; border:0; border-radius:50%; background:none; font-size:18px; color:var(--mute); cursor:pointer; }
+  .part-tip button{ position:absolute; right:6px; top:6px; width:26px; height:26px; border:0; border-radius:50%; background:none; font-size:18px; color:var(--mute); cursor:var(--cur-tap, pointer); }
   body.modal-open .parts, body.quizzing .parts, body.modal-open .part-tip, body.quizzing .part-tip{ opacity:0; pointer-events:none; }
   #lamp[aria-pressed="true"]{ background:#fff4c8; }
   .away{ position:fixed; left:50%; top:76px; z-index:40; width:min(92vw, 380px); padding:14px 16px 12px; border-radius:20px; background:var(--paper); box-shadow:0 10px 30px rgba(30,40,20,.18), inset 0 0 0 1.5px var(--pale); transform:translate(-50%, -14px); opacity:0; transition:transform .35s cubic-bezier(.2,1.3,.4,1), opacity .3s; }
@@ -814,7 +819,7 @@
   .away li.hot{ color:#3f7f1a; }
   .away li.hot .ico{ color:var(--lime); }
   .away-btns{ display:flex; gap:8px; justify-content:flex-end; }
-  .rates-link{ display:block; margin:6px 0 0 auto; padding:2px 4px; border:0; background:none; font:inherit; font-size:12px; letter-spacing:.12em; color:var(--mute); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .rates-link{ display:block; margin:6px 0 0 auto; padding:2px 4px; border:0; background:none; font:inherit; font-size:12px; letter-spacing:.12em; color:var(--mute); text-decoration:underline; text-underline-offset:3px; cursor:var(--cur-tap, pointer); }
   .rates-link:hover{ color:var(--ink); }
   .rt{ width:100%; border-collapse:collapse; margin:0 0 18px; font-size:13px; }
   .rt th, .rt td{ padding:7px 8px; text-align:left; border-bottom:1px dashed var(--pale); }
@@ -829,11 +834,11 @@
   .bx-guide li .ico{ flex:none; width:28px; height:28px; color:var(--moss, #5fb428); margin-top:2px; }
   .bx-guide li em{ display:block; font-style:normal; font-size:14px; letter-spacing:.14em; color:#4f9e22; }
   .bx-tabs{ display:grid; grid-template-columns:repeat(3, 1fr) .8fr; gap:6px; margin:4px 0 12px; }
-  .bcard{ font:inherit; color:inherit; border:0; cursor:pointer; transition:transform .15s; }
+  .bcard{ font:inherit; color:inherit; border:0; cursor:var(--cur-tap, pointer); transition:transform .15s; }
   .bcard:hover{ transform:translateY(-2px); }
   .bcard.sel{ box-shadow:inset 0 0 0 2.5px var(--rc), 0 0 0 3px var(--ink); }
   .bc-sum{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:0 0 10px; }
-  .bc-sum .bc-big{ border:0; font:inherit; color:inherit; cursor:pointer; box-shadow:inset 0 0 0 1.5px rgba(110,74,44,.35); transition:transform .15s; }
+  .bc-sum .bc-big{ border:0; font:inherit; color:inherit; cursor:var(--cur-tap, pointer); box-shadow:inset 0 0 0 1.5px rgba(110,74,44,.35); transition:transform .15s; }
   .bc-sum .bc-big:hover{ transform:translateY(-1px); box-shadow:inset 0 0 0 1.5px var(--ink); }
   .bc-sum span, .bc-sum .bc-big{ display:flex; flex-direction:column; align-items:center; padding:8px 4px 7px; border-radius:10px; background:var(--pale); text-align:center; min-width:0; }
   .bc-sum small{ font-size:11px; color:var(--mute); letter-spacing:.12em; }
@@ -842,11 +847,11 @@
   .bc-sum em{ font-style:normal; font-size:11px; color:var(--mute); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .bc-sort{ display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; font-size:12px; color:var(--mute); }
   .bc-sort-btns{ display:inline-flex; padding:2px; border-radius:10px; background:var(--pale); }
-  .bc-sort-btns button{ border:0; background:none; font:inherit; font-size:12px; padding:4px 10px; border-radius:8px; color:var(--mute); cursor:pointer; }
+  .bc-sort-btns button{ border:0; background:none; font:inherit; font-size:12px; padding:4px 10px; border-radius:8px; color:var(--mute); cursor:var(--cur-tap, pointer); }
   .bc-sort-btns button.on{ background:var(--paper); color:var(--ink); box-shadow:0 1px 0 rgba(0,0,0,.1); }
   .bcard.stacked{ box-shadow:inset 0 0 0 2.5px var(--rc), 5px 5px 0 -1px #fbf6ea, 5px 5px 0 1.5px var(--rc), 10px 10px 0 -1px #f6eedc, 10px 10px 0 1.5px var(--rc); margin:0 10px 10px 0; }
   .bc-count{ position:absolute; top:30px; right:8px; padding:1px 7px; border-radius:8px; background:var(--ink); color:var(--paper); font-size:12px; }
-  .bc-stack-head{ grid-column:1 / -1; display:flex; align-items:center; gap:6px; padding:6px 10px; border:0; border-radius:10px; background:var(--pale); font:inherit; font-size:12px; color:var(--mute); cursor:pointer; text-align:left; }
+  .bc-stack-head{ grid-column:1 / -1; display:flex; align-items:center; gap:6px; padding:6px 10px; border:0; border-radius:10px; background:var(--pale); font:inherit; font-size:12px; color:var(--mute); cursor:var(--cur-tap, pointer); text-align:left; }
   .bc-stack-head b{ color:var(--ink); font-weight:700; }
   .bc-stack-head span{ margin-left:auto; color:var(--ink); }
   .bc-detail{ margin:0 0 14px; padding:12px 14px; border-radius:14px; background:var(--pale); border:1.5px dashed rgba(110,74,44,.45); }
@@ -875,9 +880,11 @@
   .bc-stats small{ font-size:10px; color:var(--mute); letter-spacing:.08em; }
   .bcard.bad .bc-ico{ opacity:.55; }
   .bc-stamp{ position:absolute; top:42px; right:-6px; transform:rotate(14deg); padding:2px 10px; border:2px solid #c0392b; border-radius:6px; color:#c0392b; font-size:12px; letter-spacing:.12em; background:rgba(255,255,255,.75); }
-  .bx-tabs button{ position:relative; border:0; border-radius:var(--blob-b); padding:7px 6px; background:var(--pale); font:inherit; font-size:12px; letter-spacing:.1em; color:var(--mute); cursor:pointer; }
+  .bx-tabs button{ position:relative; border:0; border-radius:var(--blob-b); padding:7px 6px; background:var(--pale); font:inherit; font-size:12px; letter-spacing:.1em; color:var(--mute); cursor:var(--cur-tap, pointer); }
   .bx-tabs button small{ display:block; font-size:11px; letter-spacing:0; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .bx-tabs button.on{ background:var(--ink); color:var(--paper); }
+  /* 手機上分頁很窄：字不換行、字距收緊，名字用短名，太長就用「…」 */
+  @media (max-width:520px){ .bx-tabs button{ white-space:nowrap; letter-spacing:.02em; padding:7px 4px; min-width:0; } }
   .bx-tabs button em{ position:absolute; top:4px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--ssr); }
   .rc-egg{ margin:8px auto 0; font-size:12px; letter-spacing:.06em; color:var(--ink); background:color-mix(in srgb, var(--lime) 22%, #fff); padding:4px 14px; border-radius:var(--blob-b); display:inline-block; }
   .pull.nudge{ animation:pullNudge 1s ease-in-out 3; }
@@ -891,7 +898,7 @@
   @keyframes upPop{ from{ transform:scale(.4); opacity:0; } }
   .m-st.up{ box-shadow:0 0 0 1.5px #e8c25a, 0 0 8px rgba(232,194,90,.7); }
   .m-st{ display:inline-block; margin-top:2px; padding:0 6px; border-radius:7px; font-size:11px; line-height:1.6; }
-  .rc-egg-go{ margin-left:8px; padding:3px 10px; border:0; border-radius:10px; background:var(--lime); color:var(--ink); font:inherit; font-size:12px; cursor:pointer; box-shadow:0 2px 0 rgba(0,0,0,.15); }
+  .rc-egg-go{ margin-left:8px; padding:3px 10px; border:0; border-radius:10px; background:var(--lime); color:var(--ink); font:inherit; font-size:12px; cursor:var(--cur-tap, pointer); box-shadow:0 2px 0 rgba(0,0,0,.15); }
   .rc-egg-go:hover{ transform:translateY(-1px); }
   .rc-egg-full{ display:block; margin:2px 0 0; font-size:11px; opacity:.75; }
   .st-grid{ display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
@@ -934,7 +941,7 @@
   .rt .tg.st-larva{ background:#f4e2c0; color:#7a4a20; box-shadow:inset 0 0 0 1.5px #c8935a; }
   .rt .tg.st-egg{ background:#fffaf0; color:#6e5638; box-shadow:inset 0 0 0 1.5px #c8b48c; }
   .rt-tabs{ position:sticky; top:-2px; z-index:2; display:flex; gap:6px; margin:0 0 10px; padding:6px 0 8px; background:var(--paper); border-bottom:1.5px solid var(--line); }
-  .rt-tabs button{ flex:1; border:0; border-radius:10px; padding:7px 6px; font:inherit; font-size:13px; letter-spacing:.06em; color:var(--mute); background:var(--pale); cursor:pointer; }
+  .rt-tabs button{ flex:1; border:0; border-radius:10px; padding:7px 6px; font:inherit; font-size:13px; letter-spacing:.06em; color:var(--mute); background:var(--pale); cursor:var(--cur-tap, pointer); }
   .rt-tabs button[aria-selected="true"]{ background:var(--ink); color:var(--paper); }
   .rt-pane[hidden]{ display:none; }
   .rt-pane > .m-sec:first-child{ margin-top:4px; }
@@ -1182,7 +1189,7 @@
   /* 機率說明：開箱按鈕右上角的 i */
   .navrow{ position:relative; }
   .rates-i{ position:absolute; top:-9px; right:-7px; z-index:2; width:24px; height:24px; padding:0; border-radius:50%; border:0; display:grid; place-items:center;
-    background:var(--paper); color:var(--ink); box-shadow:0 0 0 1.5px var(--ink); font:italic 700 14px/1 Georgia, serif; cursor:pointer; transition:background .2s, color .2s, transform .2s; }
+    background:var(--paper); color:var(--ink); box-shadow:0 0 0 1.5px var(--ink); font:italic 700 14px/1 Georgia, serif; cursor:var(--cur-tap, pointer); transition:background .2s, color .2s, transform .2s; }
   .rates-i:hover{ background:var(--ink); color:var(--paper); transform:scale(1.1); }
   .info-more{ display:none; }
   /* ══ 功能鍵整理（fix41） ══ */
@@ -1222,7 +1229,7 @@
     .row{ gap:6px; }
     .btn .price{ font-size:13px; }
     .lvrow{ display:none !important; }
-    .info-more{ display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:3px 10px; border:0; border-radius:10px; background:var(--pale); color:var(--ink); font:inherit; font-size:12px; letter-spacing:.1em; cursor:pointer; }
+    .info-more{ display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:3px 10px; border:0; border-radius:10px; background:var(--pale); color:var(--ink); font:inherit; font-size:12px; letter-spacing:.1em; cursor:var(--cur-tap, pointer); }
     .info-more::after{ content:'▴'; font-size:10px; transition:transform .25s; }
     .info.open .info-more::after{ transform:rotate(180deg); }
     .info.open .summary{ display:block !important; max-height:28vh; overflow:auto; font-size:14px; line-height:1.7; }
@@ -1276,6 +1283,20 @@
   /* 多行文字框、3D 預覽：一般圓角，內容才不會被圓弧切掉 */
   html body :is(.fact, .bx canvas.bx3d){ border-radius:18px !important; }
   html body .pull{ animation:none; }
+
+  /* 電腦版鼠標：綠色園藝手套（手機、平板用手指點，不受影響）。
+     平常是伸出食指的手套，指到按得下去的東西多了三條小光線；轉動標本時握拳 */
+  @media (hover:hover) and (pointer:fine){
+    :root{
+      --cur:url(assets/cursor/glove.svg) 10 2, auto;
+      --cur-tap:url(assets/cursor/glove-tap.svg) 10 2, pointer;
+      --cur-grab:url(assets/cursor/glove-grab.svg) 16 14, grab;
+      --cur-grabbing:url(assets/cursor/glove-grabbing.svg) 16 14, grabbing;
+    }
+    html, body{ cursor:var(--cur); }
+    a[href], button:not(:disabled), [role=button], label, summary, select{ cursor:var(--cur-tap); }
+    input[type=text], input:not([type]), textarea, [contenteditable=true]{ cursor:text; }
+  }
 </style>
 </head>
 <body>
@@ -5001,18 +5022,30 @@ const BREED_BY_CODE = {
   '1200':{ no:'泰坦天牛的幼蟲至今沒有在野外被找到過，沒有人知道牠怎麼長大，所以無法飼育。' },
   'SCP':{ no:'帝王蠍不是昆蟲，沒有蛹期：小蠍子出生後趴在媽媽背上，之後靠一次次蛻皮長大。' }
 };
+// 遊戲裡的成長時間：下面 STAGES 寫的是原本設計的小時數，實際除以 BREED_SPEED。
+// 目標是 15 分鐘內能體驗完整個遊戲：完全不管（木屑吃完、溫度飄走）從卵到出土約 11 分鐘；
+// 換木屑、把溫度調回適合範圍會再往前推（CARE_BOOST），照顧得勤快大約 6 分鐘。要調快或調慢，改這幾個數字
+const BREED_SPEED = 240, BREED_H = h => h / BREED_SPEED;
+const CARE_BOOST = { refill:40, temp:20 };   // 單位：秒，等於多長了這麼久
+// 飼育工具：花孢子買一次，之後所有瓶子都有效（新玩家一開始有 500 孢子，第一輪就買得起一兩樣）
+const BREED_TOOLS = {
+  feed:   { name:'大容量飼料桶', cost:150, color:'#a9825a', desc:'木屑多撐一半的時間，少換幾次' },
+  thermo: { name:'恆溫墊',     cost:200, color:'#e0915a', desc:'溫度飄得比較慢，少調幾次' },
+  lamp:   { name:'生長燈',     cost:300, color:'#e8c95a', desc:'所有瓶子長得快 25%' }
+};
+const hasTool = k => !!(save.breed.tools && save.breed.tools[k]);
 const STAGES = [
-  { id:'egg',   name:'卵',     short:'卵',   hrs:2,  eats:false, fact:'雌蟲把卵產在朽木或土裡，大約 2～4 週後孵化。' },
-  { id:'l1',    name:'1 齡幼蟲', short:'1齡', hrs:4,  eats:true,  fact:'幼蟲靠蛻皮長大，每蛻一次皮就多一「齡」。' },
-  { id:'l2',    name:'2 齡幼蟲', short:'2齡', hrs:6,  eats:true,  fact:'食量開始變大。吃的東西對不對、溫度穩不穩，都會影響之後的體型。' },
-  { id:'l3',    name:'3 齡幼蟲', short:'3齡', hrs:10, eats:true,  fact:'最後一齡，體重大多在這時累積。成蟲有多大在幼蟲期就決定了，羽化後不會再長大。' },
-  { id:'pre',   name:'前蛹',   short:'前蛹', hrs:2,  eats:false, fact:'幼蟲停止進食，用身體壓出一個橢圓形的「蛹室」，身體縮短、變黃。' },
-  { id:'pupa',  name:'蛹',     short:'蛹',   hrs:6,  eats:false, fact:'最脆弱的時期。翻動蛹室可能讓牠羽化不完全，請盡量別打擾。' },
-  { id:'adult', name:'剛羽化的成蟲', short:'羽化', hrs:2, eats:false, fact:'剛羽化時鞘翅又軟又淡，要在蛹室裡待一陣子，等身體變硬、顏色變深才會出土。' },
+  { id:'egg',   name:'卵',     short:'卵',   hrs:BREED_H(2),  eats:false, fact:'雌蟲把卵產在朽木或土裡，大約 2～4 週後孵化。' },
+  { id:'l1',    name:'1 齡幼蟲', short:'1齡', hrs:BREED_H(4),  eats:true,  fact:'幼蟲靠蛻皮長大，每蛻一次皮就多一「齡」。' },
+  { id:'l2',    name:'2 齡幼蟲', short:'2齡', hrs:BREED_H(6),  eats:true,  fact:'食量開始變大。吃的東西對不對、溫度穩不穩，都會影響之後的體型。' },
+  { id:'l3',    name:'3 齡幼蟲', short:'3齡', hrs:BREED_H(10), eats:true,  fact:'最後一齡，體重大多在這時累積。成蟲有多大在幼蟲期就決定了，羽化後不會再長大。' },
+  { id:'pre',   name:'前蛹',   short:'前蛹', hrs:BREED_H(2),  eats:false, fact:'幼蟲停止進食，用身體壓出一個橢圓形的「蛹室」，身體縮短、變黃。' },
+  { id:'pupa',  name:'蛹',     short:'蛹',   hrs:BREED_H(6),  eats:false, fact:'最脆弱的時期。翻動蛹室可能讓牠羽化不完全，請盡量別打擾。' },
+  { id:'adult', name:'剛羽化的成蟲', short:'羽化', hrs:BREED_H(2), eats:false, fact:'剛羽化時鞘翅又軟又淡，要在蛹室裡待一陣子，等身體變硬、顏色變深才會出土。' },
   { id:'out',   name:'成蟲出土', short:'出土', hrs:0, eats:false, fact:'身體變硬後，成蟲自己挖開土爬出地面。牠的體型從此固定。' }
 ];
 const EGG_GRADES = { n:{ name:'普通卵', bonus:0 }, g:{ name:'優良卵', bonus:0.08 }, x:{ name:'極品卵', bonus:0.16 } };
-const EGG_COST = 120, FOOD_HOURS = 8, ROOM_TEMP = 27, EGG_MAX = 40;
+const EGG_COST = 120, FOOD_HOURS = BREED_H(8), ROOM_TEMP = 27, EGG_MAX = 40;
 const breedModal = $('breedModal');
 let breedPeek = 0;
 const specByCode = code => specimens.find(s => s.code === code);
@@ -5030,6 +5063,7 @@ function breedInfo(spec){
   return b;
 }
 const breedable = spec => !breedInfo(spec).no;
+const freeAdopt = () => !save.breed.free && specimens.some((s, i) => owned(i) && breedable(s));   // 第一顆卵免費領養
 // 沒有懲罰、只有加速：忘了餵、溫度不對只會長得慢，體型最少也有「基本體型」；照顧得好、卵的等級高才往上加
 const BASE_PCT = 0.35;   // 基本體型落在這個種類體型範圍的哪裡
 const DISTURB_BAD = 4;   // 蛹期打擾幾次以上會羽化不全（唯一的風險）
@@ -5043,33 +5077,41 @@ function breedSize(b){
   if (b.disturb >= DISTURB_BAD) mm = base - Math.random() * 1.5;   // 羽化不全：翅膀沒展開，只比基本體型小一點點
   return Math.round(Math.min(info.max, mm) * 10) / 10;
 }
-// 依經過的時間一步一步模擬（每 10 分鐘一步）；關掉網頁期間也會照算
+// 依經過的時間一步一步模擬（每 5 秒一步，成長加快後才不會一步就跳過整個階段）；關掉網頁期間也會照算
 function breedSim(now){ save.breed.boxes.forEach((b, n) => { if (b) simBox(b, n, now); }); }
 function simBox(b, n, now){
   const spec = specByCode(b.code);
   if (!spec){ save.breed.boxes[n] = null; return; }
   if (STAGES[b.si].id === 'out'){ b.last = now; return; }
-  const g = BREED_GROUPS[breedInfo(spec).group], stepMs = 600000;
-  let steps = Math.min(3000, Math.floor((now - b.last) / stepMs));
+  const g = BREED_GROUPS[breedInfo(spec).group], stepMs = 5000, sh = stepMs / 3600e3;
+  let steps = Math.min(30000, Math.floor((now - b.last) / stepMs));
   while (steps-- > 0){
     b.last += stepMs;
-    b.temp += (ROOM_TEMP - b.temp) * 0.012 + (Math.random() - 0.5) * 0.25;   // 室溫比較高，溫度會慢慢往上飄
+    b.temp += (ROOM_TEMP - b.temp) * (hasTool('thermo') ? 0.015 : 0.025) + (Math.random() - 0.5) * 0.12;   // 室溫比較高，溫度每分鐘往上飄約 1°C，一兩分鐘就要調一次   // 室溫比較高，溫度會慢慢往上飄
     const d = b.temp < g.temp[0] ? g.temp[0] - b.temp : b.temp > g.temp[1] ? b.temp - g.temp[1] : 0;
     const tf = Math.max(0.35, 1 - d * 0.18), st = STAGES[b.si];
     let rate;
     if (st.eats){
-      b.food.amt = Math.max(0, b.food.amt - 100 / (FOOD_HOURS * 6));
+      b.food.amt = Math.max(0, b.food.amt - 100 * sh / FOOD_HOURS * (hasTool('feed') ? 0.67 : 1));
       const ff = (b.food.amt > 0 ? (g.foods[b.food.type] || 0.3) : 0.15) * [1, 0.85, 0.7, 0.55][pestLv(b)];
       b.nutr += ff * tf; b.n++;
       rate = 0.45 + 0.55 * ff * tf;
     } else rate = 0.6 + 0.4 * tf;
-    b.prog += (1 / 6) / st.hrs * rate;
+    b.prog += sh / st.hrs * rate * (hasTool('lamp') ? 1.25 : 1);
     if (b.prog >= 1){
       b.si++; b.prog = 0;
       if (STAGES[b.si].id === 'out'){ b.mm = breedSize(b); b.last = now; break; }
     }
   }
 }
+// 照顧加速：換木屑、把溫度調回來，牠就多長一點（直接加進度；換階段留給模擬，長大動畫才會正常播）
+function careBoost(b, sec){
+  const st = STAGES[b.si];
+  if (!st.hrs || st.id === 'out') return false;
+  b.prog = Math.min(0.98, b.prog + sec / 3600 / st.hrs);
+  return true;
+}
+const tempOff = (b, g) => b.temp < g.temp[0] ? g.temp[0] - b.temp : b.temp > g.temp[1] ? b.temp - g.temp[1] : 0;
 function boxNeed(b){
   if (!b) return save.breed.eggs.length ? 'egg' : '';
   const st = STAGES[b.si], g = BREED_GROUPS[breedInfo(specByCode(b.code)).group];
@@ -5083,16 +5125,16 @@ function breedNeeds(){
   const needs = save.breed.boxes.map(boxNeed);
   return ['out', 'pest', 'food', 'temp', 'egg'].find(k => needs.includes(k)) || '';
 }
-// 偶發事件：每小時最多擲一次，同一瓶至少隔 4 小時
+// 偶發事件：每分鐘最多擲一次，同一瓶至少隔 3 分鐘（一輪大約遇到一次）
 function rollPests(){
   const now = Date.now();
-  if (now - (save.breed.pestRoll || 0) < 3600e3) return;
+  if (now - (save.breed.pestRoll || 0) < 60e3) return;
   save.breed.pestRoll = now;
-  save.breed.boxes.forEach(b => { if (b && STAGES[b.si].eats && !b.pest && now - (b.pestT || 0) > 4 * 3600e3 && Math.random() < 0.15){ b.pest = Math.random() < 0.5 ? 'mite' : 'mold'; b.pestT = now; } });
+  save.breed.boxes.forEach(b => { if (b && STAGES[b.si].eats && !b.pest && now - (b.pestT || 0) > 180e3 && Math.random() < 0.1){ b.pest = Math.random() < 0.5 ? 'mite' : 'mold'; b.pestT = now; } });
   persist();
 }
-// 蟲害等級：剛長 1、放超過 12 小時 2、超過 36 小時 3
-function pestLv(b){ if (!b || !b.pest) return 0; const hr = (Date.now() - (b.pestT || Date.now())) / 3600e3; return hr < 12 ? 1 : hr < 36 ? 2 : 3; }
+// 蟲害等級：剛長 1、放超過 3 分鐘 2、超過 9 分鐘 3
+function pestLv(b){ if (!b || !b.pest) return 0; const hr = (Date.now() - (b.pestT || Date.now())) / 3600e3; return hr < 0.05 ? 1 : hr < 0.15 ? 2 : 3; }
 const PEST_TXT = { mite:['瓶壁上爬了一些小蟎', '蟎越來越多了', '整個瓶壁都是蟎'], mold:['木屑表面長了一點霉', '霉斑越長越大', '整個表面都發霉了'] };
 function eggBadge(){
   const nL = save.breed.eggs.filter(e => e.stage === 'larva').length, nE = save.breed.eggs.length - nL;
@@ -5172,7 +5214,7 @@ function cardsHtml(){
       + '</button>';
   }).join('') + '</div>';
 }
-const hrsText = h => h >= 1 ? '約 ' + Math.max(1, Math.round(h)) + ' 小時' : '約 ' + Math.max(5, Math.round(h * 60 / 5) * 5) + ' 分鐘';
+const hrsText = h => h >= 1 ? '約 ' + Math.max(1, Math.round(h)) + ' 小時' : h * 60 >= 10 ? '約 ' + Math.round(h * 60 / 5) * 5 + ' 分鐘' : h * 60 < 1 ? '不到 1 分鐘' : '約 ' + Math.round(h * 60) + ' 分鐘';
 /* ── 立體飼育箱：壓克力箱、食材層、貼著箱壁的幼蟲隧道與蛹室，出土後換成真的標本模型 ── */
 // 飼育箱和飼育室各要一個 3D 畫布：第一次打開飼育才建立，開網頁時不用多等
 let breed3d = null, breedRoom = null, breedMade = false;
@@ -5535,7 +5577,8 @@ function weightChart(list, code){
     + avg.map((v, k) => v == null ? '' : dot(k, v, '#a08a68', 5)).join('')
     + (n > 1 ? '<polyline points="' + pts + '" fill="none" stroke="#7fa83c" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>' : '')
     + list.map((x, k) => dot(k, x.w, k === n - 1 ? '#3a2814' : '#7fa83c', k === n - 1 ? 10 : 7)).join('')
-    + '</svg><div class="wc-foot"><span>' + first.s + '</span><span class="wc-key">' + (apts.length ? '<i></i>你養的　<i class="a"></i>一般照顧' : n + ' 次紀錄') + '</span><span>' + last.s + '</span></div></div>';
+    // 頭尾都是同一個齡期時（例如都在 3 齡秤的），兩端改寫第幾次，不會出現「3齡 … 3齡」
+    + '</svg><div class="wc-foot"><span>' + (n > 1 && first.s === last.s ? '第 1 次' : first.s) + '</span><span class="wc-key">' + (apts.length ? '<i></i>你養的　<i class="a"></i>一般照顧' : n + ' 次紀錄') + '</span><span>' + (n > 1 && first.s === last.s ? '第 ' + n + ' 次 · ' + last.s : last.s) + '</span></div></div>';
 }
 const roomOn = () => typeof breedRoom !== 'undefined' && breedRoom && breedRoom.on;
 function renderBreed(){
@@ -5543,7 +5586,7 @@ function renderBreed(){
   let html = '<div class="bx-tabs">' + save.breed.boxes.map((x, n) => {
     const nd = boxNeed(x);
     return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">飼育箱 ' + (n + 1) + '<small>'
-      + (x ? esc(specByCode(x.code) ? specByCode(x.code).name : '') + ' · ' + STAGES[x.si].short : '空') + '</small>' + (nd && nd !== 'egg' ? '<em></em>' : '') + '</button>';
+      + (x ? esc(specByCode(x.code) ? (specByCode(x.code).short || specByCode(x.code).name) : '') + ' · ' + STAGES[x.si].short : '空') + '</small>' + (nd && nd !== 'egg' ? '<em></em>' : '') + '</button>';
   }).join('') + '<button type="button" data-view="cards" class="' + (breedView === 'cards' ? 'on' : '') + '">卡冊<small>' + save.breed.raised.length + ' 張</small></button></div>';
   if (breedView === 'cards'){
     body.innerHTML = html + cardsHtml();
@@ -5553,8 +5596,8 @@ function renderBreed(){
   if (!save.breedHinted){
     // 第一次打開：三個照顧重點
     html += '<div class="bx-guide"><b>第一次飼育？記住三件事</b><ol>'
-      + '<li><i class="ico" style="--i:url(assets/icons/icon-44.png)"></i><span><em>食材</em>鍬形蟲、兜蟲、天牛愛吃的不一樣。選對又不斷糧，牠會長得更快、更大；忘了補也不會變小，只是長得慢。</span></li>'
-      + '<li><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span><em>溫度</em>箱子會慢慢變熱。溫度在綠色範圍裡長得最快；不對也沒關係，回來用 − ＋ 調回去就好。</span></li>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-44.png)"></i><span><em>食材</em>鍬形蟲、兜蟲、天牛愛吃的不一樣。選對又不斷糧，牠會長得更快、更大；快吃完時換一次新的，牠還會馬上多長一點。忘了補也不會變小，只是長得慢。</span></li>'
+      + '<li><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span><em>溫度</em>箱子會慢慢變熱。溫度在綠色範圍裡長得最快；跑出範圍時用 − ＋ 調回去，牠會馬上多長一點。</span></li>'
       + '<li><i class="ico" style="--i:url(assets/icons/icon-48.png)"></i><span><em>別吵蛹</em>這是唯一的風險：前蛹到羽化躲在蛹室裡，掀開看會打擾牠。打擾 4 次以上會羽化不全。</span></li>'
       + '</ol><button class="btn go" type="button" id="bxGuideOk">知道了</button></div>';
   }
@@ -5576,8 +5619,9 @@ function renderBreed(){
     }
     else html += '<div class="fact">還沒有卵。開箱大多會抽到卵或幼蟲，也可以在下面用孢子領養收藏過的種類。</div>';
     html += '<div class="m-sec">領養卵</div><div class="m-sub" style="margin-bottom:8px">只能領養收藏過的種類 · ' + (save.breed.free ? '每顆 ' + EGG_COST + ' 孢子' : '第一顆免費') + '</div><div class="adopt">'
-      + specimens.map((s, i) => {
-        const info = breedInfo(s), has = owned(i);
+      // 可以領養的排前面，接著是收藏了但不能養的，最後才是還沒收藏的
+      + specimens.map((s, i) => i).sort((a, c) => (owned(a) ? breedable(specimens[a]) ? 0 : 1 : 2) - (owned(c) ? breedable(specimens[c]) ? 0 : 1 : 2) || a - c).map(i => {
+        const s = specimens[i], info = breedInfo(s), has = owned(i);
         const cls = !has ? 'lock' : info.no ? 'no' : '';
         return '<button type="button" class="' + cls + '" data-adopt="' + i + '"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(s, i) + '.png)"></i>' + esc(has ? s.name : '？？？')
           + '<small>' + (!has ? '尚未收藏' : info.no ? '無法飼育' : BREED_GROUPS[info.group].name) + '</small></button>';
@@ -5616,7 +5660,7 @@ function renderBreed(){
     } else {
       const left = (1 - b.prog) * st.hrs / 0.85;
       html += '<div class="bx-row"><b>階段</b><div class="bar"><i style="width:' + (b.prog * 100).toFixed(1) + '%"></i></div><span>' + st.name + '</span></div>';
-      html += '<div class="m-sub" style="margin:-4px 0 8px;text-align:right">' + hrsText(left) + '後進入「' + STAGES[b.si + 1].name + '」</div>';
+      html += '<div class="m-sub" style="margin:-4px 0 8px;text-align:right">' + (left * 60 < 1 ? '馬上就要進入「' : hrsText(left) + '後進入「') + STAGES[b.si + 1].name + '」</div>';
       const tLo = 14, tHi = 32, pos = t => ((Math.min(tHi, Math.max(tLo, t)) - tLo) / (tHi - tLo) * 100).toFixed(1);
       const tWarn = b.temp < g.temp[0] || b.temp > g.temp[1];
       html += '<div class="bx-row"><b>溫度</b><button class="mini-btn" type="button" id="bxCool" aria-label="降溫">−</button><div class="bar"><span class="band" style="left:' + pos(g.temp[0]) + '%;width:' + (pos(g.temp[1]) - pos(g.temp[0])) + '%"></span><span class="pin' + (tWarn ? ' warn' : '') + '" style="left:' + pos(b.temp) + '%"></span></div><button class="mini-btn" type="button" id="bxWarm" aria-label="加溫">+</button><span>' + b.temp.toFixed(1) + '°C</span></div>';
@@ -5631,6 +5675,11 @@ function renderBreed(){
       if (hidden) html += '<div class="bx-acts"><button class="btn" type="button" id="bxPeek">掀開看看（會打擾牠）</button>' + (b.disturb ? '<span class="m-sub" style="margin:0;align-self:center">已打擾 ' + b.disturb + ' 次</span>' : '') + '</div>';
     }
   }
+  html += '<div class="m-sec">飼育工具</div><div class="foods tools-buy">' + Object.keys(BREED_TOOLS).map(k => {
+    const t = BREED_TOOLS[k], own = hasTool(k);
+    return '<button class="food' + (own ? ' on' : '') + '" type="button" data-tool="' + k + '" style="--fc:' + t.color + '"' + (own ? ' aria-disabled="true"' : '') + '><i></i>' + t.name
+      + '<small>' + t.desc + '</small><b class="tb-price">' + (own ? '已擁有' : t.cost + ' 孢子') + '</b></button>';
+  }).join('') + '</div>';
   if (save.breed.raised.length){
     html += '<div class="m-sec">飼育紀錄</div><ul class="raised">' + save.breed.raised.slice(0, 8).map(r => {
       const s = specByCode(r.code), best = save.breed.best[r.code] === r.mm;
@@ -5948,12 +5997,15 @@ const makeBreedRoom = function(){
     const b = save.breed.boxes[idx];
     if (!b || busy) return;
     const g = BREED_GROUPS[breedInfo(specByCode(b.code)).group];
+    const off0 = tempOff(b, g);
     b.temp = Math.max(12, Math.min(34, b.temp + d));
+    const sped = off0 > 0 && tempOff(b, g) < off0 && careBoost(b, CARE_BOOST.temp);   // 往適合的方向調才加速，亂按不算
     save.climHinted = 1;
     persist();
     if (d > 0){ heatT = 1.3; tone(330, 0, 0.12, 'sawtooth', 0.015); } else { fanT = 1.3; for (let k = 0; k < 5; k++) tone(180 + k * 25, k * 0.05, 0.08, 'triangle', 0.012); }
     const ok = b.temp >= g.temp[0] && b.temp <= g.temp[1];
-    tip((d > 0 ? '加溫墊熱起來了　' : '小風扇吹一吹　') + b.temp.toFixed(1) + '°C' + (ok ? '（剛好在 ' : '（適合 ') + g.temp[0] + '～' + g.temp[1] + '°C）');
+    tip((d > 0 ? '加溫墊熱起來了　' : '小風扇吹一吹　') + b.temp.toFixed(1) + '°C' + (ok ? '（剛好在 ' : '（適合 ') + g.temp[0] + '～' + g.temp[1] + '°C）' + (sped ? '　牠長得更快了' : ''));
+    if (sped) gainPop('長得更快了', idx);
     clearTimeout(tipTT); tipTT = setTimeout(() => { if (!busy) tip(''); }, 2200);
     if (isOpen()) renderBreed();
     renderBreedBadge();
@@ -6139,16 +6191,23 @@ const makeBreedRoom = function(){
       chipV.set(climate.position.x + +d.dataset.dx, +d.dataset.y, 0.15).project(cam);
       d.style.left = ((chipV.x + 1) / 2 * canvas.clientWidth).toFixed(1) + 'px'; d.style.top = ((1 - chipV.y) / 2 * canvas.clientHeight).toFixed(1) + 'px';
     });
-    const W = canvas.clientWidth, Hh = canvas.clientHeight;
+    const W = canvas.clientWidth, Hh = canvas.clientHeight, placed = [];
     chips.forEach((c, n) => {
       const big = on && mode === 'focus' && n === idx && !busy && !isOpen(), show = on && !busy && (mode === 'shelf' || big);
       c.classList.toggle('on', show); c.classList.toggle('big', big);
       if (!show) return;
       if (big) chipV.set(JX[n], 0.02, R + 0.42).project(cam);
       else chipV.set(JX[n], H + 0.32, 0).project(cam);
-      const hw = c.offsetWidth / 2 + 6, x = Math.max(hw, Math.min(W - hw, (chipV.x + 1) / 2 * W));
+      const hw = c.offsetWidth / 2 + 6, raw = (chipV.x + 1) / 2 * W, x = Math.max(hw, Math.min(W - hw, raw));
       c.style.left = x.toFixed(1) + 'px'; c.style.top = ((1 - chipV.y) / 2 * Hh).toFixed(1) + 'px';
+      if (!big) placed.push({ c, x, hw, off:Math.abs(raw - x) });
     });
+    // 瓶子在畫面邊緣時名牌會被推進來，可能壓到隔壁的名牌：重疊時藏起比較出畫面的那一個
+    placed.sort((a, b) => a.x - b.x);
+    for (let k = 1; k < placed.length; k++){
+      const a = placed[k - 1], b = placed[k];
+      if (b.x - a.x < a.hw + b.hw - 10){ const lose = b.off >= a.off ? b : a; lose.c.classList.remove('on'); if (lose === a) placed[k - 1] = b; placed.splice(k, 1); k--; }
+    }
   }
   function drawTag(j, b){
     let l1, l2, warn = false;
@@ -6326,11 +6385,13 @@ const makeBreedRoom = function(){
   function finishRefill(){
     const b = save.breed.boxes[idx], fd = FOODS[pourType];
     if (fd.cost) addSpores(-fd.cost);
+    const sped = b.food.amt < 70 && careBoost(b, CARE_BOOST.refill);   // 快吃完才換才算，剛換過再換不加速
     b.food = { type:pourType, amt:100 };
+    if (sped) gainPop('長得更快了', idx);
     persist();
     busy = null; pouring = false; tip('');
     sfx.up(); buzz([10, 30, 10]);
-    toast('換上新的' + fd.name + '，幼蟲放回去了', 1800);
+    toast('換上新的' + fd.name + '，幼蟲放回去了' + (sped ? '，牠長得更快了' : ''), 2200);
     tutNext(1);
     renderTools(); renderBreedBadge();
   }
@@ -6399,7 +6460,7 @@ const makeBreedRoom = function(){
     renderTools();
     if (b && b.pest) tip(PEST_TXT[b.pest][pestLv(b) - 1] + '，按「' + (b.pest === 'mite' ? '擦掉蟎' : '挖掉霉') + '」清理');
     else if (b && boxNeed(b) === 'temp') tip('溫度不對：點左邊的加溫墊升溫，右邊的小風扇降溫');
-    else if (!b && !save.breed.eggs.length) tip('這瓶木屑鋪好了，還沒有卵。開箱有機會抽到卵');
+    else if (!b && !save.breed.eggs.length) tip(freeAdopt() ? '這瓶木屑鋪好了。按「免費領養」挑一種你收藏過的甲蟲' : '這瓶木屑鋪好了，還沒有卵。開箱有機會抽到卵');
     else if (!b) tip('卵盒裡有 ' + save.breed.eggs.length + ' 個卵和幼蟲。按「放卵」挑一個放進來');
   }
   function shelf(){
@@ -6408,7 +6469,10 @@ const makeBreedRoom = function(){
     breedModal.classList.remove('on'); breedModal.setAttribute('aria-hidden', 'true'); fitKey = '';
     $('brBack').hidden = true;
     tip(save.breed.boxes.some(Boolean) ? (innerWidth / innerHeight < 0.8 ? '點瓶子推近 · 左右滑看秤和飼料' : '點一個飼育瓶，鏡頭會推近')
-      : save.breed.eggs.length ? '點一個鋪好木屑的瓶子，放進你的第一顆卵' : '木屑都鋪好了。去開箱抽到「卵」，就能拿回來養');
+      : save.breed.eggs.length ? '點一個鋪好木屑的瓶子，放進你的第一顆卵'
+      // 還沒領養過、也已經收藏了至少一種：告訴他第一顆卵免費，不用等抽到卵
+      : freeAdopt() ? '點一個瓶子，領養你收藏過的種類：第一顆卵免費'
+      : '木屑都鋪好了。去開箱抽到「卵」，就能拿回來養');
     renderTools();
   }
   function renderTools(){
@@ -6422,10 +6486,12 @@ const makeBreedRoom = function(){
     else if (mode === 'focus'){
       if (b && b.pest) h += '<button class="btn go" type="button" data-rt="clean">' + (b.pest === 'mite' ? '擦掉蟎' : '挖掉霉') + '</button>';
       if (b && STAGES[b.si].eats) h += '<button class="btn' + (b.pest ? '' : ' go') + '" type="button" data-rt="refill">換木屑</button><button class="btn" type="button" data-rt="weigh">秤體重</button>';
-      if (b) h += '<button class="mini-btn nb' + (isOpen() ? ' on' : '') + '" type="button" data-rt="panel" aria-label="' + (isOpen() ? '收起照顧面板' : '打開照顧面板') + '" title="照顧面板"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2.5" width="12.5" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 2.5v15M10 7h4M10 10h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>';
+      if (b) h += '<button class="mini-btn nb' + (isOpen() ? ' on' : '') + '" type="button" data-rt="panel" aria-label="' + (isOpen() ? '收起照顧面板' : '打開照顧面板') + '" title="照顧面板"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2.5" width="12.5" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 2.5v15M10 7h4M10 10h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>' + (isOpen() ? '收起' : '照顧') + '</span></button>';
       else {
-        if (!save.breed.eggs.length) h += '<button class="btn go" type="button" data-rt="gacha">去開箱拿卵</button>';
-        h += '<button class="btn' + (save.breed.eggs.length && !isOpen() ? ' go' : '') + '" type="button" data-rt="panel">' + (isOpen() ? '收起面板' : save.breed.eggs.length ? '放卵（' + save.breed.eggs.length + '）' : '放卵 / 領養') + '</button>';
+        // 第一顆免費時，主按鈕是「免費領養」（最快開始養），開箱放旁邊
+        const fa = !save.breed.eggs.length && freeAdopt();
+        if (!save.breed.eggs.length) h += '<button class="btn' + (fa ? '' : ' go') + '" type="button" data-rt="gacha">去開箱拿卵</button>';
+        h += '<button class="btn' + ((save.breed.eggs.length || fa) && !isOpen() ? ' go' : '') + '" type="button" data-rt="panel">' + (isOpen() ? '收起面板' : save.breed.eggs.length ? '放卵（' + save.breed.eggs.length + '）' : fa ? '免費領養' : '放卵 / 領養') + '</button>';
       }
       h = '<button class="mini-btn" type="button" data-rt="prev" aria-label="上一個瓶子">‹</button>' + h + '<button class="mini-btn" type="button" data-rt="next" aria-label="下一個瓶子">›</button>';
     }
@@ -6692,19 +6758,31 @@ breedModal.addEventListener('click', e => {
     save.breed.free = 1;
     if (cost) addSpores(-cost);
     startBox(s.code, 'n');
+  } else if (t.dataset.tool){
+    const k = t.dataset.tool, tl = BREED_TOOLS[k];
+    if (hasTool(k)){ toast(tl.name + '已經在用了', 1600); return; }
+    if (save.spores < tl.cost){ sfx.wrong(); toast(tl.name + '需要 ' + tl.cost + ' 孢子', 2400); return; }
+    addSpores(-tl.cost);
+    save.breed.tools = Object.assign({}, save.breed.tools, { [k]:1 });
+    persist(); sfx.up();
+    toast('買了' + tl.name + '：' + tl.desc, 2600);
+    renderBreed();
   } else if (t.dataset.food && b && roomOn()){
     breedRoom.refill(t.dataset.food);
   } else if (t.dataset.food && b){
     const k = t.dataset.food, fd = FOODS[k];
     if (save.spores < fd.cost){ sfx.wrong(); toast('菌絲瓶需要 ' + fd.cost + ' 孢子', 2400); return; }
     if (fd.cost) addSpores(-fd.cost);
+    const sped = b.food.amt < 70 && careBoost(b, CARE_BOOST.refill);
     b.food = { type:k, amt:100 };
     persist(); sfx.tap();
-    toast('換上新的' + fd.name, 1600);
+    toast('換上新的' + fd.name + (sped ? '，牠長得更快了' : ''), 1800);
     renderBreed(); renderBreedBadge();
   } else if ((t.id === 'bxCool' || t.id === 'bxWarm') && b){
+    const g = BREED_GROUPS[breedInfo(specByCode(b.code)).group], off0 = tempOff(b, g);
     b.temp += t.id === 'bxCool' ? -1 : 1;
     b.temp = Math.max(12, Math.min(34, b.temp));
+    if (off0 > 0 && tempOff(b, g) < off0 && careBoost(b, CARE_BOOST.temp)) toast('溫度調回來了，牠長得更快了', 1600);
     persist(); sfx.tap();
     renderBreed(); renderBreedBadge();
   } else if (t.id === 'bxPeek' && b){
