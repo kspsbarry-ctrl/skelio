@@ -5,16 +5,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>素樞 SKELIO</title>
-<meta name="description" content="素樞 SKELIO 標本圖鑑：孵化甲蟲蛹、收集 12 種實體昆蟲標本的 3D 圖鑑遊戲。">
+<meta name="description" content="素樞 SKELIO 甲蟲標本室：開箱挖出甲蟲、在飼育室從卵養到出土，收集 12 種實體昆蟲標本的 3D 圖鑑遊戲。">
 <meta name="theme-color" content="#f6f7f1">
 <link rel="icon" type="image/png" href="assets/kv/favicon.png">
 <link rel="apple-touch-icon" href="assets/kv/favicon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="素樞 SKELIO">
-<meta property="og:title" content="素樞 SKELIO 標本圖鑑">
-<meta property="og:description" content="孵化甲蟲蛹、收集 12 種實體昆蟲標本，每天簽到、猜剪影拿孢子。">
+<meta property="og:title" content="素樞 SKELIO 甲蟲標本室">
+<meta property="og:description" content="開箱挖甲蟲、從卵養到出土，收集 12 種實體昆蟲標本；每天簽到、猜剪影拿孢子。">
 <meta property="og:url" content="https://kspsbarry-ctrl.github.io/skelio/">
-<meta property="og:image" content="https://kspsbarry-ctrl.github.io/skelio/assets/kv/og.jpg">
+<meta property="og:image" content="https://kspsbarry-ctrl.github.io/skelio/assets/kv/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -275,6 +275,12 @@
     .tools .tool{ padding:7px 10px; }
     .tools .tool .ico{ width:20px; height:20px; }
   }
+  @media (max-width: 1100px){
+    .tools > .tool:not(.gear){ flex-direction:column; justify-content:center; gap:1px; line-height:1; }
+    .tools > .tool:not(.gear) span{ display:block !important; font-size:10px; letter-spacing:.02em; }
+  }
+  /* 平板寬度：工具列多了小字，圖鑑進度條讓位，齒輪才不會被擠出畫面 */
+  @media (min-width:761px) and (max-width:1000px){ .dexbar .meter{ display:none; } }
   .tool.glow{ border-color:var(--lime); color:var(--ink); }
   .pull.poor{ background:#b9c9ae; }
   .pull.nope{ animation:nope .4s ease; }
@@ -612,7 +618,7 @@
     .br-title{ font-size:15px; padding:5px 10px; letter-spacing:.08em; }
     .br-clock{ display:none; }
     .br-title{ margin-right:auto; }
-    .br-tip{ top:58px; font-size:13px; }
+    .br-tip{ top:58px; font-size:13px; letter-spacing:0; padding:6px 12px; max-width:calc(100vw - 20px); }
   }
   .br-title{ display:flex; align-items:center; gap:6px; font-size:18px; letter-spacing:.14em; padding:6px 14px; background:rgba(246,243,232,.85); border-radius:16px; }
   .br-title .ico{ width:22px; height:22px; }
@@ -1227,11 +1233,11 @@
       <div class="meter"><i id="dexMeter"></i></div>
       <span class="title-badge" id="titleBadge" hidden>素樞標本師</span>
     </div>
-    <div class="wallet" id="wallet" title="孢子：開箱用的貨幣。每日簽到、猜剪影、達成成就都能獲得。"><i class="ico" style="--i:url(assets/icons/icon-33.png)"></i><b id="spores">0</b><em id="sporeFly"></em></div>
+    <div class="wallet" id="wallet" title="孢子：開箱用的貨幣。每日簽到、任務、猜剪影、採孢子菇都能獲得。"><i class="ico" style="--i:url(assets/icons/icon-33.png)"></i><b id="spores">0</b><em id="sporeFly"></em></div>
     <div class="tools">
       <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
       <button class="tool" id="achBtn" type="button" title="每日任務與成就" aria-label="每日任務與成就"><i class="ico" style="--i:url(assets/icons/icon-27.png)"></i><span>任務</span><small id="achCount"></small></button>
-      <button class="tool" id="breedBtn" type="button" title="飼育箱：從卵養到羽化" aria-label="飼育箱"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>飼育</span><small id="breedCount"></small></button>
+      <button class="tool" id="breedBtn" type="button" title="飼育箱：從卵養到出土" aria-label="飼育箱"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>飼育</span><small id="breedCount"></small></button>
       <button class="tool gear" id="setBtn" type="button" title="設定" aria-label="設定" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>設定</span></button>
       <div class="setmenu" id="setMenu" role="menu" hidden>
       <button class="tool" id="pixelBtn" type="button" title="像素 / 寫實 畫面切換" aria-label="像素畫面切換" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-14.png)"></i><span>像素 開</span></button>
@@ -1375,14 +1381,14 @@
       </defs>
     </svg>
     <div class="stage3d">
-      <div class="crate" id="crate"><div class="beam"></div><canvas id="pupa3d" aria-label="甲蟲蛹"></canvas><canvas class="soil" id="soil" aria-hidden="true"></canvas><div class="tring" id="tring" aria-hidden="true"><i class="goal" id="tGoal"></i><i class="shrink" id="tShrink"></i></div><div class="judge" id="judge"></div></div>
+      <div class="crate" id="crate"><div class="beam"></div><canvas id="pupa3d" aria-label="開箱的土堆"></canvas><canvas class="soil" id="soil" aria-hidden="true"></canvas><div class="tring" id="tring" aria-hidden="true"><i class="goal" id="tGoal"></i><i class="shrink" id="tShrink"></i></div><div class="judge" id="judge"></div></div>
     </div>
     <div class="reel" id="reel" aria-hidden="true"><div class="strip" id="strip"></div><i class="needle"></i></div>
     <div class="gacha-tip" id="gachaTip">開箱中…</div>
   </div>
 </div>
 <div class="flash" id="flash"></div>
-<div class="result" id="result" aria-hidden="true"><div class="rc" id="rc" role="dialog" aria-label="羽化結果"></div></div>
+<div class="result" id="result" aria-hidden="true"><div class="rc" id="rc" role="dialog" aria-label="開箱結果"></div></div>
 
 <div class="coach-block" id="coachBlock" hidden></div>
 <div class="coach-spot" id="coachSpot" hidden></div>
@@ -2532,9 +2538,9 @@ const ICON_BY_CODE = {
   '1200':'47',  // 泰坦天牛：交叉的長觸角
   '1100':'13',  // 澳洲彩虹鍬形蟲：上彎分叉的大顎
   'RBB':'14',   // 彩虹藍：圓身短顎
-  'REX':'12',   // 傑森暴龍：粗壯分叉的頭角
-  'SAG':'42',   // 巨人柱：渾圓厚實的身體
-  'SCP':'24'    // 蠍子：一對大螯
+  'REX':'12',   // 傑森暴龍（Megaceras jason）：上揚的頭角
+  'SAG':'42',   // 巨人柱（Oryctes gigas）：渾圓厚實的身體
+  'SCP':'24'    // 帝王蠍：一對大螯
 };
 const SPARE_ICONS = ['28', '49', '51', '17', '50'];
 const iconOf = (spec, i) => ICON_BY_CODE[spec.code] || SPARE_ICONS[i % SPARE_ICONS.length];
@@ -2553,6 +2559,7 @@ $('next').addEventListener('click', () => { sfx.tap(); show((active + 1) % N); }
 /* ── 分享圖卡：把目前的 3D 畫面加上 Logo、稀有度、名稱，做成一張直式圖片 ── */
 function loadImg(src){ return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
 function roundRect(g, x, y, w, hh, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const SITE_URL = 'kspsbarry-ctrl.github.io/skelio';
 function makeCard(){
   const i = active, spec = specimens[i], rar = rarityOf(spec), col = RARITY[rar].color;
   // 先把這一格 3D 畫面拷貝下來（WebGL 畫完就會清掉）
@@ -2602,8 +2609,8 @@ function makeCard(){
     g.fillStyle = '#2c4219'; g.fillText(spec.name || spec.code, 76, 1172);
     if (spec.latin){ g.fillStyle = '#5fb428'; let lf = 36; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; while (g.measureText(spec.latin).width > PX - 110 && lf > 22){ lf -= 2; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; } g.fillText(spec.latin, 80, 1224); }
     g.fillStyle = '#7b8478'; g.font = '30px Huninn, "M PLUS Rounded 1c", sans-serif';
-    g.fillText('Lv.' + level(i) + (noOf(spec) ? '　No.' + noOf(spec) : '') + '　圖鑑 ' + ownedCount() + '/' + N, 80, 1282);
-    g.textAlign = 'right'; g.fillStyle = '#9a4630'; g.font = '28px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('素樞 SKELIO 標本圖鑑', W - 80, 1282);
+    g.fillText('Lv.' + level(i) + '　圖鑑 ' + ownedCount() + '/' + N, 80, 1282);
+    g.textAlign = 'right'; g.fillStyle = '#9a4630'; g.font = '28px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText(SITE_URL, W - 80, 1282);
     g.strokeStyle = col; g.lineWidth = 8; roundRect(g, 22, 22, W - 44, H - 44, 48); g.stroke();
     return new Promise(res => c.toBlob(res, 'image/png'));
   });
@@ -3276,6 +3283,7 @@ const pupa3d = (function(){
   let r3;
   try { r3 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true }); }
   catch (e){ let f = 0; return { begin(){ f = 0; }, skin(){}, glow(){}, pace(){}, digAt(){ f += 0.04; return 1; }, coverTo(x){ f = Math.max(f, x); }, coverFrac(){ return f; }, coverClear(){ f = 1; }, surge(){} }; }
+  guardContext(canvas);
   r3.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   r3.outputEncoding = THREE.sRGBEncoding;
   r3.toneMapping = THREE.ACESFilmicToneMapping;
@@ -4899,7 +4907,7 @@ const BREED_BY_CODE = {
   'BNY':{ min:55, max:105 }, '0800':{ min:70, max:130 }, '1500':{ min:40, max:70 }, 'REX':{ min:70, max:175 }, 'SAG':{ min:70, max:135 },
   'LLC':{ group:'longhorn', min:40, max:80 },
   '1200':{ no:'泰坦天牛的幼蟲至今沒有在野外被找到過，沒有人知道牠怎麼長大，所以無法飼育。' },
-  'SCP':{ no:'蠍子不是昆蟲，沒有蛹期：小蠍子出生後趴在媽媽背上，之後靠一次次蛻皮長大。' }
+  'SCP':{ no:'帝王蠍不是昆蟲，沒有蛹期：小蠍子出生後趴在媽媽背上，之後靠一次次蛻皮長大。' }
 };
 const STAGES = [
   { id:'egg',   name:'卵',     short:'卵',   hrs:2,  eats:false, fact:'雌蟲把卵產在朽木或土裡，大約 2～4 週後孵化。' },
@@ -5008,7 +5016,7 @@ function renderBreedBadge(){
   const pb = save.breed.boxes.find(b => b && b.pest), fresh = save.breed.boxes.some(b => b && b.seen != null && b.si > b.seen);
   el.textContent = need === 'out' ? '出土' : need === 'pest' ? (pb && pb.pest === 'mite' ? '有蟎' : '發霉') : need === 'food' ? '餵食' : need === 'temp' ? '溫度'
     : fresh ? '長大' : '';
-  $('breedBtn').title = '飼育箱：從卵養到羽化' + (save.breed.eggs.length ? ' · 卵盒 ' + eggBadge() : '') + (busy ? ' · 飼育中 ' + busy + '/3' : '');
+  $('breedBtn').title = '飼育箱：從卵養到出土' + (save.breed.eggs.length ? ' · 卵盒 ' + eggBadge() : '') + (busy ? ' · 飼育中 ' + busy + '/3' : '');
   el.classList.toggle('fresh', !need && fresh);
   if (urgent) el.textContent = save.breed.boxes.find(b => pestLv(b) >= 3).pest === 'mite' ? '蟎很多' : '霉很多';
 }
@@ -5595,6 +5603,7 @@ const makeBreedRoom = function(){
   const el = $('broom'), canvas = $('broomCv');
   let r;
   try { r = new THREE.WebGLRenderer({ canvas, antialias:true }); } catch (e){ return null; }
+  guardContext(canvas);
   const ROOM_PX = 1.5;   // 飼育室一顆像素 = 1.5 個 CSS 像素；字另外用原生解析度畫，所以不會糊
   const roomRatio = () => Math.min(window.devicePixelRatio || 1, PIXEL.on ? 2 : 1.5);
   r.setPixelRatio(roomRatio());
@@ -6811,7 +6820,12 @@ $('lamp').addEventListener('click', () => { save.lamp = save.lamp ? 0 : 1; persi
 syncLamp();
 
 /* ── 動畫迴圈 ── */
-renderer.domElement.addEventListener('webglcontextlost', e => {
+guardContext(renderer.domElement);
+function guardContext(cv){
+  cv.addEventListener('webglcontextlost', ctxLost);
+  cv.addEventListener('webglcontextrestored', () => { persist(); location.reload(); });
+}
+function ctxLost(e){
   e.preventDefault();
   persist();
   if (document.getElementById('ctxNote')) return;
@@ -6819,8 +6833,9 @@ renderer.domElement.addEventListener('webglcontextlost', e => {
   n.innerHTML = '<b>畫面暫停了</b><small>進度已經存好</small><ul><li>手機切到別的 App 時，系統有時會收回 3D 畫面。</li></ul><div class="away-btns"><button class="btn go" type="button">重新載入</button></div>';
   n.querySelector('button').addEventListener('click', () => location.reload());
   document.body.appendChild(n);
-});
-renderer.domElement.addEventListener('webglcontextrestored', () => { persist(); location.reload(); });
+  const topBar = document.querySelector('.top');
+  if (topBar) n.style.top = Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px';
+}
 let last = performance.now(), fxLevel = 0.4, fxHex = 0;
 function tick(now){
   const dt = Math.min(0.05, (now - last) / 1000);
@@ -6937,8 +6952,9 @@ $('doneClose').addEventListener('click', () => { sfx.tap(); closeDone(); });
 
 /* ── 新手引導（第一次來才出現） ── */
 const COACH = [
-  { el:'wallet', text:'這是你的<b>孢子錢包</b>。開箱要花孢子，每天簽到、玩猜剪影、達成成就都能拿到。' },
-  { el:'pull',   text:'點「開箱」孵化一顆甲蟲蛹，羽化後就會得到一隻標本。<b>第一抽保證 SR 以上！</b>存夠孢子還能十連抽。' },
+  { el:'wallet', text:'這是你的<b>孢子錢包</b>。開箱要花孢子，每天簽到、做任務、玩猜剪影都能拿到。' },
+  { el:'pull',   text:'點「開箱」撥開泥土，會挖出<b>成蟲、幼蟲或卵</b>。<b>第一抽保證是 SR 以上的成蟲！</b>存夠孢子還能十連抽。' },
+  { el:'breedBtn', text:'挖到的卵和幼蟲會放進卵盒，到<b>飼育室</b>把牠養到出土，就會收進圖鑑。' },
   { el:'cards',  text:'收集到的標本會放進<b>圖鑑</b>。點卡片就能查看，重複抽到會升級、解鎖更多資料。' }
 ];
 let coachOn = false;
