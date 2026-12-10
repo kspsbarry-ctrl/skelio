@@ -1297,6 +1297,15 @@
     a[href], button:not(:disabled), [role=button], label, summary, select{ cursor:var(--cur-tap); }
     input[type=text], input:not([type]), textarea, [contenteditable=true]{ cursor:text; }
   }
+
+  /* 說明文字換行時不要讓最後一行只剩一兩個字（例如「翹。」單獨一行） */
+  .summary, .fact, .m-sub, .bk-text, .tour-text, .rc-state, .coach p{ text-wrap:pretty; }
+
+  /* 今日任務：還沒完成的可以點，帶去做 */
+  .ser.go{ cursor:var(--cur-tap, pointer); transition:background .15s; }
+  .ser.go:hover, .ser.go:focus-visible{ background:color-mix(in srgb, var(--lime) 12%, var(--pale)); }
+  .ser.go > b{ text-wrap:balance; }
+  .ser .gochev{ flex:none; margin-left:-4px; font-size:18px; line-height:1; color:var(--mute); }
 </style>
 </head>
 <body>
@@ -4445,7 +4454,7 @@ function showResult(results, best){
       + (best.shiny ? '<div class="rc-shiny">✦ ' + tintOf(best.i)[0] + '異色個體' + (best.shinyNew ? ' · 首次發現' : '') + '</div>' : '');
     stateNew = best.isNew;
     state = best.stage !== 'adult' ? (best.egg === 'full' ? '卵盒已滿 ' + EGG_MAX + ' 個 · 換成 +' + best.refund + ' 孢子' : '養到出土，就會收進圖鑑')
-      : best.isNew ? 'NEW！新標本入手' : best.refund ? '已滿級 · 換成 +' + best.refund + ' 孢子'
+      : best.isNew ? '圖鑑新增一種 · 解鎖牠的資料' : best.refund ? '已滿級 · 換成 +' + best.refund + ' 孢子'
       : 'Lv.' + best.lv + ' ↑ 解鎖' + UNLOCKS[best.lv];
   } else {
     // 十小堆土，一堆一堆挖開；稀有的那堆土縫會透光。最好的一隻固定埋在最後一堆
@@ -4877,11 +4886,14 @@ function openAch(){
   tl.innerHTML = '';
   TASKS.concat([{ id:'bonus', icon:'19', name:'全部完成 · 寶箱', goal:0, reward:TASK_BONUS }]).forEach(t => {
     const li = document.createElement('li');
-    li.className = 'ser' + (ts.got[t.id] ? ' done' : '') + (t.id === 'bonus' ? ' bonus' : '');
+    const canGo = !ts.got[t.id] && t.id !== 'bonus';
+    li.className = 'ser' + (ts.got[t.id] ? ' done' : '') + (t.id === 'bonus' ? ' bonus' : '') + (canGo ? ' go' : '');
+    if (canGo){ li.dataset.go = t.id; li.setAttribute('role', 'button'); li.tabIndex = 0; }
     li.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + t.icon + '.png)"></i><b></b><span class="tp"></span><span class="rw"></span>';
     li.querySelector('b').textContent = t.name;
     li.querySelector('.tp').textContent = t.goal > 1 ? (ts.got[t.id] ? t.goal : Math.min(t.goal, taskProgress(t))) + '/' + t.goal : '';
     li.querySelector('.rw').textContent = ts.got[t.id] ? '已領取' : '+' + t.reward;
+    if (canGo) li.insertAdjacentHTML('beforeend', '<span class="gochev" aria-hidden="true">›</span>');
     tl.appendChild(li);
   });
   const sl = $('seriesList');
@@ -4995,6 +5007,18 @@ $('bkApply').addEventListener('click', () => {
   location.reload();
 });
 achModal.addEventListener('click', e => { if (e.target === achModal) closeAch(); });
+// 還沒完成的今日任務點一下就帶去做
+function goTask(id){
+  closeAch();
+  setTimeout(() => {
+    if (id === 'quiz') $('quizBtn').click();
+    else if (id === 'share') $('share').click();
+    else if (id === 'ig'){ if (!$('buy').hidden) $('buy').click(); else toast('在有「購買」按鈕的標本頁點一下就完成', 2600); }
+    else toast('點下面標本櫃裡不同的標本，看 3 隻就完成', 2600);
+  }, 200);
+}
+$('taskList').addEventListener('click', e => { const li = e.target.closest('li[data-go]'); if (li) goTask(li.dataset.go); });
+$('taskList').addEventListener('keydown', e => { const li = e.target.closest('li[data-go]'); if (li && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); goTask(li.dataset.go); } });
 const bkModal = $('bkModal');
 function openBk(){ sfx.tap(); $('bkText').hidden = true; $('bkApplyRow').hidden = true; bkModal.classList.add('on'); document.body.classList.add('modal-open'); bkModal.setAttribute('aria-hidden', 'false'); }
 function closeBk(){ document.body.classList.remove('modal-open'); bkModal.classList.remove('on'); bkModal.setAttribute('aria-hidden', 'true'); }
@@ -6184,8 +6208,12 @@ const makeBreedRoom = function(){
   const chipV = new THREE.Vector3();
   function placeChips(){
     tutSync();
-    const hs = on && !save.climHinted && typeof climate !== 'undefined' && climate.visible && !busy;
+    // 溫度跑出範圍時才出現對應的那一個（太冷「點我加溫」、太熱「點我降溫」），在範圍內就不打擾
+    const hb = save.breed.boxes[idx], hg = hb && BREED_GROUPS[breedInfo(specByCode(hb.code)).group];
+    const hdir = hb && STAGES[hb.si].id !== 'out' ? (hb.temp < hg.temp[0] ? -1 : hb.temp > hg.temp[1] ? 1 : 0) : 0;
+    const hs0 = on && mode === 'focus' && typeof climate !== 'undefined' && climate.visible && !busy;
     hints.forEach(d => {
+      const hs = hs0 && hdir !== 0 && Math.sign(+d.dataset.dx) === hdir;
       d.classList.toggle('on', hs);
       if (!hs) return;
       chipV.set(climate.position.x + +d.dataset.dx, +d.dataset.y, 0.15).project(cam);
@@ -6459,7 +6487,7 @@ const makeBreedRoom = function(){
     else breedModal.classList.remove('on');
     renderTools();
     if (b && b.pest) tip(PEST_TXT[b.pest][pestLv(b) - 1] + '，按「' + (b.pest === 'mite' ? '擦掉蟎' : '挖掉霉') + '」清理');
-    else if (b && boxNeed(b) === 'temp') tip('溫度不對：點左邊的加溫墊升溫，右邊的小風扇降溫');
+    else if (b && STAGES[b.si].id !== 'out' && tempOff(b, BREED_GROUPS[breedInfo(specByCode(b.code)).group]) > 0) { const tg = BREED_GROUPS[breedInfo(specByCode(b.code)).group]; tip(b.temp > tg.temp[1] ? '太熱了（' + b.temp.toFixed(1) + '°C）：點右邊的小風扇降溫，適合 ' + tg.temp[0] + '～' + tg.temp[1] + '°C' : '太冷了（' + b.temp.toFixed(1) + '°C）：點左邊的加溫墊升溫，適合 ' + tg.temp[0] + '～' + tg.temp[1] + '°C'); }
     else if (!b && !save.breed.eggs.length) tip(freeAdopt() ? '這瓶木屑鋪好了。按「免費領養」挑一種你收藏過的甲蟲' : '這瓶木屑鋪好了，還沒有卵。開箱有機會抽到卵');
     else if (!b) tip('卵盒裡有 ' + save.breed.eggs.length + ' 個卵和幼蟲。按「放卵」挑一個放進來');
   }
