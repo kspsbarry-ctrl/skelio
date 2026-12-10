@@ -1516,7 +1516,7 @@ $('buy').addEventListener('click', () => {
   const spec = specimens[active], ph = snap3D();
   sfx.tap();
   const rows = [['編號', noOf(spec) ? 'No.' + noOf(spec) : ''], ['體長', spec.size], ['產地', spec.origin], ['學名', spec.latin]].filter(r => r[1]);
-  buyModal.innerHTML = '<div class="sheet buy-card" role="dialog" aria-label="實體標本">'
+  buyModal.innerHTML = '<div class="sheet buy-card" role="dialog" aria-modal="true" aria-label="實體標本">'
     + '<div class="m-head"><b>實體標本</b><button class="btn" type="button" data-b="no">關閉</button></div>'
     + (ph ? '<figure class="bc-ph"><img src="' + ph + '" alt="' + esc(spec.name) + ' 的 3D 模型"><figcaption>3D 模型 · 實體標本以實物為準</figcaption></figure>' : '')
     + '<h3 class="bc-n">' + esc(spec.name) + '</h3>'
