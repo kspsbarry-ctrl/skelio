@@ -1,4 +1,5 @@
 /* 素樞 SKELIO 的遊戲程式（從 index.html 拆出來）。改了之後，記得把 index.html 裡 game.js?v= 的版本號換新 */
+window.SKELIO_STARTED = true;
 (function(){
 const statusEl = document.getElementById('status');
 function bootFail(title, tip){

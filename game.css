@@ -1612,3 +1612,9 @@ html body .info-more{ padding-top:6px; padding-bottom:6px; margin-top:-5px; marg
 .sure-card p{ margin:0 0 16px; font-size:13px; line-height:1.65; color:#5f675c; }
 .sure-btns{ display:flex; justify-content:flex-end; gap:10px; }
 .sure-btns .btn.danger{ background:#9a4630; border-color:#9a4630; color:#fff; }
+
+/* 加載太久的提示 */
+.boot .boot-slow{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; max-width:min(320px, 86vw); font-size:12px; letter-spacing:.06em; color:#9a4630; text-align:center; }
+.boot .boot-slow[hidden]{ display:none; }
+.boot .boot-slow::before{ content:none; display:none; }
+.boot .boot-slow .btn{ font-size:12px; padding:4px 12px; }

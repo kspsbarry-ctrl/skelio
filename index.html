@@ -30,7 +30,7 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261211d">
+<link rel="stylesheet" href="game.css?v=20261211e">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -42,7 +42,7 @@
 <body>
 <svg class="ink" id="ink" viewBox="-100 -100 200 200" aria-hidden="true"><defs><filter id="inkEdge" x="-50%" y="-50%" width="200%" height="200%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="26"/></filter></defs><g fill="currentColor" filter="url(#inkEdge)"><circle r="46"/><circle cx="58" cy="-22" r="11"/><circle cx="-52" cy="38" r="9"/><circle cx="20" cy="66" r="7"/><circle cx="-34" cy="-62" r="8"/><circle cx="74" cy="30" r="5"/><circle cx="-76" cy="-10" r="6"/></g></svg>
 <div class="grain" id="grain" aria-hidden="true"></div>
-<div class="boot" id="boot"><img src="assets/kv/logo-px.png" alt="SKELIO 素樞"><p class="boot-tag">實體昆蟲標本 · 3D 圖鑑</p><svg viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg><canvas id="bootPupa" aria-hidden="true"></canvas><p id="bootMsg">標本甦醒中…</p><p class="boot-tip" id="bootTip" aria-live="off"></p></div>
+<div class="boot" id="boot"><img src="assets/kv/logo-px.png" alt="SKELIO 素樞"><p class="boot-tag">實體昆蟲標本 · 3D 圖鑑</p><svg viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg><canvas id="bootPupa" aria-hidden="true"></canvas><p id="bootMsg">標本甦醒中…</p><p class="boot-tip" id="bootTip" aria-live="off"></p><p class="boot-slow" id="bootSlow" role="status" hidden>網路好像比較慢，還在下載中… <button class="btn" type="button" onclick="location.reload()">重新整理</button></p><noscript><p class="boot-slow">這個標本室需要開啟 JavaScript 才能玩。</p></noscript></div>
 <script>
 /* 加載頁的小知識：每 3 秒換一則，網路慢的時候也有東西看 */
 (function(){
@@ -50,6 +50,8 @@
   const T = ['長頸鹿鋸鍬的大顎，可以佔到體長的將近一半', '泰坦天牛的幼蟲，到現在還沒有人在野外找到過', '兜蟲的角是頭殼長出來的，雌蟲大多沒有角', '彩虹鍬形蟲的顏色，是鞘翅表面的細微構造反光出來的', '甲蟲是地球上種類最多的動物，已知超過 35 萬種', '幼蟲吃得越好、溫度越穩，羽化後就越大隻'];
   let k = Math.floor(Math.random() * T.length);
   const show = () => { el.classList.remove('on'); setTimeout(() => { el.textContent = '小知識 · ' + T[k++ % T.length]; el.classList.add('on'); }, 250); };
+  // 20 秒後遊戲程式還沒開始（例如 game.js 沒下載到），提示可以重新整理，不讓畫面一直空轉
+  setTimeout(() => { if (!window.SKELIO_STARTED){ const s = document.getElementById('bootSlow'); if (s) s.hidden = false; } }, 20000);
   show(); const iv = setInterval(() => { if (document.getElementById('boot').classList.contains('off')) clearInterval(iv); else show(); }, 3200);
 })();
 /* 加載頁：用一顆顆有明暗的小球疊出立體的兜蟲蛹，自己慢慢轉（不用等 3D 程式庫下載完） */
@@ -301,6 +303,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261211f"></script>
+<script defer src="game.js?v=20261211g"></script>
 </body>
 </html>
