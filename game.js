@@ -1497,9 +1497,13 @@ function snap3D(){
   } catch (e){ return ''; }
 }
 const buyModal = document.createElement('div');
-buyModal.className = 'modal buy-modal'; buyModal.setAttribute('aria-hidden', 'true');
+buyModal.className = 'modal buy-modal'; buyModal.setAttribute('aria-hidden', 'true'); buyModal.inert = true;
 document.body.appendChild(buyModal);
-function closeBuy(){ document.body.classList.remove('modal-open'); buyModal.classList.remove('on'); buyModal.setAttribute('aria-hidden', 'true'); }
+function closeBuy(){
+  const had = buyModal.classList.contains('on') && buyModal.contains(document.activeElement);
+  if (had) $('buy').focus({ preventScroll:true });
+  document.body.classList.remove('modal-open'); buyModal.classList.remove('on'); buyModal.setAttribute('aria-hidden', 'true'); buyModal.inert = true;
+}
 buyModal.addEventListener('click', e => {
   const a = e.target.closest('[data-b]');
   if (e.target === buyModal || (a && a.dataset.b === 'no')){ sfx.tap(); closeBuy(); return; }
@@ -1518,7 +1522,7 @@ $('buy').addEventListener('click', () => {
     + '<p class="bc-note">每一件都是真的甲蟲標本。數量不多，詢問時會告訴你現貨與實際尺寸。</p>'
     + '<div class="bc-row">' + (typeof spec.price === 'number' ? '<b class="bc-p">NT$ ' + spec.price.toLocaleString('en-US') + '</b>' : '<span></span>') + '<button class="btn go" type="button" data-b="go">到素樞 IG 詢問</button></div>'
     + '</div>';
-  buyModal.classList.add('on'); buyModal.setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
+  buyModal.inert = false; buyModal.classList.add('on'); buyModal.setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
   setTimeout(() => { const g = buyModal.querySelector('[data-b="go"]'); if (g) g.focus({ preventScroll:true }); }, 60);
 });
 function goShop(spec){
