@@ -60,7 +60,7 @@
   @keyframes sway{ 0%,100%{ transform:rotate(-1.4deg); } 50%{ transform:rotate(1.6deg) translateX(4px); } }
 
   /* 輔助圖形：海報中央的展翅甲蟲，當作標本背後的徽章 */
-  .emblem{ position:fixed; left:50%; top:47%; width:min(78vw, 760px); transform:translate(-50%, -50%); opacity:.16; pointer-events:none; z-index:0; transition:opacity .6s; }
+  .emblem{ position:fixed; left:50%; top:47%; width:min(78vw, 760px); transform:translate(-50%, -50%); opacity:.07; pointer-events:none; z-index:0; transition:opacity .6s; }
   @media (max-aspect-ratio: 9/10){ .emblem{ top:36%; width:92vw; } }
 
   #stage{ position:fixed; inset:0; cursor:grab; touch-action:none; z-index:1; }
@@ -1083,6 +1083,51 @@
     .flip .fb, .flip .mini{ transition:none; }
     .rc{ transition:none; }
   }
+
+  /* ══ 首頁整理（fix33） ══ */
+  /* 頂部：工具收成一組，數字只在有事要做時出現 */
+  .tools{ gap:2px; padding:3px; border-radius:var(--blob-b); background:var(--pale); }
+  .tools > .tool{ position:relative; background:transparent; padding:6px 11px; }
+  .tools > .tool:hover{ background:var(--paper); color:var(--ink); }
+  .tools > .tool:hover small{ color:#fff; }
+  .tools > .tool.glow{ background:var(--lime); }
+  .tools > .tool small{ position:absolute; top:-5px; right:-3px; min-width:17px; height:17px; padding:0 5px; border-radius:9px; display:grid; place-items:center;
+    background:var(--sr); color:#fff; font-size:11px; line-height:1; letter-spacing:0; box-shadow:0 0 0 2px var(--paper); pointer-events:none; }
+  .tools > .tool small:empty{ display:none; }
+  .tools > .tool small.alert, .tools > .tool small.urgent{ background:var(--ssr); }
+  #breedCount.fresh{ background:var(--lime); color:var(--ink); }
+  .tools > .tool.gear.on{ background:var(--ink); color:var(--paper); }
+  /* 右上標籤卡看得到的時候，左下不重複學名、產地、體長、星等 */
+  @media (min-width:601px) and (min-height:621px){
+    .info:not(.locked) .latin, .info:not(.locked) .specs, .info:not(.locked) .stars, .info:not(.locked) .code{ display:none !important; }
+    .info:not(.locked) .name{ margin-bottom:8px; }
+  }
+  /* 次要按鈕：同一列、同樣高度；價格放進購買按鈕 */
+  .row{ gap:8px; flex-wrap:wrap; }
+  .row .btn{ flex:none; }
+  .row .btn{ height:38px; padding:0 14px; white-space:nowrap; }
+  .btn .price{ font-size:14px; font-weight:400; margin-left:4px; padding-left:9px; border-left:1.5px solid rgba(44,66,25,.35); }
+  /* 機率說明：開箱按鈕右上角的 i */
+  .navrow{ position:relative; }
+  .rates-i{ position:absolute; top:-9px; right:-7px; z-index:2; width:24px; height:24px; padding:0; border-radius:50%; border:0; display:grid; place-items:center;
+    background:var(--paper); color:var(--ink); box-shadow:0 0 0 1.5px var(--ink); font:italic 700 14px/1 Georgia, serif; cursor:pointer; transition:background .2s, color .2s, transform .2s; }
+  .rates-i:hover{ background:var(--ink); color:var(--paper); transform:scale(1.1); }
+  .info-more{ display:none; }
+  @media (max-width:520px){ .tools{ width:auto; margin-left:auto; } .rates-i{ right:2px; top:-8px; } }
+  @media (max-width:420px){
+    .row .btn{ height:34px; padding:0 10px; font-size:12px; letter-spacing:.04em; }
+    .row #lamp span, .row #share span{ display:none; }
+    .row #lamp, .row #share{ width:38px; padding:0; justify-content:center; }
+    .btn .price{ font-size:13px; }
+    .lvrow{ display:none !important; }
+    .info-more{ display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:3px 10px; border:0; border-radius:10px; background:var(--pale); color:var(--ink); font:inherit; font-size:12px; letter-spacing:.1em; cursor:pointer; }
+    .info-more::after{ content:'▴'; font-size:10px; transition:transform .25s; }
+    .info.open .info-more::after{ transform:rotate(180deg); }
+    .info.open .summary{ display:block !important; max-height:28vh; overflow:auto; font-size:14px; line-height:1.7; }
+    .info.open .lvrow{ display:flex !important; }
+    .info.locked .info-more{ display:none; }
+  }
+  @media (prefers-reduced-motion: reduce){ .info-more::after{ transition:none; } }
 </style>
 </head>
 <body>
@@ -1118,17 +1163,16 @@
   </div>
   <div class="bottom">
     <div class="info" id="info">
-      <div class="rank" id="rank"><span class="tag" id="tag"></span><span class="stars" id="stars"></span><span class="own" id="own"></span><span class="code" id="code"></span><button class="shiny-btn" id="shinyBtn" type="button" hidden title="切換異色外觀">✦ 異色</button></div>
+      <div class="rank" id="rank"><span class="tag" id="tag"></span><span class="stars" id="stars"></span><span class="own" id="own"></span><span class="code" id="code"></span><button class="shiny-btn" id="shinyBtn" type="button" hidden title="切換異色外觀">✦ 異色</button><button class="info-more" id="infoMore" type="button" aria-expanded="false" aria-controls="summary">介紹</button></div>
       <div class="name" id="name"></div>
       <div class="latin" id="latin"></div>
       <div class="specs" id="specs"></div>
       <div class="summary" id="summary"></div>
       <div class="lvrow" id="lvrow"><span class="lvpips" id="lvpips"></span><span id="lvNext"></span></div>
       <div class="row">
-        <span class="price" id="price"></span>
-        <button class="btn go" id="buy" type="button" hidden><i class="ico" style="--i:url(assets/icons/icon-50.png)"></i><span>購買實體標本</span></button>
-        <button class="btn" id="share" type="button"><i class="ico" style="--i:url(assets/icons/icon-56.png)"></i><span>分享圖卡</span></button>
-        <button class="btn" id="lamp" type="button" aria-pressed="false" title="從鏡頭方向補光，深色標本看得更清楚"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>打光</span></button>
+        <button class="btn go" id="buy" type="button" hidden><i class="ico" style="--i:url(assets/icons/icon-50.png)"></i><span>購買實體標本</span><b class="price" id="price"></b></button>
+        <button class="btn" id="share" type="button" aria-label="分享圖卡" title="分享圖卡"><i class="ico" style="--i:url(assets/icons/icon-56.png)"></i><span>分享圖卡</span></button>
+        <button class="btn" id="lamp" type="button" aria-label="打光" aria-pressed="false" title="從鏡頭方向補光，深色標本看得更清楚"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>打光</span></button>
         <button class="btn" id="detail" type="button" hidden>高細節</button>
       </div>
     </div>
@@ -1136,8 +1180,8 @@
       <div class="navrow">
         <button class="pull10" id="pull10" type="button"><span class="p10-x">×10</span><span class="p10-t">十連</span><small id="pull10Cost"></small></button>
         <button class="pull" id="pull" type="button"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span class="p-t">開 箱</span><small id="pity"></small></button>
+        <button class="rates-i" id="ratesBtn" type="button" title="機率說明" aria-label="機率說明">i</button>
       </div>
-      <button class="rates-link" id="ratesBtn" type="button">機率說明</button>
       <div class="tray">
         <div class="dexhead">
           <button class="arrow" id="prev" type="button" aria-label="上一隻">‹</button>
@@ -1677,7 +1721,7 @@ function seedParticle(k, randomY){
 for (let k = 0; k < P; k++) seedParticle(k, true);
 const pGeo = new THREE.BufferGeometry();
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-const pMat = new THREE.PointsMaterial({ color:fx.color, size:0.07, transparent:true, opacity:0.6, depthWrite:false });
+const pMat = new THREE.PointsMaterial({ color:fx.color, size:0.045, transparent:true, opacity:0.6, depthWrite:false });
 scene.add(new THREE.Points(pGeo, pMat));
 
 function setFx(rar, isOwned, lv){
@@ -2145,11 +2189,20 @@ function updateCamera(){
   camera.lookAt(target);
 }
 // 手機直式：如果標本比畫面寬，把鏡頭拉遠到放得下（左右各留一點邊）
+// 手機直式：把標本放進「上方工具列」和「下方資訊」之間的空白，盡量放大
 function fitPhone(){
-  if (!(camera.aspect < 0.9 && window.innerWidth < 600) || !current || !current.userData.dims) return;
-  const d = current.userData.dims, ext = Math.max(d.x, d.z) * 0.5 * 1.4;
-  const need = ext / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-  view.radius = Math.max(15.5, need);
+  if (!(camera.aspect < 0.9 && window.innerWidth < 600)) return;
+  const w = window.innerWidth, h = window.innerHeight;
+  const topEl = document.querySelector('.ui .top'), infoBox = document.getElementById('info');
+  const a0 = (topEl ? topEl.getBoundingClientRect().bottom : 90) + 6;
+  const a1 = Math.max(a0 + 180, (infoBox ? infoBox.getBoundingClientRect().top : h * 0.55) - 10);
+  camera.setViewOffset(w, h, 0, h / 2 - (a0 + (a1 - a0) * 0.58), w, h);
+  camera.updateProjectionMatrix();
+  if (!current || !current.userData.dims) return;
+  const d = current.userData.dims, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const ext = Math.max(d.x, d.z) * 0.5 * 1.16;
+  const needW = ext / (t * camera.aspect), needH = Math.max(ext * 0.62, d.y * 0.55) / (t * (a1 - a0) / h);
+  view.radius = Math.max(8, needW, needH);
 }
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
@@ -2293,8 +2346,16 @@ function renderLabel(i){
     + (has && shinyHas(i) ? row('個體', '✦ ' + tintOf(i)[0] + '異色') : '')
     + (has && save.breed.best[keyOf(spec)] ? row('飼育', '最大 ' + save.breed.best[keyOf(spec)].toFixed(1) + ' mm') : '') + '</dl><div class="l-foot"></div>';
 }
+const infoMoreBtn = $('infoMore');
+function setInfoOpen(on){ infoEl.classList.toggle('open', on); infoMoreBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); requestAnimationFrame(fitPhone); }
+infoMoreBtn.addEventListener('click', e => { e.stopPropagation(); setInfoOpen(!infoEl.classList.contains('open')); });
+{ let y0 = null;
+  infoEl.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive:true });
+  infoEl.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if (dy < -28 && !infoEl.classList.contains('open')) setInfoOpen(true); else if (dy > 28 && infoEl.classList.contains('open')) setInfoOpen(false); }, { passive:true }); }
 function renderInfo(i){
   renderLabel(i);
+  requestAnimationFrame(fitPhone);
   const spec = specimens[i], rar = rarityOf(spec), has = owned(i);
   infoEl.classList.toggle('locked', !has);
   infoEl.style.setProperty('--rc', RARITY[rar].color);
@@ -4416,7 +4477,7 @@ function dailyCheckIn(){
 const quizEl = $('quiz'), qOpts = $('qOpts'), qSub = $('qSub');
 let quiz = null;
 function quizLeft(){ return save.quizDay === dayStr(0) ? Math.max(0, QUIZ_DAILY - save.quizPlays) : QUIZ_DAILY; }
-function renderQuizBtn(){ $('quizLeft').textContent = quizLeft() + '/' + QUIZ_DAILY; }
+function renderQuizBtn(){ const n = quizLeft(); $('quizLeft').textContent = n ? String(n) : ''; $('quizBtn').title = '猜剪影小遊戲（Q）· 今天還能玩 ' + n + ' 次'; }
 function startQuiz(){
   if (pulling || quiz || coachOn) return;
   if (!quizLeft()){ toast('今天的猜剪影玩完了，明天再來！'); return; }
@@ -4529,7 +4590,7 @@ function checkTasks(){
   }
   renderAchCount();
 }
-function renderAchCount(){ const s = taskState(); $('achCount').textContent = TASKS.filter(t => s.got[t.id]).length + '/' + TASKS.length; }
+function renderAchCount(){ const s = taskState(), done = TASKS.filter(t => s.got[t.id]).length; $('achCount').textContent = done < TASKS.length ? String(TASKS.length - done) : ''; $('achBtn').title = '每日任務與成就 · 今天完成 ' + done + '/' + TASKS.length; }
 function checkAch(){
   ACH.forEach(a => {
     if (save.ach[a.id] || !a.test()) return;
@@ -4811,7 +4872,8 @@ function renderBreedBadge(){
   $('breedBtn').classList.toggle('urgent', urgent);
   const pb = save.breed.boxes.find(b => b && b.pest), fresh = save.breed.boxes.some(b => b && b.seen != null && b.si > b.seen);
   el.textContent = need === 'out' ? '出土' : need === 'pest' ? (pb && pb.pest === 'mite' ? '有蟎' : '發霉') : need === 'food' ? '餵食' : need === 'temp' ? '溫度'
-    : fresh ? '長大' : save.breed.eggs.length ? eggBadge() : busy ? busy + '/3' : '';
+    : fresh ? '長大' : '';
+  $('breedBtn').title = '飼育箱：從卵養到羽化' + (save.breed.eggs.length ? ' · 卵盒 ' + eggBadge() : '') + (busy ? ' · 飼育中 ' + busy + '/3' : '');
   el.classList.toggle('fresh', !need && fresh);
   if (urgent) el.textContent = save.breed.boxes.find(b => pestLv(b) >= 3).pest === 'mite' ? '蟎很多' : '霉很多';
 }
@@ -6657,7 +6719,7 @@ function tick(now){
   ring2Mat.color.copy(fx.color);
   ring2Mat.opacity = Math.min(1, fxHex * 0.65 * pulse + fx.burst * 0.6);
   glowMat.opacity = Math.min(0.9, 0.1 + 0.35 * fxLevel + fx.burst * 0.5);
-  pMat.opacity = Math.min(1, 0.15 + 0.7 * fxLevel + fx.burst * 0.4);
+  pMat.opacity = Math.min(1, 0.06 + 0.3 * fxLevel + fx.burst * 0.6);
   ring.rotation.z += dt * 0.25;
   ring2.rotation.z -= dt * (0.15 + fx.burst * 3);
   if (!reduce){
