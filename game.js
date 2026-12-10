@@ -1332,6 +1332,7 @@ function renderDex(){
   document.querySelector('.dexbar').classList.toggle('complete', !!save.complete);
   const left = PITY - save.pity;
   $('pity').textContent = PULL_COST + ' 孢子 · ' + (left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底');
+  $('pull').setAttribute('aria-label', '開箱，' + $('pity').textContent.replace(' · ', '，'));
   renderWallet();
   [...cardsEl.children].forEach((card, i) => {
     const spec = specimens[i], has = owned(i), k = keyOf(spec);
@@ -6920,21 +6921,29 @@ function runCoach(done){
   let step = 0;
   const spot = $('coachSpot'), bub = $('coachBubble'), block = $('coachBlock');
   [spot, bub, block].forEach(e => { e.hidden = false; });
-  function place(){
+  // 介面剛出現時還在滑進來，位置會變：引導開著的期間每 0.25 秒重新對準一次
+  let lastKey = '';
+  function pos(){
     const r = $(COACH[step].el).getBoundingClientRect(), pad = 8;
+    const key = [step, r.left, r.top, r.width, r.height, innerWidth, innerHeight].map(Math.round).join();
+    if (key === lastKey) return; lastKey = key;
     spot.style.left = (r.left - pad) + 'px'; spot.style.top = (r.top - pad) + 'px';
     spot.style.width = (r.width + pad * 2) + 'px'; spot.style.height = (r.height + pad * 2) + 'px';
-    $('cbText').innerHTML = COACH[step].text;
-    $('cbStep').textContent = (step + 1) + ' / ' + COACH.length;
-    $('cbNext').textContent = step === COACH.length - 1 ? '開始收集！' : '下一步';
     const bw = bub.offsetWidth, bh = bub.offsetHeight;
     let top = r.bottom + 18;
     if (top + bh > innerHeight - 10) top = r.top - bh - 18;
     bub.style.left = Math.min(Math.max(10, r.left + r.width / 2 - bw / 2), innerWidth - bw - 10) + 'px';
     bub.style.top = Math.max(10, top) + 'px';
   }
+  function place(){
+    $('cbText').innerHTML = COACH[step].text;
+    $('cbStep').textContent = (step + 1) + ' / ' + COACH.length;
+    $('cbNext').textContent = step === COACH.length - 1 ? '開始收集！' : '下一步';
+    lastKey = ''; pos();
+  }
+  const follow = setInterval(pos, 250);
   function finish(){
-    coachOn = false;
+    coachOn = false; clearInterval(follow);
     [spot, bub, block].forEach(e => { e.hidden = true; });
     window.removeEventListener('resize', place);
     save.tutorial = 1;
@@ -6957,7 +6966,7 @@ function bootDone(){
     if (!save.tutorial && !save.pulls) runCoach(dailyCheckIn);
     else { dailyCheckIn(); setTimeout(showAwayReport, 900); setTimeout(maybeBkNag, 6000); }
     setTimeout(() => { checkAch(); checkTasks(); }, 1500);
-  }, 500);
+  }, 750);   // 加載畫面淡出要 0.6 秒，等它完全消失再開始新手引導
 }
 
 $('pull10Cost').textContent = (PULL_COST * MULTI).toLocaleString('en-US');
