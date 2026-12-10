@@ -1469,7 +1469,7 @@ shareBtn.addEventListener('click', () => {
     const name = 'skelio-' + keyOf(spec) + '.png';
     const fileObj = new File([blob], name, { type:'image/png' });
     if (navigator.canShare && navigator.canShare({ files:[fileObj] })){
-      return navigator.share({ files:[fileObj], title:'素樞 SKELIO', text:'我收集到了「' + spec.name + '」！ ' + url.href }).catch(() => {});
+      return navigator.share({ files:[fileObj], title:'素樞 SKELIO', text:'我在素樞標本室收集到了「' + spec.name + '」！ #素樞SKELIO ' + url.href }).catch(() => {});
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
@@ -1519,7 +1519,7 @@ $('buy').addEventListener('click', () => {
     + (ph ? '<figure class="bc-ph"><img src="' + ph + '" alt="' + esc(spec.name) + ' 的 3D 模型"><figcaption>3D 模型 · 實體標本以實物為準</figcaption></figure>' : '')
     + '<h3 class="bc-n">' + esc(spec.name) + '</h3>'
     + '<dl class="bc-d">' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>'
-    + '<p class="bc-note">每一件都是真的甲蟲標本。數量不多，詢問時會告訴你現貨與實際尺寸。</p>'
+    + '<p class="bc-note">每一件都是真的甲蟲標本。數量不多，詢問時會告訴你現貨與實際尺寸。<br>按下按鈕會先幫你複製好詢問訊息，到 IG 私訊貼上就能問。</p>'
     + '<div class="bc-row">' + (typeof spec.price === 'number' ? '<b class="bc-p">NT$ ' + spec.price.toLocaleString('en-US') + '</b>' : '<span></span>') + '<button class="btn go" type="button" data-b="go">到素樞 IG 詢問</button></div>'
     + '</div>';
   buyModal.inert = false; buyModal.classList.add('on'); buyModal.setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
