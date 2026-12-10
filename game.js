@@ -1578,8 +1578,23 @@ function syncPixel(){
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.on); syncPixel(); sfx.tap(); });
 syncPixel();
-$('reset').addEventListener('click', () => {
-  if (!confirm('確定要清空圖鑑，從頭開始收集嗎？')) return;
+/* 確認對話框：和遊戲同樣的紙卡樣式（取代瀏覽器灰色的 confirm），回傳 Promise<true/false> */
+function askSure(title, text, okLabel, danger){
+  return new Promise(res => {
+    const m = document.createElement('div'), prevFocus = document.activeElement;
+    m.className = 'modal sure-modal on';
+    m.innerHTML = '<div class="sheet sure-card" role="alertdialog" aria-modal="true" aria-labelledby="sureT" aria-describedby="sureD"><b id="sureT">' + title + '</b><p id="sureD">' + text + '</p>'
+      + '<div class="sure-btns"><button class="btn" type="button" data-s="0">取消</button><button class="btn go' + (danger ? ' danger' : '') + '" type="button" data-s="1">' + okLabel + '</button></div></div>';
+    document.body.appendChild(m);
+    const end = v => { m.remove(); document.removeEventListener('keydown', key, true); if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll:true }); res(v); };
+    const key = e => { if (e.key === 'Escape'){ e.stopPropagation(); end(false); } };
+    document.addEventListener('keydown', key, true);
+    m.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b){ sfx.tap(); end(b.dataset.s === '1'); } else if (e.target === m) end(false); });
+    m.querySelector('[data-s="0"]').focus({ preventScroll:true });
+  });
+}
+$('reset').addEventListener('click', async () => {
+  if (!(await askSure('清空圖鑑？', '所有收藏、等級和孢子都會回到起點，這個動作沒辦法復原。<br>（簽到天數會保留）', '清空', true))) return;
   save = Object.assign(freshSave(), { lastDaily:save.lastDaily, streak:save.streak, quizDay:save.quizDay, quizPlays:save.quizPlays, tutorial:save.tutorial });
   pupaSkin('R');
   persist();
@@ -3993,14 +4008,16 @@ $('bkImport').addEventListener('click', () => {
   $('bkApplyRow').hidden = false;
   sfx.tap();
 });
-$('bkApply').addEventListener('click', () => {
+$('bkApply').addEventListener('click', async () => {
   let data;
   try { data = bkDecode($('bkText').value); }
   catch (e){ sfx.wrong(); toast('這不是有效的備份碼，請確認有完整貼上', 2600); return; }
   const n = Object.keys(data.owned).length;
-  const br = data.breed || {}, old = data.roomTut == null && !(br.boxes || []).some(b => b && (b.start || b.wts)) && !(br.raised || []).some(r => r.days != null || r.wts);
+  const br = data.breed || {}, hasBreed = (br.boxes || []).some(Boolean) || (br.raised || []).length > 0;
+  // 沒養過東西的存檔本來就沒有這些紀錄，不算舊版
+  const old = hasBreed && data.roomTut == null && !(br.boxes || []).some(b => b && (b.start || b.wts)) && !(br.raised || []).some(r => r.days != null || r.wts);
   const note = old ? '\n\n這份備份來自比較舊的版本，裡面沒有：飼育天數、體重曲線、蟲害紀錄、飼育室教學進度。這些會從還原之後開始記錄，原本的收藏、孢子和飼育卡都會保留。' : '';
-  if (!confirm('還原後會覆蓋目前這個瀏覽器的進度（備份裡收藏了 ' + n + ' 種）。確定要還原嗎？' + note)) return;
+  if (!(await askSure('用備份還原？', '還原後會覆蓋目前這個瀏覽器的進度（備份裡收藏了 ' + n + ' 種）。' + esc(note).replace(/\n/g, '<br>'), '還原', true))) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e){ toast('瀏覽器不允許寫入存檔', 2600); return; }
   location.reload();
 });
