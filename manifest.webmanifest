@@ -1,0 +1,16 @@
+{
+  "name": "素樞 SKELIO 甲蟲標本室",
+  "short_name": "素樞",
+  "description": "開箱挖甲蟲、從卵養到出土，收集 14 種實體昆蟲標本的 3D 圖鑑遊戲。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f1",
+  "theme_color": "#f6f7f1",
+  "icons": [
+    { "src": "assets/kv/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/kv/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/kv/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

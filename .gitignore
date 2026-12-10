@@ -2,3 +2,14 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 photos.zip
+
+# 只放在本機、不上網站的大檔：高細節模型原檔與壓縮檔（網站用 .lod.glb / .m.glb）
+models/*.glb.br
+models/*.glb.gz
+models/婆羅洲南洋大兜蟲.glb
+models/巨扁.glb
+models/龍荔天牛.glb
+# 工作用檔案
+素樞產品標價牌.pdf
+index-terrarium-backup.html
+artifacts/

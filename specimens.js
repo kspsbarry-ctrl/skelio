@@ -13,10 +13,27 @@ window.SKELIO.specimens = [
   },
   {
     code: '1601',
-    name: '巴拉望',
+    name: '巴拉望巨扁鍬形蟲',
+    short: '巴拉望巨扁',
     latin: 'Dorcus titanus palawanicus',
+    size: '100 mm',
+    origin: '菲律賓 巴拉望島',
+    summary: '巨扁家族裡體型數一數二大的亞種，大顎又長又粗，內側一整排鋸齒，身體寬扁黑亮。',
     model: '巴拉望.glb',
-    retired: true,
+    price: 1180,
+    cameraWaypoint: { yaw: 0.57, pitch: 0.30, radiusRatio: 0.88, heightOffset: 0.12 }
+  },
+  {
+    code: 'HXM',
+    no: '0701',
+    name: '巨顎叉角鍬形蟲',
+    short: '巨顎叉角',
+    latin: 'Hexarthrius mandibularis',
+    size: '105 mm',
+    origin: '印尼 蘇門答臘',
+    summary: '叉角鍬形蟲屬裡最大的一種，大顎粗長、前端分叉，內側排著鋸齒，像一把大剪刀。',
+    model: '巨顎叉角.glb',
+    price: 2580,
     cameraWaypoint: { yaw: 0.57, pitch: 0.30, radiusRatio: 0.88, heightOffset: 0.12 }
   },
   {
