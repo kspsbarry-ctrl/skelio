@@ -93,6 +93,8 @@ const MULTI = 10;                              // 十連抽一次抽幾隻（花
 /* ── 購買實體標本：填入商店或 IG 連結（例如 https://www.instagram.com/你的帳號/）
    留空的話，按鈕會複製一段詢問訊息，讓玩家貼到私訊。 ── */
 const SHOP_URL = 'https://www.instagram.com/skelio_atelier_tw/';
+// 設定選單裡的「素樞 IG」和購買按鈕用同一個網址
+if (document.getElementById('igLink') && /instagram\.com/.test(SHOP_URL)) document.getElementById('igLink').href = SHOP_URL;
 // 羽化時機：光圈縮到虛線圈時點下去；越準越容易出現異色個體
 const RING_MS = 1300;                          // 光圈縮一次的時間
 const SHINY_RATE = { miss:0.03, good:0.06, perfect:0.15 };   // 每隻標本出現異色的機率
@@ -1580,6 +1582,7 @@ function syncPixel(){
   $('reset').addEventListener('click', () => setOpen(false));
   $('bkBtn').addEventListener('click', () => { setOpen(false); openBk(); });
   $('coachBtn').addEventListener('click', () => { setOpen(false); if (!coachOn) setTimeout(() => runCoach(), 120); });
+  $('igLink').addEventListener('click', () => { sfx.tap(); setOpen(false); });
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.on); syncPixel(); sfx.tap(); });
 syncPixel();

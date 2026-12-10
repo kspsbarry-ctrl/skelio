@@ -1618,3 +1618,6 @@ html body .info-more{ padding-top:6px; padding-bottom:6px; margin-top:-5px; marg
 .boot .boot-slow[hidden]{ display:none; }
 .boot .boot-slow::before{ content:none; display:none; }
 .boot .boot-slow .btn{ font-size:12px; padding:4px 12px; }
+
+/* 設定選單裡的連結（素樞 IG）和其他按鈕一樣 */
+.setmenu a.tool{ align-items:center; text-decoration:none; box-sizing:border-box; }

@@ -30,7 +30,7 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261211e">
+<link rel="stylesheet" href="game.css?v=20261211f">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -137,6 +137,7 @@
       <button class="tool" id="bgmBtn" type="button" title="背景配樂開關" aria-label="背景配樂開關" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>配樂 開</span></button>
       <button class="tool" id="bkBtn" type="button" title="匯出或匯入備份碼" aria-label="存檔備份"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span>存檔備份</span></button>
       <button class="tool" id="coachBtn" type="button" title="再看一次新手教學" aria-label="重看教學"><i class="ico" style="--i:url(assets/icons/icon-10.png)"></i><span>重看教學</span></button>
+      <a class="tool" id="igLink" href="https://www.instagram.com/skelio_atelier_tw/" target="_blank" rel="noopener" title="素樞的 Instagram：新標本、實體作品" aria-label="素樞 Instagram（另開分頁）"><i class="ico" style="--i:url(assets/icons/icon-51.png)"></i><span>素樞 IG</span></a>
       <button class="tool opt" id="reset" type="button" title="重置圖鑑" aria-label="重置圖鑑"><i class="ico" style="--i:url(assets/icons/icon-46.png)"></i><span>重置圖鑑</span></button>
       </div>
     </div>
@@ -303,6 +304,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261211k"></script>
+<script defer src="game.js?v=20261211l"></script>
 </body>
 </html>
