@@ -4695,7 +4695,7 @@ function renderBreed(){
   const body = $('breedBody'), b = save.breed.boxes[breedSel];
   let html = '<div class="bx-tabs">' + save.breed.boxes.map((x, n) => {
     const nd = boxNeed(x);
-    return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">飼育箱 ' + (n + 1) + '<small>'
+    return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">飼育瓶 ' + (n + 1) + '<small>'
       + (x ? esc(specByCode(x.code) ? (specByCode(x.code).short || specByCode(x.code).name) : '') + ' · ' + STAGES[x.si].short : '空') + '</small>' + (nd && nd !== 'egg' ? '<em></em>' : '') + '</button>';
   }).join('') + '<button type="button" data-view="cards" class="' + (breedView === 'cards' ? 'on' : '') + '">卡冊<small>' + save.breed.raised.length + ' 張</small></button></div>';
   if (breedView === 'cards'){
@@ -5714,7 +5714,7 @@ const makeBreedRoom = function(){
     mg.rotation.y += ((mOut ? -1.4 : 0) - mg.rotation.y) * Math.min(1, dt * 6);
     mg.userData.trig.rotation.x += (0.3 - mg.userData.trig.rotation.x) * Math.min(1, dt * 8);
   }
-  // ── 擴充飼育罐：還沒解鎖的罐子是暗的，前面浮著一個「＋」，點了問要不要買
+  // ── 擴充飼育瓶：還沒解鎖的瓶子是暗的，前面浮著一個「＋」，點了問要不要買
   const JAR_COST = [0, 0, 0, 400, 800];
   const shadeMat = new THREE.MeshBasicMaterial({ color:0x0c0e0a, transparent:true, opacity:0.68, depthWrite:false });
   const plusTex = (function(){ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -5728,7 +5728,7 @@ const makeBreedRoom = function(){
     j.unlockT = 0;
   });
   const locked = n => n >= save.breed.boxes.length;
-  // 後期目標：五個罐子都解鎖後，每個罐子可以換「金蓋」（500 孢子），這一罐長得快 10%，層架上也看得到
+  // 後期目標：五個瓶子都解鎖後，每個瓶子可以換「金蓋」（500 孢子），這一瓶長得快 10%，層架上也看得到
   const GOLD_COST = 500, goldMat = M(0xd9b44a, { roughness:0.25, metalness:0.65, emissive:L(0x3a2a00) });
   const isGold = n => !!(save.breed.gold && save.breed.gold[n]);
   const allJars = () => save.breed.boxes.length >= JX.length;
@@ -5736,16 +5736,16 @@ const makeBreedRoom = function(){
   jars.forEach(j => { if (isGold(j.n)) paintGold(j.n); });
   function askGold(n){
     const enough = save.spores >= GOLD_COST;
-    ask.innerHTML = '<div class="ba-card" role="dialog" aria-label="換上金蓋"><b>幫第 ' + (n + 1) + ' 罐換上金蓋？</b><p>金蓋保溫又透氣，這一罐裡的幼蟲長得快 10%。換了就一直有效。</p>'
+    ask.innerHTML = '<div class="ba-card" role="dialog" aria-label="換上金蓋"><b>幫第 ' + (n + 1) + ' 瓶換上金蓋？</b><p>金蓋保溫又透氣，這一瓶裡的幼蟲長得快 10%。換了就一直有效。</p>'
       + '<p class="ba-cost">' + GOLD_COST + ' 孢子<small>你現在有 ' + save.spores + '</small></p>'
       + '<div class="ba-btns"><button class="btn go" type="button" data-a="gold"' + (enough ? '' : ' disabled') + '>' + (enough ? '換上' : '還差 ' + (GOLD_COST - save.spores) + ' 孢子') + '</button><button class="btn" type="button" data-a="no">先不要</button></div></div>';
     ask.dataset.n = n; ask.classList.add('on'); sfx.tap();
   }
   const ask = document.createElement('div'); ask.className = 'br-ask'; el.appendChild(ask);
   function askJar(n){
-    if (n > save.breed.boxes.length){ sfx.wrong(); tip('先解鎖旁邊那一個飼育罐'); return; }
+    if (n > save.breed.boxes.length){ sfx.wrong(); tip('先解鎖旁邊那一個飼育瓶'); return; }
     const c = JAR_COST[n] || 800, enough = save.spores >= c;
-    ask.innerHTML = '<div class="ba-card" role="dialog" aria-label="多買一個飼育罐"><b>多買一個飼育罐？</b><p>第 ' + (n + 1) + ' 個飼育罐，買了就能同時多養一隻。</p>'
+    ask.innerHTML = '<div class="ba-card" role="dialog" aria-label="多買一個飼育瓶"><b>多買一個飼育瓶？</b><p>第 ' + (n + 1) + ' 個飼育瓶，買了就能同時多養一隻。</p>'
       + '<p class="ba-cost">' + c + ' 孢子<small>你現在有 ' + save.spores + '</small></p>'
       + '<div class="ba-btns"><button class="btn go" type="button" data-a="buy"' + (enough ? '' : ' disabled') + '>' + (enough ? '買下' : '還差 ' + (c - save.spores) + ' 孢子') + '</button><button class="btn" type="button" data-a="no">先不要</button></div></div>';
     ask.dataset.n = n; ask.classList.add('on'); sfx.tap();
@@ -5760,7 +5760,7 @@ const makeBreedRoom = function(){
       for (let k = 0; k < 40; k++) spawnGrain(tmpG.set(JX[n] + rnd(-0.35, 0.35), H + rnd(0, 0.4), rnd(-0.2, 0.3)), tmpG2.set(rnd(-1, 1), rnd(1.5, 3), rnd(0, 1)), '#ffd84a');
       gainPop('金蓋！長得快 10%', n);
       const left = JX.filter((x, k) => !isGold(k)).length;
-      tip(left ? '換好了。還有 ' + left + ' 罐可以換金蓋' : '五罐全是金蓋了！整個飼育室都長得比較快');
+      tip(left ? '換好了。還有 ' + left + ' 瓶可以換金蓋' : '五瓶全是金蓋了！整個飼育室都長得比較快');
       renderTools();
     }
     if (a && a.dataset.a === 'buy'){
@@ -5769,8 +5769,8 @@ const makeBreedRoom = function(){
       addSpores(-c); save.breed.boxes.push(null); save.breed.slots = save.breed.boxes.length; persist(); sfx.up();
       const j = jars[n]; j.unlockT = 1;
       for (let k = 0; k < 50; k++) spawnGrain(tmpG.set(JX[n] + rnd(-0.4, 0.4), rnd(0.2, 1.4), R + 0.1), tmpG2.set(rnd(-1, 1), rnd(1, 3), rnd(0, 1)), '#ffd84a');
-      gainPop('新的飼育罐！', n);
-      tip(allJars() ? '五個飼育罐全開了！之後點進任何一罐，都能花 ' + GOLD_COST + ' 孢子換上金蓋，讓牠長得更快' : '第 ' + (n + 1) + ' 個飼育罐解鎖了。點它放卵，就能多養一隻');
+      gainPop('新的飼育瓶！', n);
+      tip(allJars() ? '五個飼育瓶全開了！之後點進任何一瓶，都能花 ' + GOLD_COST + ' 孢子換上金蓋，讓牠長得更快' : '第 ' + (n + 1) + ' 個飼育瓶解鎖了。點它放卵，就能多養一隻');
       renderBreed(); renderTools();
     }
     ask.classList.remove('on'); sfx.tap();
@@ -6619,9 +6619,9 @@ const awayReport = (function(){
       const was = before[n];
       if (!b || !was) return;
       const spec = specByCode(b.code), name = spec ? spec.name : b.code, st = STAGES[b.si];
-      if (st.id === 'out' && STAGES[was.si].id !== 'out') items.push({ icon:'54', text:'飼育箱 ' + (n + 1) + ' 的' + name + '出土了！體長 ' + b.mm.toFixed(1) + ' mm', hot:true });
-      else if (b.si > was.si) items.push({ icon:b.si >= 4 ? '48' : '44', text:'飼育箱 ' + (n + 1) + ' 的' + name + (STAGES[was.si].id === 'egg' && b.si === 1 ? '孵化成 1 齡幼蟲' : '長成「' + st.name + '」') + '了' });
-      if (STAGES[b.si].eats && b.food.amt <= 0 && was.food > 0) items.push({ icon:'44', text:'飼育箱 ' + (n + 1) + ' 的食材吃完了，補一點牠會長得快些' });
+      if (st.id === 'out' && STAGES[was.si].id !== 'out') items.push({ icon:'54', text:'飼育瓶 ' + (n + 1) + ' 的' + name + '出土了！體長 ' + b.mm.toFixed(1) + ' mm', hot:true });
+      else if (b.si > was.si) items.push({ icon:b.si >= 4 ? '48' : '44', text:'飼育瓶 ' + (n + 1) + ' 的' + name + (STAGES[was.si].id === 'egg' && b.si === 1 ? '孵化成 1 齡幼蟲' : '長成「' + st.name + '」') + '了' });
+      if (STAGES[b.si].eats && b.food.amt <= 0 && was.food > 0) items.push({ icon:'44', text:'飼育瓶 ' + (n + 1) + ' 的食材吃完了，補一點牠會長得快些' });
     });
   }
   save.lastSeen = now;
@@ -6635,7 +6635,7 @@ let bkNagEl = null, bkNagTry = 0;
 function hideBkNag(){ if (bkNagEl){ bkNagEl.classList.remove('on'); const el = bkNagEl; bkNagEl = null; setTimeout(() => el.remove(), 400); } }
 /* 更新內容：老玩家打開時說一次這次多了什麼（新玩家不用看，直接記成看過） */
 const NEWS_VER = '20261211';
-const NEWS = ['兩隻新的鍬形蟲：<b>巴拉望巨扁</b>、<b>巨顎叉角</b>', '五個飼育罐都開了以後，可以幫罐子換<b>金蓋</b>，長得更快', '點「購買」會先看到<b>實體標本卡</b>：3D 模型、體長、產地、價格', '分享圖卡多了 <b>QR code</b>，朋友掃一下就能來玩'];
+const NEWS = ['兩隻新的鍬形蟲：<b>巴拉望巨扁</b>、<b>巨顎叉角</b>', '五個飼育瓶都開了以後，可以幫瓶子換<b>金蓋</b>，長得更快', '點「購買」會先看到<b>實體標本卡</b>：3D 模型、體長、產地、價格', '分享圖卡多了 <b>QR code</b>，朋友掃一下就能來玩'];
 let newsTry = 0;
 function maybeNews(){
   if (save.newsSeen === NEWS_VER) return;
@@ -6677,7 +6677,7 @@ function showAwayReport(){
   el.className = 'away'; el.setAttribute('role', 'status');
   el.innerHTML = '<b>你不在的時候</b><small>離開了 ' + (h < 1 ? Math.round(h * 60) + ' 分鐘' : h < 48 ? Math.round(h) + ' 小時' : Math.round(h / 24) + ' 天') + '</small><ul>'
     + awayReport.items.slice(0, 5).map(it => '<li' + (it.hot ? ' class="hot"' : '') + '><i class="ico" style="--i:url(assets/icons/icon-' + it.icon + '.png)"></i>' + esc(it.text) + '</li>').join('')
-    + '</ul><div class="away-btns"><button class="btn go" type="button" data-a="breed">去飼育箱</button><button class="btn" type="button" data-a="close">知道了</button></div>';
+    + '</ul><div class="away-btns"><button class="btn go" type="button" data-a="breed">去飼育室</button><button class="btn" type="button" data-a="close">知道了</button></div>';
   document.body.appendChild(el);
   const topBar = document.querySelector('.top');
   if (topBar) el.style.top = Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px';
