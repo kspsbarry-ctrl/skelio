@@ -1524,6 +1524,35 @@
   .req.ok{ box-shadow:inset 0 -2px 0 #dcc597, inset 3px 0 0 #4a8a1f; }
   .req.done{ opacity:.55; }
   .req.done b{ text-decoration:line-through; }
+
+  /* 點標本時冒出來的反應 */
+  .tap-pop{ position:fixed; z-index:30; pointer-events:none; transform:translate(-50%, -120%); padding:4px 10px; font-size:13px; white-space:nowrap; color:#3a2808;
+    background:#fbf3df; box-shadow:inset 0 -2px 0 #dcc597, 0 0 0 1.5px #b48a35; animation:tapPop 1.3s ease-out forwards; }
+  .tap-pop.angry{ color:#fff; background:#c0442a; box-shadow:inset 0 -2px 0 #7a2412; font-weight:700; }
+  @keyframes tapPop{ 0%{ opacity:0; transform:translate(-50%, -80%) scale(.6); } 15%{ opacity:1; transform:translate(-50%, -130%) scale(1.05); } 70%{ opacity:1; } 100%{ opacity:0; transform:translate(-50%, -230%); } }
+  /* 標本櫃卡片：滑鼠移過去會傾斜反光 */
+  html body .tray .card{ transition:transform .25s ease-out; }
+  html body .tray .card.tilt{ transform:perspective(420px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) translateY(-3px); transition:transform .06s linear; z-index:2; }
+  html body .tray .card.tilt::after{ content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(105deg, transparent calc(var(--gx, 50%) - 22%), rgba(255,250,230,.45) var(--gx, 50%), transparent calc(var(--gx, 50%) + 22%)); mix-blend-mode:soft-light; }
+  @media (prefers-reduced-motion: reduce){ .tap-pop{ animation:none; } }
+
+  /* 猜剪影：題目和選項放在一張木框紙卡上，不會跟 3D 展台疊在一起看不清楚 */
+  html body .quiz{ padding:14px 18px 14px; background:#fbf3df; box-shadow:inset 0 0 0 2px #fffaf0, 0 0 0 3px var(--wd, #6b4423), 0 0 0 5px var(--wd-hi, #9a6a3c), 0 10px 0 -2px rgba(40,26,10,.35), 0 14px 26px rgba(30,20,8,.25);
+    background-image:repeating-linear-gradient(0deg, rgba(120,90,40,.035) 0 2px, transparent 2px 4px); }
+  html body .q-title{ font-size:clamp(20px, 2.6vw, 26px); color:#3a2808; letter-spacing:.16em; text-shadow:0 1px 0 #fff; }
+  html body .q-sub{ color:#7a6030; margin:4px 0 12px; font-size:13px; }
+  html body .q-sub.ok{ color:#3f7a16; font-weight:700; } html body .q-sub.bad{ color:#b23a20; font-weight:700; }
+  html body .q-quit{ margin-top:10px; }
+  @media (max-width:520px){ html body .quiz{ padding:10px 10px 10px; } html body .q-opt{ min-width:0; flex:1 1 30%; padding:11px 8px; font-size:14px; } }
+
+  /* 任務與成就：列表改成方角、底邊壓一條深色，跟像素按鈕和委託單同一套 */
+  html body #achModal :is(.ser, .ach){ border-radius:0; box-shadow:inset 0 -3px 0 rgba(60,50,30,.12), inset 0 0 0 1.5px rgba(60,50,30,.1); border:0; }
+  html body #achModal .ser.go{ cursor:var(--cur-hand, pointer); }
+  html body #achModal .ser.go:hover{ background:#f3f7e6; }
+  html body #achModal .ser.done{ box-shadow:inset 0 -3px 0 rgba(90,130,30,.25), inset 0 0 0 1.5px rgba(90,130,30,.22); }
+  html body #achModal .ser.bonus{ box-shadow:inset 0 -3px 0 #6fa52a, inset 0 0 0 2px #8cc63f; }
+  html body #achModal .ser .rw{ border-radius:0; }
+  html body .st-grid .st-c{ border-radius:0; box-shadow:inset 0 -3px 0 rgba(60,50,30,.12), inset 0 0 0 1.5px rgba(60,50,30,.08); }
 </style>
 </head>
 <body>
@@ -1611,6 +1640,7 @@
       <div class="setmenu" id="setMenu" role="menu" hidden>
       <button class="tool" id="pixelBtn" type="button" title="像素 / 寫實 畫面切換" aria-label="像素畫面切換" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-14.png)"></i><span>像素 開</span></button>
       <button class="tool" id="mute" type="button" title="音效開關" aria-label="音效開關"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>音效 開</span></button>
+      <button class="tool" id="bgmBtn" type="button" title="背景配樂開關" aria-label="背景配樂開關" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>配樂 開</span></button>
       <button class="tool" id="bkBtn" type="button" title="匯出或匯入備份碼" aria-label="存檔備份"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span>存檔備份</span></button>
       <button class="tool" id="coachBtn" type="button" title="再看一次新手教學" aria-label="重看教學"><i class="ico" style="--i:url(assets/icons/icon-10.png)"></i><span>重看教學</span></button>
       <button class="tool opt" id="reset" type="button" title="重置圖鑑" aria-label="重置圖鑑"><i class="ico" style="--i:url(assets/icons/icon-46.png)"></i><span>重置圖鑑</span></button>
@@ -2006,6 +2036,106 @@ const ambient = {
     } catch (e){}
   }
 };
+/* ── 配樂：用 Web Audio 即時生成，不需要音檔
+   標本室：拇指琴＋柔和和弦，輕快；飼育室：慢一點、溫暖的夜晚感；開箱時：加快、加沙鈴和鼓 ── */
+let bgmOff = false;
+try { bgmOff = localStorage.getItem('skelio.bgm') === '0'; } catch (e){}
+const BGM = {
+  home:{ bpm:86, root:62, prog:[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]], scale:[0,2,4,7,9], dens:0.62, vol:0.5 },
+  room:{ bpm:66, root:57, prog:[[0,3,7,10],[8,12,15,19],[3,7,10,14],[10,14,17,21]], scale:[0,3,5,7,10], dens:0.42, vol:0.42 },
+  pull:{ bpm:118, root:62, prog:[[0,5,7,12],[2,7,9,14],[4,7,11,16],[7,12,14,19]], scale:[0,2,4,7,9], dens:0.8, vol:0.55 }
+};
+const bgm = {
+  on:false, bus:null, iv:0, next:0, step:0, bar:0, phrase:null, phraseB:null, noise:null, sc:'home',
+  scene(){ return document.body.classList.contains('room-on') ? 'room' : (typeof pulling !== 'undefined' && pulling) ? 'pull' : 'home'; },
+  start(){
+    if (muted || bgmOff || this.on) return;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e){ return; }
+    if (actx.state === 'suspended') actx.resume();
+    this.on = true;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
+    this.bus = actx.createGain(); this.bus.gain.setValueAtTime(0, actx.currentTime); this.bus.gain.linearRampToValueAtTime(0.5, actx.currentTime + 3);
+    // 簡單的回音，讓拇指琴有空間感
+    const dl = actx.createDelay(1), fb = actx.createGain(), wet = actx.createGain();
+    dl.delayTime.value = 0.36; fb.gain.value = 0.28; wet.gain.value = 0.22;
+    this.verb = actx.createGain(); this.verb.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.bus);
+    this.bus.connect(lp); lp.connect(comp); comp.connect(actx.destination);
+    if (!this.noise){ const n = actx.sampleRate * 0.5, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = Math.random() * 2 - 1; this.noise = b; }
+    this.next = actx.currentTime + 0.15; this.step = 0; this.bar = 0; this.phrase = null;
+    this.iv = setInterval(() => this.pump(), 90);
+  },
+  stop(){
+    if (!this.on) return;
+    this.on = false; clearInterval(this.iv);
+    const b = this.bus; this.bus = null;
+    try { b.gain.cancelScheduledValues(actx.currentTime); b.gain.setTargetAtTime(0, actx.currentTime, 0.3); setTimeout(() => { try { b.disconnect(); } catch (e){} }, 2000); } catch (e){}
+  },
+  makePhrase(S){
+    // 4 小節、每小節 8 個八分音符；在音階上隨機走，落在和弦音上的機率高一點，才好聽
+    const out = []; let deg = 5 + Math.floor(Math.random() * 3);
+    for (let b = 0; b < 4; b++) for (let s = 0; s < 8; s++){
+      const strong = s % 4 === 0, play = strong ? Math.random() < 0.85 : Math.random() < S.dens * (s % 2 ? 0.55 : 0.9);
+      if (!play){ out.push(null); continue; }
+      deg += [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]; deg = Math.max(2, Math.min(11, deg));
+      out.push({ deg, len:strong && Math.random() < 0.4 ? 2 : 1 });
+    }
+    return out;
+  },
+  midi(S, deg){ const sc = S.scale, o = Math.floor(deg / sc.length); return S.root + 12 * o + sc[deg % sc.length]; },
+  hz(m){ return 440 * Math.pow(2, (m - 69) / 12); },
+  voice(type, f, t, dur, vol, att, dest){
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (att || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.bus); if (dest) g.connect(dest);
+    o.start(t); o.stop(t + dur + 0.05);
+  },
+  kalimba(m, t, v){ const f = this.hz(m); this.voice('sine', f, t, 1.4, 0.09 * v, 0.004, this.verb); this.voice('sine', f * 3.01, t, 0.18, 0.025 * v); this.voice('triangle', f * 2, t, 0.35, 0.018 * v); },
+  pad(ch, t, dur, v){
+    ch.slice(0, 3).forEach((iv, k) => {
+      const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
+      o.type = 'triangle'; o.frequency.value = this.hz(this.cur.root - 12 + iv); o.detune.value = (k - 1) * 6;
+      f.type = 'lowpass'; f.frequency.value = 700;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022 * v, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(f); f.connect(g); g.connect(this.bus); o.start(t); o.stop(t + dur + 0.05);
+    });
+  },
+  noiseHit(t, hp, dur, vol){
+    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = hp;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.bus); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+  },
+  kick(t, v){ const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12); g.gain.setValueAtTime(0.16 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 0.25); },
+  pump(){
+    if (!this.on || !actx) return;
+    if (document.hidden){ this.next = actx.currentTime + 0.1; return; }
+    while (this.next < actx.currentTime + 0.35){
+      const sc = this.scene();
+      if (this.step === 0 && this.bar % 4 === 0){
+        if (sc !== this.sc){ this.sc = sc; this.phrase = null; this.bar = 0; }
+        // A A B A：同一段旋律會重複，聽起來才像一首歌
+        if (!this.phrase || this.bar % 16 === 0){ this.phrase = this.makePhrase(BGM[sc]); this.phraseB = this.makePhrase(BGM[sc]); }
+      }
+      const S = this.cur = BGM[this.sc], beat = 60 / S.bpm / 2, t = this.next, v = S.vol / 0.5;
+      const ch = S.prog[this.bar % 4], ph = (this.bar % 16) >= 8 && (this.bar % 16) < 12 ? this.phraseB : this.phrase;
+      const n = ph[(this.bar % 4) * 8 + this.step];
+      if (this.step === 0){
+        this.pad(ch, t, beat * 8.4, v);
+        this.voice('sine', this.hz(S.root - 24 + ch[0]), t, beat * 3, 0.07 * v, 0.01);
+      }
+      if (this.step === 4) this.voice('sine', this.hz(S.root - 24 + ch[(this.bar & 1) ? 2 : 0]), t, beat * 2.5, 0.05 * v, 0.01);
+      if (n) this.kalimba(this.midi(S, n.deg), t + (this.step % 2 ? beat * 0.06 : 0), v * (this.step % 4 === 0 ? 1 : 0.75));
+      if (this.sc === 'room' && this.step === 6 && Math.random() < 0.3) this.voice('sine', this.hz(S.root + 24 + ch[1]), t, 2.2, 0.012, 0.3, this.verb);   // 夜裡遠遠的鈴聲
+      if (this.sc === 'home' && (this.step === 2 || this.step === 6)) this.noiseHit(t, 7000, 0.04, 0.012);
+      if (this.sc === 'pull'){ this.noiseHit(t, 6500, 0.05, this.step % 2 ? 0.02 : 0.03); if (this.step % 4 === 0) this.kick(t, v); }
+      this.next += beat;
+      if (++this.step >= 8){ this.step = 0; this.bar++; }
+    }
+  }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && bgm.on && actx && actx.state === 'suspended') actx.resume(); });
 function chirpOnce(){
   if (muted || !actx) return;
   const t = actx.currentTime, n = 2 + Math.floor(Math.random() * 3), base = 2200 + Math.random() * 1500;
@@ -2022,7 +2152,7 @@ function chirpOnce(){
   }
 }
 // 瀏覽器規定要有互動才能出聲：第一次點擊或按鍵時開始
-['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => ambient.start(), { passive:true }));
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { ambient.start(); bgm.start(); }, { passive:true }));
 
 /* ── 像素模式：3D 先用低解析度算圖，再做色階、抖色和描邊，最後用不柔化的方式放大 ── */
 // px：一顆像素佔幾個 CSS 像素。手機畫面窄，3 會只剩一百多顆像素寬、看起來糊，所以手機用 2
@@ -2811,8 +2941,41 @@ function pickShroom(){
 }
 stage.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
 stage.addEventListener('pointerup', e => {
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) < 8 && overShroom(e)) pickShroom();
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 8) return;
+  if (overShroom(e)) pickShroom(); else petBeetle(e);
 });
+/* ── 點一下展台上的標本：牠會跳一下、轉頭、抖一抖；連點會被惹毛 ── */
+const PET_LINES = {
+  stag:['（張開大顎）', '（大顎夾了兩下）', '（往後退一步）'],
+  rhino:['（把角抬起來）', '（用角頂了一下）', '（發出嘶嘶聲）'],
+  longhorn:['（揮了揮觸角）', '（觸角抖個不停）', '（爬了兩步）'],
+  any:['（腳動了一下）', '（轉頭看你）', '（抖了抖身體）']
+};
+let petTimes = []; const _petC = new THREE.Vector3();
+function petBeetle(e){
+  if (!current || !wakeOk || quiz || pulling || appear < 1) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  // 壓縮過的模型不能直接射線檢測，改用擺好後的尺寸當成一顆橢圓來判定
+  const d = current.userData.dims; if (!d) return;
+  const c = _petC.set(current.position.x, current.position.y + (current.userData.height || d.y) / 2, current.position.z);
+  if (ray.ray.distanceToPoint(c) > Math.max(d.x, d.z) * 0.42) return;
+  const now = performance.now();
+  petTimes = petTimes.filter(t => now - t < 3000).concat([now]);
+  const angry = petTimes.length >= 5;
+  wakeAt = now; wakeAmp = angry ? 1.6 : 1;
+  if (angry){ fx.burst = Math.max(fx.burst, 0.6); petTimes = []; }
+  const spec = specimens[active], info = breedInfo(spec), grp = info.group || (/鍬/.test(spec.name || '') ? 'stag' : /天牛/.test(spec.name || '') ? 'longhorn' : 'any');
+  const pool = (PET_LINES[grp] || []).concat(PET_LINES.any), line = angry ? '（被你惹毛了！）' : pool[Math.floor(Math.random() * pool.length)];
+  tone(angry ? 300 : 460 + Math.random() * 120, 0, 0.07, 'triangle', 0.035); tone(angry ? 220 : 360, 0.06, 0.09, 'triangle', 0.03);
+  if (navigator.vibrate) try { navigator.vibrate(angry ? 25 : 8); } catch (err){}
+  const p = document.createElement('div');
+  p.className = 'tap-pop' + (angry ? ' angry' : ''); p.textContent = line;
+  p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1300);
+}
 stage.addEventListener('pointermove', e => { if (!dragging) stage.classList.toggle('pick', overShroom(e)); });
 stage.addEventListener('pointerup', endDrag);
 stage.addEventListener('pointercancel', endDrag);
@@ -2963,6 +3126,11 @@ specimens.forEach((spec, i) => {
   b.style.setProperty('--rc', RARITY[rar].color);
   b.innerHTML = '<span class="c-r">' + rar + '</span><i class="ico c-i" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i><span class="c-n"></span><span class="c-x"></span><span class="dot" hidden>NEW</span>';
   b.addEventListener('click', () => { sfx.tap(); show(i); });
+  // 滑鼠移過去，卡片會朝滑鼠傾斜、反一道光，像把標本拿起來看
+  if (matchMedia('(hover:hover)').matches && !reduce){
+    b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; b.style.setProperty('--tx', (-y * 16).toFixed(1) + 'deg'); b.style.setProperty('--ty', (x * 18).toFixed(1) + 'deg'); b.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(0) + '%'); b.classList.add('tilt'); });
+    b.addEventListener('pointerleave', () => { b.classList.remove('tilt'); b.style.removeProperty('--tx'); b.style.removeProperty('--ty'); });
+  }
   cardsEl.appendChild(b);
 });
 $('prev').addEventListener('click', () => { sfx.tap(); show((active - 1 + N) % N); });
@@ -3087,8 +3255,17 @@ muteBtn.addEventListener('click', () => {
   try { localStorage.setItem('skelio.mute', muted ? '1' : '0'); } catch (e){}
   syncMute();
   sfx.tap();
-  if (muted) ambient.stop(); else ambient.start();
+  if (muted){ ambient.stop(); bgm.stop(); } else { ambient.start(); bgm.start(); }
 });
+const bgmBtn = $('bgmBtn');
+function syncBgm(){ bgmBtn.querySelector('span').textContent = bgmOff ? '配樂 關' : '配樂 開'; bgmBtn.setAttribute('aria-pressed', bgmOff ? 'false' : 'true'); }
+bgmBtn.addEventListener('click', () => {
+  bgmOff = !bgmOff;
+  try { localStorage.setItem('skelio.bgm', bgmOff ? '0' : '1'); } catch (e){}
+  syncBgm(); sfx.tap();
+  if (bgmOff) bgm.stop(); else bgm.start();
+});
+syncBgm();
 syncMute();
 function syncPixel(){
   const b = $('pixelBtn');
@@ -5224,7 +5401,13 @@ function checkTasks(){
   }
   renderAchCount();
 }
-function renderAchCount(){ const s = taskState(), done = TASKS.filter(t => s.got[t.id]).length; $('achCount').textContent = done < TASKS.length ? String(TASKS.length - done) : ''; $('achBtn').title = '每日任務與成就 · 今天完成 ' + done + '/' + TASKS.length; }
+function renderAchCount(){
+  const s = taskState(), done = TASKS.filter(t => s.got[t.id]).length;
+  let ready = 0; try { const st = reqState(); ready = st.list.filter(q => !st.done[q.id] && reqFind(q).ok).length; } catch (e){}   // 可以交付的委託
+  const n = TASKS.length - done + ready;
+  $('achCount').textContent = n ? String(n) : '';
+  $('achBtn').title = '每日任務與成就 · 今天完成 ' + done + '/' + TASKS.length + (ready ? ' · 有 ' + ready + ' 件委託可以交付' : '');
+}
 function checkAch(){
   ACH.forEach(a => {
     if (save.ach[a.id] || !a.test()) return;
@@ -5283,7 +5466,7 @@ function reqText(q){
 }
 function renderReqs(){
   const st = reqState(), done = st.list.filter(q => st.done[q.id]).length;
-  $('reqSub').textContent = '每天換三件。多出來的卵、養大的個體交給委託人換孢子' + (done === st.list.length ? '　· 今天的委託都完成了，明天再來' : '　· 三件都交再 +50');
+  $('reqSub').textContent = '每天換三件：多出來的卵、養大的成蟲，交給委託人換孢子。' + (done === st.list.length ? '今天的委託都完成了，明天再來。' : '三件都交再 +50。');
   $('reqList').innerHTML = st.list.map(q => {
     const f = reqFind(q), got = st.done[q.id];
     return '<li class="req' + (got ? ' done' : f.ok ? ' ok' : '') + '"><div><small>' + esc(q.who) + '</small><b>' + esc(reqText(q)) + '</b><span>' + (got ? '已交付' : q.id === 'egg' ? '卵盒裡有 ' + f.have + ' 顆' : q.id === 'bred' ? (f.ok ? '可以交 ' + f.card.mm.toFixed(1) + ' mm 那隻' : '卡冊裡還沒有夠大的') : '卵盒裡有 ' + f.have + ' 顆') + '</span></div>'
@@ -5301,7 +5484,7 @@ $('reqList').addEventListener('click', e => {
   addSpores(sp); addXp(10);
   persist(); sfx.up();
   toast(q.who + '收下了「' + reqText(q) + '」 · +' + sp + ' 孢子' + (all ? '（三件全交 +50）' : ''), 3200);
-  renderReqs(); renderBreedBadge();
+  renderReqs(); renderBreedBadge(); renderAchCount();
 });
 function openAch(){
   sfx.tap();
@@ -5385,11 +5568,12 @@ function openRates(){
     + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在卡冊裡配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
     + '</table><p class="rt-note">' + WOODS.map(w => 'Lv.' + w[2] + ' ' + w[1]).join('、') + '。點標本櫃右上角的館長牌換木材。</p>'
+    + '<div class="m-sec">委託</div><p class="rt-note" style="margin-top:0">任務裡每天有三件委託：交出某種的卵、交出自己養到一定體長的成蟲、交出一顆優良以上的卵。交付後拿孢子和館長經驗，三件都交再 +50。多出來的卵和種蟲可以在這裡換成孢子。</p>'
     + '<div class="m-sec">本週主題</div><p class="rt-note" style="margin-top:0">每週一換一種主題甲蟲。抽到牠那個稀有度時，有 30% 的機率直接是牠。異色每一種有 ' + SHINY_TINTS.length + ' 種顏色可以收：' + SHINY_TINTS.map(t => t[0]).join('、') + '。</p>';
   // 分頁：抽到什麼＋點擊升級｜稀有度＋保底｜異色與卵｜長期目標
   {
     const body = $('ratesBody'), parts = body.innerHTML.split('<div class="m-sec">').filter(Boolean);
-    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '館長等級', '本週主題']]];
+    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '館長等級', '委託', '本週主題']]];
     const pick = t => parts.filter(p => TABS.find(x => x[0] === t)[2].some(n => p.startsWith(n + '<'))).map(p => '<div class="m-sec">' + p).join('');
     const cur = openRates.tab || 'stage';
     body.innerHTML = '<div class="rt-tabs" role="tablist">' + TABS.map(([k, t]) => '<button type="button" role="tab" data-rtab="' + k + '" aria-selected="' + (k === cur) + '">' + t + '</button>').join('') + '</div>'
@@ -7006,6 +7190,7 @@ const makeBreedRoom = function(){
     j.egg.visible = st === 'egg' && !mine;
     j.egg.position.copy(onWall(P[0], R - 0.06));
     j.egg.rotation.y = Math.PI + P[0].u * Math.PI * 2;
+    if (j.egg.visible && j.poke > 0){ j.poke -= dt; j.egg.rotation.z = Math.sin(T * 24) * 0.35 * Math.min(1, j.poke); } else j.egg.rotation.z = 0;
     j.pupa.visible = st === 'adult' && peek && j.n === idx;
     // 蛹期：隔著瓶壁看得到蛹室裡的蛹，偶爾扭一下腹部（點瓶子時扭得更用力，真的蛹被碰到就會這樣）
     const p3 = j.pupa3;
@@ -7253,12 +7438,26 @@ const makeBreedRoom = function(){
     const h = ray.intersectObjects(jars.map(j => j.hit), false)[0];
     return h ? h.object.userData.n : -1;
   }
+  const tmpPoke = new THREE.Vector3();
   const POKE = ['被你嚇到，縮成一團往通道裡退', '扭了扭身體，大顎咬了咬旁邊的木屑', '感覺到震動，停下來一動也不動', '翻了個身，又繼續往前鑽'];
   function pokeGrub(e){
     const j = jars[idx], gr = j.grub, b = save.breed.boxes[idx];
-    if (!b || !gr.visible) return false;
+    if (!b) return false;
+    const sid = STAGES[b.si].id;
+    if ((sid === 'pupa' && j.pupa3.visible) || (sid === 'egg' && j.egg.visible)){
+      const tgt = sid === 'pupa' ? j.pupa3 : j.egg;
+      hitJar(e);
+      if (ray.ray.distanceToPoint(tgt.getWorldPosition(tmpPoke)) > (sid === 'pupa' ? 0.28 : 0.15)) return false;
+      j.poke = 1.3;
+      tone(sid === 'pupa' ? 300 : 640, 0, 0.06, 'triangle', 0.03);
+      buzz(6);
+      tip(sid === 'pupa' ? '蛹扭了扭腹部。蛹最怕被打擾，常常戳牠可能會羽化不全' : '卵輕輕晃了一下。裡面的小幼蟲正在長大');
+      clearTimeout(j.tipT); j.tipT = setTimeout(() => { if (!busy) tip(''); }, 2600);
+      return true;
+    }
+    if (!gr.visible) return false;
     hitJar(e);
-    if (ray.ray.distanceToPoint(gr.position) > 0.12 + 0.2 * gr.scale.x) return false;   // 判定點在 C 形的圓心，範圍放寬一點才點得到身體
+    if (ray.ray.distanceToPoint(gr.getWorldPosition(tmpPoke)) > 0.14 + 0.32 * gr.scale.x) return false;   // 判定點在頭；身體往後延伸，範圍放寬
     j.poke = 1.3;
     tone(520, 0, 0.06, 'triangle', 0.03); tone(380, 0.07, 0.08, 'triangle', 0.025);
     buzz(8);
