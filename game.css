@@ -1621,3 +1621,8 @@ html body .info-more{ padding-top:6px; padding-bottom:6px; margin-top:-5px; marg
 
 /* 設定選單裡的連結（素樞 IG）和其他按鈕一樣 */
 .setmenu a.tool{ align-items:center; text-decoration:none; box-sizing:border-box; }
+
+/* 更新內容 */
+.news-card ul{ margin:0 0 16px; padding:0 0 0 18px; font-size:13px; line-height:1.7; color:#5f675c; }
+.news-card li{ margin-bottom:4px; }
+.news-card li b{ display:inline; margin:0; font-size:inherit; letter-spacing:inherit; color:#2c4219; font-weight:400; }

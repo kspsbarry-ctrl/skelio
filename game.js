@@ -6633,6 +6633,25 @@ function dismissAway(){ document.querySelectorAll('.away').forEach(el => { el.cl
 const BK_EVERY = 14 * 864e5, BK_SNOOZE = 7 * 864e5;
 let bkNagEl = null, bkNagTry = 0;
 function hideBkNag(){ if (bkNagEl){ bkNagEl.classList.remove('on'); const el = bkNagEl; bkNagEl = null; setTimeout(() => el.remove(), 400); } }
+/* 更新內容：老玩家打開時說一次這次多了什麼（新玩家不用看，直接記成看過） */
+const NEWS_VER = '20261211';
+const NEWS = ['兩隻新的鍬形蟲：<b>巴拉望巨扁</b>、<b>巨顎叉角</b>', '五個飼育罐都開了以後，可以幫罐子換<b>金蓋</b>，長得更快', '點「購買」會先看到<b>實體標本卡</b>：3D 模型、體長、產地、價格', '分享圖卡多了 <b>QR code</b>，朋友掃一下就能來玩'];
+let newsTry = 0;
+function maybeNews(){
+  if (save.newsSeen === NEWS_VER) return;
+  if (!save.pulls){ save.newsSeen = NEWS_VER; persist(); return; }
+  if (document.body.classList.contains('modal-open') || quiz || pulling || coachOn || document.querySelector('.sure-modal') || document.visibilityState !== 'visible'){ if (++newsTry <= 8) setTimeout(maybeNews, 8000); return; }
+  save.newsSeen = NEWS_VER; persist();
+  const m = document.createElement('div'), prev = document.activeElement;
+  m.className = 'modal sure-modal news-modal on';
+  m.innerHTML = '<div class="sheet sure-card news-card" role="dialog" aria-modal="true" aria-labelledby="newsT"><b id="newsT">標本室更新了</b><ul>' + NEWS.map(t => '<li>' + t + '</li>').join('') + '</ul><div class="sure-btns"><button class="btn go" type="button" data-s="1">知道了</button></div></div>';
+  document.body.appendChild(m); document.body.classList.add('modal-open'); sfx.up();
+  const end = () => { m.remove(); document.body.classList.remove('modal-open'); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus({ preventScroll:true }); };
+  const key = e => { if (e.key === 'Escape'){ e.stopPropagation(); end(); } };
+  document.addEventListener('keydown', key, true);
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-s]')){ sfx.tap(); end(); } });
+  m.querySelector('[data-s]').focus({ preventScroll:true });
+}
 function maybeBkNag(){
   const now = Date.now();
   if ((save.pulls || 0) < 15 || now - (save.bkAt || 0) < BK_EVERY || now - (save.bkNag || 0) < BK_SNOOZE) return;
@@ -6990,8 +7009,8 @@ function bootDone(){
   booted = true;
   $('boot').classList.add('off');
   setTimeout(() => {
-    if (!save.tutorial && !save.pulls) runCoach(dailyCheckIn);
-    else { dailyCheckIn(); setTimeout(showAwayReport, 900); setTimeout(maybeBkNag, 6000); }
+    if (!save.tutorial && !save.pulls){ save.newsSeen = NEWS_VER; runCoach(dailyCheckIn); }
+    else { dailyCheckIn(); setTimeout(showAwayReport, 900); setTimeout(maybeNews, 2600); setTimeout(maybeBkNag, 6000); }
     setTimeout(() => { checkAch(); checkTasks(); }, 1500);
   }, 750);   // 加載畫面淡出要 0.6 秒，等它完全消失再開始新手引導
 }
