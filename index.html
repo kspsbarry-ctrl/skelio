@@ -806,7 +806,9 @@ function renderInfo(i){
     fill($('summary'), spec.summary);
     fill($('price'), typeof spec.price === 'number' ? 'NT$ ' + spec.price.toLocaleString('en-US') : '');
     shareBtn.hidden = false;
+    document.title = (spec.name || spec.code) + '｜素樞 SKELIO';
   } else {
+    document.title = '素樞 SKELIO';
     fill($('name'), '？？？');
     fill($('latin'), '尚未發現的標本');
     fill($('specs'), '從開箱中獲得，就能解鎖牠的資料');
