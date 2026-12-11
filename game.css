@@ -1968,3 +1968,13 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   .sm-go .btn{ padding-left:30px; padding-right:30px; }
 }
 @media (max-height:520px){ .sm-go .btn.sm-dare{ font-size:13px; padding:5px 12px 4px; } .sm-go .btn.sm-dare small{ display:none; } }
+/* 手機橫放：對戰面板壓扁，抓時機時把（已鎖住的）招式按鈕收起，教學提示縮小 */
+@media (max-height:520px){
+  .sm-dock:has(.sm-timing:not([hidden])) .sm-moves{ display:none; }
+  .sm-tut{ margin-top:3px; padding:3px 8px; font-size:11px; line-height:1.35; }
+  .sm-tut i{ width:15px; height:15px; font-size:10px; }
+  .sm-say{ font-size:12.5px; line-height:1.4; }
+  .sm-track{ height:24px; }
+  .sm-mv.tip::before{ bottom:-8px; font-size:9px; }
+  .sm-label small{ display:none; }
+}
