@@ -77,7 +77,10 @@
 
   /* ── 左下：標本資訊 ── */
   .bottom{ display:flex; justify-content:space-between; align-items:flex-end; gap:32px; }
-  .info{ max-width:400px; transition:opacity .35s ease, transform .35s ease; }
+  .info{ position:relative; max-width:400px; transition:opacity .35s ease, transform .35s ease; }
+  /* 文字後面墊一層淡淡的紙色，蒜苔和展台從後面經過時字還是看得清楚 */
+  .info::before{ content:''; position:absolute; inset:-48px -70px -36px -60px; z-index:-1; pointer-events:none;
+    background:radial-gradient(ellipse 60% 58% at 42% 55%, rgba(246,247,241,.94) 0, rgba(246,247,241,.82) 55%, rgba(246,247,241,0) 100%); }
   .info.swap{ opacity:0; transform:translateY(6px); }
   .rank{ display:flex; align-items:center; gap:10px; font-size:13px; }
   .tag{ font-family:'Macondo', cursive; font-size:17px; line-height:1; padding:6px 13px 5px; border-radius:var(--blob-a); color:#fff; background:var(--rc, var(--r)); }
@@ -126,6 +129,7 @@
   .card.owned .dot{ z-index:2; }
   /* 未收集：斑駁樹皮，像還藏在樹皮底下 */
   .card.locked{ background:url(assets/elements/bark.png) center / 190% auto, #c9cdc6; border-color:rgba(142,150,153,.7); }
+  .card.locked::before{ content:''; position:absolute; inset:0; border-radius:inherit; background:radial-gradient(ellipse at 50% 50%, rgba(44,66,25,.5), rgba(44,66,25,.15) 80%); }
   .card.locked .c-n{ color:#fff; letter-spacing:0.2em; text-shadow:0 1px 3px rgba(44,66,25,.8); }
   .card.locked .c-r, .card.locked .c-x{ color:#fff; text-shadow:0 1px 3px rgba(44,66,25,.8); }
   .card.on{ border-width:2.5px; border-style:solid; border-color:var(--ink); transform:translateY(-4px); }
@@ -136,7 +140,7 @@
   .status.off{ opacity:0; }
   .hint{ position:fixed; left:50%; top:clamp(78px, 11vh, 110px); transform:translateX(-50%); font-size:13px; letter-spacing:0.2em; color:var(--mute); pointer-events:none; transition:opacity 1s; white-space:nowrap; z-index:2; }
   .hint.off{ opacity:0; }
-  .toast{ position:fixed; left:50%; top:clamp(78px, 11vh, 110px); transform:translate(-50%, -8px); padding:10px 22px; border-radius:var(--blob-a); background:var(--ink); color:var(--paper); font-size:14px; letter-spacing:0.12em; opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; white-space:nowrap; z-index:12; }
+  .toast{ position:fixed; left:50%; top:clamp(116px, 16vh, 150px); transform:translate(-50%, -8px); padding:10px 22px; border-radius:var(--blob-a); background:var(--ink); color:var(--paper); font-size:14px; letter-spacing:0.12em; opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; white-space:nowrap; z-index:12; }
   .toast.on{ opacity:1; transform:translate(-50%, 0); }
 
   /* ── 開箱畫面 ── */
@@ -186,7 +190,7 @@
   .rv-name{ margin-top:12px; font-size:24px; letter-spacing:0.2em; padding:4px 18px; border-radius:var(--blob-c); background:rgba(246,247,241,.85); display:inline-block; }
 
   @media (max-width: 760px){
-    .deco.wood{ top:auto; bottom:-2vh; height:44vh; right:-16vh; }
+    .deco.wood{ top:-8vh; height:30vh; right:-14vh; opacity:.85; }
     .deco.scapes{ height:44vh; opacity:.45; }
     .g-scape{ height:48vh; opacity:.6; }
     .dexbar .lbl{ display:none; }
@@ -395,7 +399,7 @@ function flatDisc(size, mat, y){
   return m;
 }
 /* ── 年輪展台：標本擺在一片綠色年輪木切片上（assets/elements/tree-ring.png） ── */
-const SLAB_W = 4.4, SLAB_D = SLAB_W * 421 / 333, SLAB_T = 0.18;   // 寬、深（依圖片比例）、厚度
+const SLAB_W = 3.5, SLAB_D = SLAB_W * 421 / 333, SLAB_T = 0.18;   // 寬、深（依圖片比例）、厚度
 const ringTex = new THREE.TextureLoader().load('assets/elements/tree-ring.png');
 ringTex.encoding = THREE.sRGBEncoding;
 ringTex.anisotropy = 4;
@@ -407,30 +411,49 @@ function slabLayer(y, mat){
   scene.add(m);
 }
 // 側面：同一張圖疊幾層深色，做出木片的厚度
-const slabSide = new THREE.MeshBasicMaterial({ map:ringTex, color:0x3a5220, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide });
-for (let k = 1; k <= 9; k++) slabLayer(-SLAB_T * k / 9, slabSide);
+// 層數多一點、顏色由上往下漸暗，側面才不會看起來一條一條的
+// 側面只取年輪圖的外形（輪廓剪影），不帶年輪紋路，才不會出現橫條
+const SIDE_LAYERS = 24;
+const sideTex = new THREE.CanvasTexture(document.createElement('canvas'));
+sideTex.encoding = THREE.sRGBEncoding;
+const ringImg = new Image();
+ringImg.onload = () => {
+  const c = sideTex.image;
+  c.width = ringImg.naturalWidth; c.height = ringImg.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(ringImg, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  sideTex.needsUpdate = true;
+};
+ringImg.src = 'assets/elements/tree-ring.png';
+for (let k = 1; k <= SIDE_LAYERS; k++){
+  const shade = new THREE.Color(0x587a2c).lerp(new THREE.Color(0x26381a), k / SIDE_LAYERS).convertSRGBToLinear();
+  slabLayer(-SLAB_T * k / SIDE_LAYERS, new THREE.MeshBasicMaterial({ map:sideTex, color:shade, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide }));
+}
 slabLayer(0, new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMapped:false }));
 
 // 模型底下的柔和陰影（落在木片上）
-flatDisc(4.2, new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(30,45,15,0.45)'], [1, 'rgba(30,45,15,0)']]), transparent:true, depthWrite:false }), 0.01);
+flatDisc(3.4, new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(30,45,15,0.45)'], [1, 'rgba(30,45,15,0)']]), transparent:true, depthWrite:false }), 0.01);
 
 /* ── 稀有度光效：木片周圍的地面光暈、光圈、上升光點 ── */
 const fx = { color:new THREE.Color(RARITY.R.color), burst:0, level:0.4 };
 const glowMat = new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(255,255,255,0.55)'], [0.55, 'rgba(255,255,255,0.12)'], [1, 'rgba(255,255,255,0)']]),
   color:fx.color, transparent:true, depthWrite:false, opacity:0.5 });
-flatDisc(8, glowMat, -SLAB_T - 0.01);
+flatDisc(6.6, glowMat, -SLAB_T - 0.01);
 const ringMat = new THREE.MeshBasicMaterial({ color:fx.color, transparent:true, opacity:0.75, depthWrite:false, side:THREE.DoubleSide });
-const ring = new THREE.Mesh(new THREE.RingGeometry(3.05, 3.12, 128), ringMat);
+const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.66, 128), ringMat);
 ring.rotation.x = -Math.PI / 2; ring.position.y = -SLAB_T;
 scene.add(ring);
-const ring2 = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.33, 6, 1), ringMat);
+const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.84, 2.87, 6, 1), ringMat);
 ring2.rotation.x = -Math.PI / 2; ring2.position.y = -SLAB_T;
 scene.add(ring2);
 
 const P = 90;
 const pPos = new Float32Array(P * 3), pSpeed = new Float32Array(P);
 function seedParticle(k, randomY){
-  const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 1.8;
+  const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * 1.5;
   pPos[k * 3] = Math.cos(a) * r;
   pPos[k * 3 + 1] = randomY ? Math.random() * 3.2 : 0;
   pPos[k * 3 + 2] = Math.sin(a) * r;
@@ -617,7 +640,8 @@ function resize(){
   camera.aspect = w / h;
   const portrait = camera.aspect < 0.9;
   // 直式螢幕把鏡頭拉遠一點，並把模型往上移，避開下方文字與卡片
-  view.radius = portrait ? 13.5 : 9;
+  // 螢幕越窄，鏡頭越遠，展台才不會被裁掉或被卡片蓋住
+  view.radius = portrait ? Math.max(14, 9.6 / camera.aspect) : 9 * Math.max(1, 1.55 / camera.aspect);
   camera.setViewOffset(w, h, 0, portrait ? h * 0.17 : 0, w, h);
   camera.updateProjectionMatrix();
 }
