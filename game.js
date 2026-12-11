@@ -716,6 +716,7 @@ function makeOne(o){
 const shroomBody = new THREE.Group(); shroom.add(shroomBody);
 let shroomParts = [], shroomSpores = null, shroomKind = '';
 const SHROOM_KINDS = ['single', 'cluster', 'parasol', 'family', 'cluster', 'single'];
+let myceliumMat = null, leafMat3 = null, bladeGeo3 = null;
 function buildShroom(gold){
   shroomBody.traverse(o => { if (o.geometry && !Object.values(bodyGeo).includes(o.geometry)) o.geometry.dispose(); });
   while (shroomBody.children.length) shroomBody.remove(shroomBody.children[0]);
@@ -758,6 +759,20 @@ function buildShroom(gold){
     m.scale.set(s * rnd(1, 1.6), s * (moss ? 0.5 : 0.8), s * rnd(1, 1.6));
     m.position.set(Math.cos(a) * d, s * 0.2, Math.sin(a) * d); m.rotation.y = rnd(0, 6);
     shroomBody.add(m);
+  }
+  // 根部往外爬的白色菌絲、一片落葉、幾根小草
+  const hyM = myceliumMat || (myceliumMat = new THREE.MeshStandardMaterial({ color:lin(0xf3efe2), roughness:0.9 }));
+  for (let k = 0; k < 9; k++){
+    const a = k / 9 * 6.28 + rnd(-0.3, 0.3), L = rnd(0.12, 0.22), pts = [];
+    for (let t = 0; t <= 4; t++){ const u = t / 4; pts.push(new THREE.Vector3(Math.cos(a + Math.sin(u * 5 + k) * 0.25) * (0.03 + L * u), 0.004, Math.sin(a + Math.sin(u * 5 + k) * 0.25) * (0.03 + L * u))); }
+    shroomBody.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.0028 * (1 - k % 3 * 0.2), 4), hyM));
+  }
+  const lf = new THREE.Mesh(new THREE.CircleGeometry(0.05, 7), leafMat3 || (leafMat3 = new THREE.MeshStandardMaterial({ color:lin(0xb9803e), roughness:1, side:THREE.DoubleSide })));
+  lf.scale.set(1, 0.5, 1); lf.rotation.set(-Math.PI / 2 + 0.15, 0, rnd(0, 6)); lf.position.set(rnd(-0.18, -0.12), 0.006, rnd(0.04, 0.14)); shroomBody.add(lf);
+  for (let k = 0; k < 6; k++){
+    const b = new THREE.Mesh(bladeGeo3 || (bladeGeo3 = new THREE.ConeGeometry(0.004, 0.09, 3).translate(0, 0.045, 0)), mossMat);
+    const a = rnd(0, 6.28), d = rnd(0.12, 0.19); b.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); b.rotation.set(rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)); b.scale.y = rnd(0.7, 1.4);
+    shroomBody.add(b);
   }
   // 從傘底慢慢飄出來的孢子
   const N = 26, sp = new Float32Array(N * 3);
@@ -1713,6 +1728,7 @@ const diorama = (function(){
   const mats = {};
   const mat = (c, o) => { const k = c + JSON.stringify(o || {}); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({ color:lin(c), roughness:0.95, flatShading:true }, o || {}))); };
   const leafMat = c => mat(c, { side:THREE.DoubleSide, roughness:0.8 });
+  const dk = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
   function jitter(g, amt, seed){
     const p = g.attributes.position;
     for (let k = 0; k < p.count; k++){
@@ -1749,23 +1765,52 @@ const diorama = (function(){
       f.rotation.x = (lean || 0.9) + rnd(-0.25, 0.25);   // 正的角度：葉尖往外、往下垂 f.scale.setScalar(rnd(0.75, 1.1));
       pivot.add(f); g.add(swayIt(pivot, 0.04, rnd(1.2, 1.8)));
     }
+    // 中間冒出兩三支還捲著的新芽（蕨類的招牌）
+    for (let k = 0; k < 2 + (Math.random() < 0.5 ? 1 : 0); k++){
+      const fh = new THREE.Group(), stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.3, 5), mat(dk(col, 1.15))); stem.position.y = 0.15; fh.add(stem);
+      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.013, 5, 10, Math.PI * 1.6), mat(dk(col, 1.15))); curl.position.set(0.03, 0.31, 0); curl.rotation.y = Math.PI / 2; fh.add(curl);
+      fh.rotation.set(rnd(-0.3, 0.3), k * 2.1, rnd(-0.3, 0.3)); g.add(fh);
+    }
     g.scale.setScalar(size);
     return g;
   }
   function rock(s, col){
-    const m = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(1, 1), 0.2, rnd(0, 9)), mat(col));
+    const m = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(1, 2), 0.16, rnd(0, 9)), mat(col));
     m.scale.set(s * rnd(0.9, 1.3), s * rnd(0.5, 0.8), s * rnd(0.8, 1.1)); m.rotation.y = rnd(0, 6);
+    // 旁邊黏一顆小一點的石頭、一兩顆碎石，看起來像自然散落的石堆
+    const b = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(0.5, 1), 0.2, rnd(0, 9)), mat(dk(col, 0.86)));
+    b.position.set(rnd(0.6, 0.9), -0.35, rnd(-0.5, 0.5)); b.rotation.set(rnd(0, 3), rnd(0, 3), 0); m.add(b);
+    for (let k = 0; k < 2; k++){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), mat(col)); c.position.set(rnd(-1.2, -0.8), -0.7, rnd(-0.6, 0.6)); c.rotation.set(rnd(0, 3), rnd(0, 3), 0); m.add(c); }
     return m;
   }
   function moss(s, col){
     const m = new THREE.Mesh(jitter(new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0.18, rnd(0, 9)), mat(col));
-    m.scale.set(s, s * 0.45, s * rnd(0.7, 1)); return m;
+    m.scale.set(s, s * 0.45, s * rnd(0.7, 1));
+    // 苔蘚上冒出細細的孢子體：一根細柄頂著小蒴
+    for (let k = 0; k < 7; k++){
+      const a = rnd(0, 6.28), r = rnd(0, 0.6), sp = new THREE.Group();
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.22, 4), mat(0xb08a3a)); st.position.y = 0.11; sp.add(st);
+      const cp = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), mat(0x8a5a2a)); cp.scale.y = 1.6; cp.position.y = 0.23; sp.add(cp);
+      sp.position.set(Math.cos(a) * r, Math.sqrt(1 - r * r) * 0.95, Math.sin(a) * r); sp.scale.set(1 / s, 1 / (s * 0.45), 1 / s).multiplyScalar(s * 0.9); sp.rotation.set(rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3));
+      m.add(sp);
+    }
+    return m;
   }
   // 倒木：躺著的空心樹幹，切口看得到年輪
   function log(len, r, bark, wood){
     const g = new THREE.Group();
     const body = new THREE.Mesh(jitter(new THREE.CylinderGeometry(r, r * 1.08, len, 12, 6, true), 0.07, rnd(0, 9)), mat(bark, { side:THREE.DoubleSide }));
     body.rotation.z = Math.PI / 2; g.add(body);
+    // 樹皮上一條條隆起的紋路
+    for (let k = 0; k < 7; k++){
+      const a = k / 7 * Math.PI * 2 + rnd(-0.2, 0.2), rib = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.07, r * 0.09, len * rnd(0.55, 0.9), 4), mat(dk(bark, 0.8)));
+      rib.rotation.z = Math.PI / 2; rib.position.set(rnd(-0.1, 0.1) * len, Math.cos(a) * r * 1.01, Math.sin(a) * r * 1.01); g.add(rib);
+    }
+    // 斷掉的枝幹殘根
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.32, r * 0.9, 7), mat(bark)); stub.position.set(len * rnd(-0.25, 0.15), r * 1.25, r * 0.2); stub.rotation.set(0.35, 0, -0.5); g.add(stub);
+    const stubTop = new THREE.Mesh(new THREE.CircleGeometry(r * 0.21, 7), mat(wood)); stubTop.position.set(0, r * 0.451, 0); stubTop.rotation.x = -Math.PI / 2; stub.add(stubTop);
+    // 頂上長了一片苔
+    const mo = new THREE.Mesh(jitter(new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0.15, rnd(0, 9)), mat(0x6a8f38)); mo.scale.set(len * 0.22, r * 0.25, r * 0.7); mo.position.set(len * rnd(0, 0.25), r * 0.9, 0); g.add(mo);
     [-1, 1].forEach(sd => {
       const cap = new THREE.Mesh(new THREE.RingGeometry(r * 0.45, r * 0.98, 12), mat(wood, { side:THREE.DoubleSide }));
       cap.rotation.y = Math.PI / 2; cap.position.x = sd * len / 2; g.add(cap);
@@ -1882,6 +1927,13 @@ const diorama = (function(){
     const b = new THREE.Mesh(jitter(new THREE.CylinderGeometry(r, r * 1.25, h, 12, 3), 0.06, rnd(0, 9)), mat(bark)); b.position.y = h / 2; g.add(b);
     const top = new THREE.Mesh(new THREE.CircleGeometry(r * 0.96, 12), mat(wood)); top.rotation.x = -Math.PI / 2; top.position.y = h + 0.002; g.add(top);
     const core = new THREE.Mesh(new THREE.RingGeometry(r * 0.3, r * 0.36, 12), mat(bark)); core.rotation.x = -Math.PI / 2; core.position.y = h + 0.004; g.add(core);
+    // 年輪多畫幾圈、邊緣一圈樹皮
+    [0.55, 0.72, 0.86].forEach(f => { const rg = new THREE.Mesh(new THREE.RingGeometry(r * f, r * (f + 0.025), 16), mat(bark)); rg.rotation.x = -Math.PI / 2; rg.position.y = h + 0.003; g.add(rg); });
+    // 往四周抓地的樹根
+    for (let k = 0; k < 5; k++){
+      const a = k / 5 * Math.PI * 2 + rnd(-0.3, 0.3), root = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, r * 1.3, 6), mat(bark));
+      const pv = new THREE.Group(); pv.rotation.y = -a; root.rotation.z = -1.25; root.position.set(r * 1.05, r * 0.12, 0); pv.add(root); g.add(pv);
+    }
     return g;
   }
   const put = (g, o, off, r, y, rotY) => { const [x, z] = at(off, r); o.position.set(x, y || 0, z); if (rotY !== undefined) o.rotation.y = rotY; g.add(o); return o; };
@@ -2417,6 +2469,9 @@ const pupa3d = (function(){
     for (let k = 0; k < 26; k++){
       const [x, z] = spot(12, 24, Math.PI * 1.02, Math.PI * 1.98), t = new THREE.Group(), h = rnd(3, 5.5);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, h, 7), bark); trunk.position.y = h / 2; t.add(trunk);
+      for (let b = 0; b < 4; b++){ const rt = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 5), bark), pv = new THREE.Group(); rt.rotation.z = -1.2; rt.position.set(0.3, 0.08, 0); pv.add(rt); pv.rotation.y = b * 1.57 + rnd(-0.3, 0.3); t.add(pv); }
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.2, 5), bark); br.position.set(0.35, h * 0.62, 0); br.rotation.z = -0.9; t.add(br);
+      const bc = new THREE.Mesh(crown, leafs[(k + 2) % 4]); bc.position.set(0.85, h * 0.62 + 0.45, 0); bc.scale.setScalar(0.6); t.add(bc);
       for (let b = 0; b < 3; b++){ const c = new THREE.Mesh(crown, leafs[(k + b) % 4]); c.position.set(rnd(-0.5, 0.5), h + b * 0.7 - 0.2, rnd(-0.4, 0.4)); c.scale.setScalar(rnd(0.9, 1.5) * (1 - b * 0.2)); t.add(c); }
       t.position.set(x, 0, z); t.rotation.y = rnd(0, 6); sc.add(t);
     }
@@ -2425,7 +2480,12 @@ const pupa3d = (function(){
     const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 2.2, 9, 1, true, 0, Math.PI), M(0x6f9a3e, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; sc.add(moss);
     // 石頭
     const rockG = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.18), rockM = [M(0x8a8a7a), M(0x76786a), M(0x9a9682)];
-    for (let k = 0; k < 14; k++){ const [x, z] = spot(1.9, 7, 0, Math.PI * 2), r = new THREE.Mesh(rockG, rockM[k % 3]), s = rnd(0.12, 0.42); r.scale.set(s * rnd(1, 1.6), s * rnd(0.6, 1), s); r.position.set(x, s * 0.3, z); r.rotation.y = rnd(0, 6); sc.add(r); }
+    const capRock = M(0x6f9a3c), capG2 = new THREE.SphereGeometry(0.8, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+    for (let k = 0; k < 14; k++){
+      const [x, z] = spot(1.9, 7, 0, Math.PI * 2), r = new THREE.Mesh(rockG, rockM[k % 3]), s = rnd(0.12, 0.42); r.scale.set(s * rnd(1, 1.6), s * rnd(0.6, 1), s); r.position.set(x, s * 0.3, z); r.rotation.y = rnd(0, 6); sc.add(r);
+      if (k % 2 === 0){ const c = new THREE.Mesh(capG2, capRock); c.position.y = 0.62; c.scale.set(0.9, 0.4, 0.9); r.add(c); }   // 半數石頭頂上長苔
+      for (let b = 0; b < 2; b++){ const pb = new THREE.Mesh(rockG, rockM[(k + b + 1) % 3]), ps = s * rnd(0.2, 0.35); pb.scale.set(ps, ps * 0.7, ps); pb.position.set(x + rnd(-1, 1) * s * 1.6, ps * 0.3, z + rnd(-1, 1) * s * 1.6); sc.add(pb); }
+    }
     // 蕨類：一片片往外彎的葉子
     const frond = new THREE.ConeGeometry(0.11, 1.1, 4); frond.translate(0, 0.55, 0); frond.scale(1, 1, 0.25);
     const fernM = [M(0x5f9438), M(0x7aab45)];
@@ -2596,6 +2656,13 @@ const pupa3d = (function(){
       s.scale.setScalar(0.12 - k * 0.0085);
       g.add(s);
     }
+    // 腹部兩側一排氣孔（蛹也是用氣孔呼吸），尾端一根小刺
+    const spirM = new THREE.MeshStandardMaterial({ color:0x2a1a0c, roughness:0.6, clippingPlanes:[plane], side:THREE.DoubleSide });
+    [0.23, 0.37, 0.51, 0.65, 0.79].forEach(y => [-1, 1].forEach(sd => {
+      const sp = new THREE.Mesh(geo.knob, spirM), r = profR(y);
+      sp.position.set(sd * r * 0.92, y, r * 0.38); sp.scale.set(0.012, 0.022, 0.012); g.add(sp);
+    }));
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 6), m.ring); tail.position.y = -0.05; tail.rotation.x = Math.PI; g.add(tail);
     [-1, 1].forEach(sd => {
       const pad = new THREE.Mesh(geo.pad, m.pad);
       pad.scale.set(0.55, 1.55, 0.42); pad.position.set(sd * 0.27, 0.8, 0.36);
@@ -3941,14 +4008,55 @@ const arena = (function(){
   // 幾塊小石頭、草叢讓地面不單調
   const stoneMat = new THREE.MeshStandardMaterial({ color:lin(0x7d7f78), roughness:0.95, flatShading:true });
   [[-4.6, 2.2, 0.45], [5.2, -2.4, 0.6], [3.3, 2.9, 0.32], [-2.6, -2.8, 0.4], [6.6, 1.6, 0.36]].forEach(([x, z, s]) => {
-    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), stoneMat); m.position.set(x, s * 0.45, z); m.scale.y = 0.6; m.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); sc.add(m);
+    const geo = new THREE.IcosahedronGeometry(s, 2), p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++){ const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.14 * Math.sin(X * 9 + Z * 5) * Math.cos(Y * 7 - X * 4); p.setXYZ(k, X * n, Y * n, Z * n); }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, stoneMat); m.position.set(x, s * 0.3, z); m.scale.y = 0.6; m.rotation.y = rnd(0, 3); sc.add(m);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(s * 0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:lin(0x6a9238), roughness:1, flatShading:true }));
+    cap.position.set(x, s * 0.3 + s * 0.42, z); cap.scale.y = 0.35; sc.add(cap);
   });
   const grassMat = new THREE.MeshStandardMaterial({ color:lin(0x5f9a2e), roughness:1, side:THREE.DoubleSide });
-  for (let k = 0; k < 40; k++){
-    const a = Math.random() * Math.PI * 2, r = rnd(2.2, 7), x = Math.cos(a) * r * 1.5, z = Math.sin(a) * r * 0.75;
-    if (Math.abs(z) < 1.3 && Math.abs(x) < 6.5) continue;
-    const blade = new THREE.Mesh(new THREE.ConeGeometry(rnd(0.05, 0.09), rnd(0.35, 0.8), 3), grassMat);
-    blade.position.set(x, 0.2, z); blade.rotation.set(rnd(-0.3, 0.3), rnd(0, 3), rnd(-0.3, 0.3)); sc.add(blade);
+  const freeAt = (x, z) => !(Math.abs(z) < 1.3 && Math.abs(x) < 6.5);
+  {
+    // 草：同一片草葉畫很多次，一叢叢長在木頭四周
+    const bladeG = new THREE.ConeGeometry(0.06, 0.6, 3); bladeG.translate(0, 0.3, 0);
+    const gI = new THREE.InstancedMesh(bladeG, grassMat, 420), o = new THREE.Object3D(), c = new THREE.Color();
+    const gCols = [0x5f9a2e, 0x6fae3a, 0x4f8a28, 0x86b84a].map(lin);
+    let n = 0;
+    for (let t = 0; t < 2000 && n < 420; t++){
+      const a = Math.random() * Math.PI * 2, r = rnd(1.6, 8), cx = Math.cos(a) * r * 1.5, cz = Math.sin(a) * r * 0.75;
+      if (!freeAt(cx, cz)) continue;
+      for (let b = 0; b < 6 && n < 420; b++, n++){
+        o.position.set(cx + rnd(-0.18, 0.18), 0, cz + rnd(-0.18, 0.18)); o.rotation.set(rnd(-0.45, 0.45), rnd(0, 6), rnd(-0.45, 0.45)); o.scale.set(1, rnd(0.6, 1.5), 1); o.updateMatrix();
+        gI.setMatrixAt(n, o.matrix); gI.setColorAt(n, c.copy(gCols[n % 4]));
+      }
+    }
+    gI.count = n; sc.add(gI);
+    // 落葉
+    const leafG = new THREE.CircleGeometry(0.12, 6); leafG.scale(1, 0.5, 1); leafG.rotateX(-Math.PI / 2);
+    const lI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness:1, side:THREE.DoubleSide }), 160), lCols = [0xb9803e, 0x9a6a33, 0xcfa24e, 0x7d8f3a, 0x8c4f2a].map(lin);
+    for (let k = 0; k < 160; k++){
+      let x, z; do { const a = Math.random() * Math.PI * 2, r = rnd(1.2, 7.5); x = Math.cos(a) * r * 1.5; z = Math.sin(a) * r * 0.75; } while (Math.abs(z) < 0.85 && Math.abs(x) < 5.6);
+      o.position.set(x, 0.01 + k * 0.00005, z); o.rotation.set(rnd(-0.2, 0.2), rnd(0, 6), rnd(-0.2, 0.2)); o.scale.setScalar(rnd(0.7, 1.5)); o.updateMatrix();
+      lI.setMatrixAt(k, o.matrix); lI.setColorAt(k, c.copy(lCols[k % 5]));
+    }
+    sc.add(lI);
+    // 蕨類
+    const frond = new THREE.ConeGeometry(0.13, 1.2, 4); frond.translate(0, 0.6, 0); frond.scale(1, 1, 0.22);
+    const fernMs = [0x5f9438, 0x77a845].map(h => new THREE.MeshStandardMaterial({ color:lin(h), roughness:0.9, flatShading:true }));
+    [[-6.2, -2.6, 1.1], [6.9, -2.2, 1.2], [-7.4, 1.8, 0.9], [4.6, -3.4, 0.8], [-3.6, -3.6, 0.85], [8.2, 0.4, 0.9]].forEach(([x, z, sz]) => {
+      const f = new THREE.Group();
+      for (let b = 0; b < 8; b++){ const l = new THREE.Mesh(frond, fernMs[b % 2]); l.rotation.y = b / 8 * Math.PI * 2 + rnd(-0.2, 0.2); l.rotateX(rnd(0.75, 1.1)); f.add(l); }
+      f.position.set(x, 0, z); f.scale.setScalar(sz); sc.add(f);
+    });
+    // 小香菇
+    const capG = new THREE.SphereGeometry(0.14, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), stemG = new THREE.CylinderGeometry(0.035, 0.045, 0.2, 8);
+    const capMs = [0xd8b58a, 0xc9774f].map(h => new THREE.MeshStandardMaterial({ color:lin(h), roughness:0.8 })), stemM = new THREE.MeshStandardMaterial({ color:lin(0xf1ead6), roughness:0.9 });
+    [[-5.4, 1.6], [-5.1, 1.9], [5.8, 1.5], [2.4, -2.1], [2.6, -2.35]].forEach(([x, z], k) => {
+      const m = new THREE.Group(), st = new THREE.Mesh(stemG, stemM); st.position.y = 0.1; m.add(st);
+      const cp = new THREE.Mesh(capG, capMs[k % 2]); cp.position.y = 0.19; cp.scale.y = 0.7; m.add(cp);
+      m.position.set(x, 0, z); m.scale.setScalar(rnd(0.8, 1.5)); sc.add(m);
+    });
   }
   // 木頭：樹皮（直條紋 + 苔蘚斑）＋兩端的年輪
   const LOG_L = 11, LOG_R = 0.8, LOG_Y = LOG_R * 0.92, TOP = LOG_Y + LOG_R;
@@ -3969,6 +4077,31 @@ const arena = (function(){
   });
   const capMat = new THREE.MeshStandardMaterial({ map:rings, roughness:0.9 });
   [-1, 1].forEach(s => { const cap = new THREE.Mesh(new THREE.CircleGeometry(LOG_R * (s < 0 ? 1 : 1.05), 30), capMat); cap.position.set(s * LOG_L / 2, LOG_Y, 0); cap.rotation.y = s * Math.PI / 2; sc.add(cap); });
+  {
+    // 木頭的細節：樹瘤、側面的層孔菌、兩側的苔蘚團、斷枝殘根（都不放在頂上，甲蟲才不會踩到）
+    const knotM = new THREE.MeshStandardMaterial({ color:lin(0x5e3a1e), roughness:1, flatShading:true });
+    const fungM = [0xe6cf98, 0xd2a868].map(h => new THREE.MeshStandardMaterial({ color:lin(h), roughness:0.85 }));
+    const mossM = new THREE.MeshStandardMaterial({ color:lin(0x6a9a3a), roughness:1, flatShading:true });
+    const sideAt = (x, ang, out) => new THREE.Vector3(x, LOG_Y + Math.cos(ang) * LOG_R * out, Math.sin(ang) * LOG_R * out);
+    [[-3.6, 1.2], [1.4, 1.5], [3.9, -1.3], [-1.2, -1.6], [4.8, 1.9]].forEach(([x, a]) => {
+      const k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), knotM); k.position.copy(sideAt(x, a, 0.98)); k.scale.set(1.3, 1, 0.8); sc.add(k);
+    });
+    [[-4.2, 1.75, 0.26], [-3.85, 1.95, 0.18], [2.6, 2.05, 0.22], [0.4, -1.9, 0.24], [0.75, -2.05, 0.16]].forEach(([x, a, r], k) => {
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, r * 0.22, 14, 1, false, 0, Math.PI), fungM[k % 2]);
+      f.position.copy(sideAt(x, a, 1)); f.rotation.set(0, a > 0 ? -Math.PI / 2 : Math.PI / 2, 0); sc.add(f);
+    });
+    [[-2.2, 1.85, 0.55], [3.1, -1.95, 0.5], [-4.9, -1.7, 0.4], [1.9, 1.7, 0.35]].forEach(([x, a, sz]) => {
+      const g = new THREE.SphereGeometry(1, 10, 5), p = g.attributes.position;
+      for (let k = 0; k < p.count; k++){ const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.2 * Math.sin(X * 6 + Z * 4); p.setXYZ(k, X * n, Y * n, Z * n); }
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mossM); m.position.copy(sideAt(x, a, 0.92)); m.scale.set(sz, sz * 0.45, sz * 0.35); m.rotation.x = a; sc.add(m);
+    });
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.7, 8), new THREE.MeshStandardMaterial({ map:bark, roughness:0.95 }));
+    stub.position.copy(sideAt(-0.6, -1.35, 1.05)); stub.rotation.x = -1.35; sc.add(stub);
+    // 木頭底下的落枝
+    const twigM = new THREE.MeshStandardMaterial({ color:lin(0x6b4a2c), roughness:1 });
+    [[-5.8, 1.3, 0.4], [5.2, -1.4, -0.7], [6.3, 1.1, 1.2]].forEach(([x, z, r]) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.3, 5), twigM); t.rotation.set(Math.PI / 2, 0, r); t.position.set(x, 0.04, z); sc.add(t); });
+  }
   // 甲蟲腳下的影子
   const shadowTex = radialTexture([[0, 'rgba(25,14,4,0.55)'], [1, 'rgba(25,14,4,0)']]);
   // 撞擊時飛出的木屑
@@ -5771,6 +5904,24 @@ const makeBreedRoom = function(){
     map:glowTex(128, 64, g => { const a = g.createRadialGradient(64, 32, 4, 64, 32, 60); a.addColorStop(0, '#fff'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.save(); g.scale(1, 0.5); g.fillRect(0, 0, 128, 128); g.restore(); }) });
   const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), patchMat); patch.rotation.x = -Math.PI / 2; patch.position.set(-2.0, 0.006, -0.2); sc.add(patch);
   const moon = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color:0xfff2c8, toneMapped:false })); moon.position.set(0.5, 0.7, 0.01); win.add(moon);
+  // 窗外的樹影和遠山、窗台、兩片窗簾
+  const outM = new THREE.MeshBasicMaterial({ color:0x6f9a78, toneMapped:false, transparent:true, opacity:0.55 });
+  const hill = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20, 0, Math.PI), outM); hill.scale.set(1, 0.32, 1); hill.position.set(0.3, -1.3, 0.005); win.add(hill);
+  [[-0.65, -0.55, 0.42], [-0.25, -0.75, 0.3], [0.75, -0.7, 0.36]].forEach(([x, y, r]) => {
+    const tr = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.6), outM); tr.position.set(x, y - r * 0.6, 0.006); win.add(tr);
+    const cr = new THREE.Mesh(new THREE.CircleGeometry(r, 9), outM); cr.position.set(x, y + r * 0.35, 0.007); win.add(cr);
+  });
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.09, 0.3), M(0x9a7a56)); sill.position.set(0, -1.42, 0.14); win.add(sill);
+  const curtM = M(0xd9cfae, { side:THREE.DoubleSide });
+  [-1, 1].forEach(sd => {
+    const g = new THREE.PlaneGeometry(0.62, 2.95, 10, 1), cp = g.attributes.position;
+    for (let k = 0; k < cp.count; k++){ const x = cp.getX(k), y = cp.getY(k); cp.setZ(k, Math.sin(x * 22) * 0.05 * (0.6 + 0.4 * (0.5 - y / 3))); cp.setX(k, x * (0.75 + 0.25 * (y / 2.95 + 0.5))); }
+    g.computeVertexNormals();
+    const c = new THREE.Mesh(g, curtM); c.position.set(sd * 1.36, 0.02, 0.16); win.add(c);
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 5, 12), M(0xa9845a)); tie.position.set(sd * 1.36, -0.45, 0.2); tie.scale.set(1.3, 0.5, 1); win.add(tie);
+  });
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.3, 8), M(0x5a4430)); rod.rotation.z = Math.PI / 2; rod.position.set(0, 1.5, 0.18); win.add(rod);
+  [-1, 1].forEach(sd => { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x5a4430)); f.position.set(sd * 1.67, 1.5, 0.18); win.add(f); });
   const woodM = M(0xc8915a), woodD = M(0x6e4a2c);
   // 層架下方的護牆板和腰線，牆面才不會空一大片
   const wains = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), M(0x3e3022)); wains.position.set(0, -1.45, -1.08); sc.add(wains);
@@ -5787,9 +5938,16 @@ const makeBreedRoom = function(){
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.32, 16, 1, true), M(0x4a6a3a, { side:THREE.DoubleSide })); shade.position.set(-0.12, 1.9, 0.3); shade.rotation.z = 0.5; lampG.add(shade);
   const bulbMat = new THREE.MeshBasicMaterial({ color:0xfff0c8, toneMapped:false });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), bulbMat); bulb.position.set(-0.18, 1.8, 0.33); lampG.add(bulb);
+  // 檯燈的關節、開關、電線
+  [0.08, 1.92].forEach(y => { const j = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), lampMetal); j.position.y = y; lampG.add(j); });
+  const sw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.06), M(0xd8c8a0)); sw.position.set(0.12, 0.08, 0.12); lampG.add(sw);
+  const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.18, 0.03, -0.1), new THREE.Vector3(0.5, 0.01, -0.3), new THREE.Vector3(0.7, -0.05, -0.5), new THREE.Vector3(0.75, -0.6, -0.55)]), 16, 0.012, 5), M(0x222018)); lampG.add(cord);
   // 小盆栽，房間比較有生活感
   const pot = new THREE.Group(); pot.position.set(-4.6, -1.44, -0.45); sc.add(pot);
   const potM = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.36, 12), M(0xb8673e)); potM.position.y = 0.18; pot.add(potM);
+  const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 16), M(0xa85d36)); potRim.rotation.x = Math.PI / 2; potRim.position.y = 0.36; pot.add(potRim);
+  const potSoil = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14), M(0x3a2a1c)); potSoil.rotation.x = -Math.PI / 2; potSoil.position.y = 0.33; pot.add(potSoil);
+  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.04, 14), M(0xa85d36)); saucer.position.y = 0.02; pot.add(saucer);
   const leafG = new THREE.SphereGeometry(1, 6, 4);
   for (let k = 0; k < 7; k++){ const lf = new THREE.Mesh(leafG, M(k % 2 ? 0x5a9a3a : 0x6aaa44)); lf.scale.set(0.07, 0.26, 0.03); lf.position.set(Math.cos(k) * 0.09, 0.55, Math.sin(k) * 0.09); lf.rotation.set(Math.sin(k * 2) * 0.6, k, Math.cos(k) * 0.6); pot.add(lf); }
 
