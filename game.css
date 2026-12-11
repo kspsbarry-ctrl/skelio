@@ -1638,6 +1638,7 @@ html body .info-more{ padding-top:6px; padding-bottom:6px; margin-top:-5px; marg
   html body .weekly{ display:none; }
   html body .nav{ width:min(380px, 48vw); gap:6px; }
   html body .pull, html body .pull10{ height:46px; }
+  html body .pull10 .p10-t{ display:none; }   /* 矮的橫向畫面：「×10」已經說明是十連，省一行讓「還差 N」不被切掉 */
   html body .pull{ font-size:18px; }
   html body .tray{ padding:6px 6px 5px; }
   html body .tray .dexhead{ margin-bottom:4px; }
@@ -1977,4 +1978,11 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   .sm-track{ height:24px; }
   .sm-mv.tip::before{ bottom:-8px; font-size:9px; }
   .sm-label small{ display:none; }
+}
+/* 窄的橫向手機（例如 iPhone SE 橫放）：資訊欄只有 280px 寬，購買只留「購買 + 價格」，分享、打光只留圖示 */
+@media (max-height:520px) and (min-aspect-ratio:4/3) and (max-width:760px){
+  html body #info .row #buy .lg{ display:none; }
+  html body #info .row :is(#share, #lamp) > span{ display:none; }
+  html body #info .row :is(#share, #lamp){ padding:0 12px; }
+  html body .cab-btn .cab-t{ white-space:nowrap; letter-spacing:.04em; }
 }
