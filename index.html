@@ -717,14 +717,16 @@ const camFit = { radius:9, shift:0, tRadius:9, tShift:0, snap:true };
 function fitCamera(){
   const w = window.innerWidth, h = window.innerHeight, aspect = w / h;
   const short = aspect >= 0.9 && h <= 520;   // 手機橫拿
-  if (aspect >= 0.9 && !short){
+  // 視窗不夠寬時（例如 800×600），右下的開箱按鈕和卡片會伸到畫面中央，展台要改放到它們上方
+  const navCrowds = aspect >= 0.9 && document.querySelector('.nav').getBoundingClientRect().left < w * 0.55;
+  if (aspect >= 0.9 && !short && !navCrowds){
     camFit.tRadius = 9 * Math.max(1, 1.55 / aspect);   // 螢幕越窄，鏡頭越遠，展台才不會被卡片蓋住
     camFit.tShift = 0;
     return;
   }
   const topB = document.querySelector('.top').getBoundingClientRect().bottom;
   // 直式：下方整塊資訊；橫拿：右下的開箱按鈕與卡片
-  const botT = document.querySelector(short ? '.nav' : '.bottom').getBoundingClientRect().top;
+  const botT = document.querySelector(short || navCrowds ? '.nav' : '.bottom').getBoundingClientRect().top;
   const free = Math.max(h * 0.28, botT - topB);
   const k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // 每單位距離看得到的高度
   camFit.tRadius = Math.max(3.3 * h / (k * free), 4.2 / (k * aspect));
