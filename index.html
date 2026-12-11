@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261213o">
+<link rel="stylesheet" href="game.css?v=20261213q">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -200,6 +200,7 @@
       <div class="tools navfoot">
         <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
         <button class="tool" id="sumoBtn" type="button" title="甲蟲相撲（S）：讓收集到的甲蟲上場比力氣" aria-label="甲蟲相撲"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i><span>相撲</span><small id="sumoLeft"></small></button>
+        <button class="tool" id="exBtn" type="button" title="探險：遠征、相撲聯賽、標本館參觀、時段限定" aria-label="探險"><i class="ico" style="--i:url(assets/icons/icon-25.png)"></i><span>探險</span><small id="exLeft"></small></button>
         <button class="cab-btn" id="cabBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tray" title="打開標本櫃（C）">
           <i class="cab-art" aria-hidden="true"><i class="cab-d"></i><i class="cab-d"></i></i>
           <span class="cab-t">標本櫃<b id="cabCount"></b></span>
@@ -222,7 +223,7 @@
 </div>
 
 <div class="status" id="status">LOADING</div>
-<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · S 相撲 · C 標本櫃</div>
+<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · S 相撲 · E 探險 · C 標本櫃</div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="srSay" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -292,6 +293,13 @@
     <div class="bk-row"><button class="btn go" id="bkExport" type="button">匯出備份碼</button><button class="btn" id="bkImport" type="button">匯入備份碼</button></div>
     <textarea class="bk-text" id="bkText" hidden spellcheck="false" autocomplete="off" aria-label="備份碼" placeholder="把備份碼貼在這裡"></textarea>
     <div class="bk-row" id="bkApplyRow" hidden><button class="btn go" id="bkApply" type="button">用這個備份碼還原</button></div>
+  </div>
+</div>
+<div class="modal" id="exModal" aria-hidden="true">
+  <div class="sheet ex-sheet" role="dialog" aria-label="探險">
+    <div class="m-head"><b><i class="ico" style="--i:url(assets/icons/icon-25.png)"></i>探險</b><button class="btn" id="exClose" type="button">關閉</button></div>
+    <div class="ex-tabs" id="exTabs" role="tablist"><button type="button" data-tab="trip">遠征</button><button type="button" data-tab="league">聯賽</button><button type="button" data-tab="museum">標本館</button><button type="button" data-tab="time">限定</button></div>
+    <div class="ex-body" id="exBody"></div>
   </div>
 </div>
 <div class="modal" id="achModal" aria-hidden="true">
@@ -393,6 +401,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261213p"></script>
+<script defer src="game.js?v=20261213r"></script>
 </body>
 </html>

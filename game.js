@@ -104,7 +104,7 @@ const RING_MS = 1300;                          // 光圈縮一次的時間
 const SHINY_RATE = { miss:0.03, good:0.06, perfect:0.15 };   // 每隻標本出現異色的機率
 const JUDGE_SPORES = { miss:0, good:5, perfect:20 };
 // 異色個體的色調（依標本輪流分配）：萊姆、金、天藍、玫瑰
-const SHINY_TINTS = [['萊姆', 0x9be15d], ['金', 0xe8c25a], ['天藍', 0x7cc6e0], ['玫瑰', 0xe39ab0]];
+const SHINY_TINTS = [['萊姆', 0x9be15d], ['金', 0xe8c25a], ['天藍', 0x7cc6e0], ['玫瑰', 0xe39ab0], ['月光', 0xb6a6ff]];   // 月光：只在夜裡出現
 
 /* ── 系列收集：收齊一個系列就送孢子 ── */
 const SERIES = [
@@ -940,7 +940,7 @@ function setSilhouette(group, on){
 }
 
 /* 異色個體：把甲殼染上色調，帶一點珍珠光 */
-// 每一種都有 4 種異色可以收；收過的顏色記成位元
+// 每一種都有 5 種異色（第 5 種「月光」只在夜裡出現）可以收；收過的顏色記成位元
 function shinyMask(i){
   const k = keyOf(specimens[i]);
   if (save.shiny[k] && !save.shinyT[k]) save.shinyT[k] = 1 << (i % SHINY_TINTS.length);   // 舊存檔：原本那一色
@@ -2546,6 +2546,7 @@ function drawIndex(){
   let rar = roll < RARITY.SSR.rate ? 'SSR' : roll < RARITY.SSR.rate + RARITY.SR.rate ? 'SR' : 'R';
   if (rar === 'R' && save.pity >= PITY - 1) rar = 'SR';   // 保底
   if (rar === 'R' && !save.pulls) rar = 'SR';              // 第一抽保證 SR 以上
+  if (rar === 'R' && timeBuff().weekend && Math.random() < 0.15) rar = 'SR';   // 週末加碼
   let pool = specimens.map((s, i) => i).filter(i => rarityOf(specimens[i]) === rar);
   if (!pool.length) pool = specimens.map((s, i) => i);
   let i = pool[Math.floor(Math.random() * pool.length)];
@@ -2650,7 +2651,7 @@ function rollShiny(results, j){
     if (Math.random() >= SHINY_RATE[j]) return;
     const k = keyOf(specimens[r.i]), m = shinyMask(r.i);
     r.shiny = true;
-    r.tint = Math.floor(Math.random() * SHINY_TINTS.length);
+    r.tint = timeBuff().night && Math.random() < 0.4 ? MOON_TINT : Math.floor(Math.random() * 4);
     r.shinyNew = !(m & (1 << r.tint));
     save.shinyT[k] = m | (1 << r.tint);
     save.shinyPick[k] = r.tint;
@@ -4053,6 +4054,7 @@ window.addEventListener('keydown', e => {
   if (breedModal.classList.contains('on')){ if (e.key === 'Escape') closeBreed(); return; }
   if (achModal.classList.contains('on')){ if (e.key === 'Escape') closeAch(); return; }
   if (bkModal.classList.contains('on')){ if (e.key === 'Escape') closeBk(); return; }
+  if (exModal.classList.contains('on')){ if (e.key === 'Escape') closeEx(); return; }
   if (ratesModal.classList.contains('on')){ if (e.key === 'Escape') closeRates(); return; }
   if (cabOpen){
     if (e.key === 'Escape' || e.key === 'c' || e.key === 'C'){ e.preventDefault(); setCab(false); }
@@ -4067,6 +4069,7 @@ window.addEventListener('keydown', e => {
   }
   if ((e.key === 'q' || e.key === 'Q') && !pulling){ startQuiz(); return; }
   if ((e.key === 's' || e.key === 'S') && !pulling && !e.ctrlKey && !e.metaKey){ openSumo(); return; }
+  if ((e.key === 'e' || e.key === 'E') && !pulling && !e.ctrlKey && !e.metaKey){ openEx(); return; }
   if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey){ setCab(true); return; }
   if (e.key === ' ' || e.key === 'Enter'){
     if (e.target && e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
@@ -4958,7 +4961,7 @@ function endBout(out){
   s.phase = 'end';
   sumoDraw();
   const win = s.pos > 0, draw = s.pos === 0;
-  const st = sumoState();
+  const st = sumoState(), lgMsg = s.tut ? '' : leagueAfter(win, draw, out);
   $('smMoves').hidden = true; $('smTiming').hidden = true;
   if (s.tut){ save.sumoTut = 1; s.tut = false; }
   if (!draw){
@@ -4997,7 +5000,7 @@ function endBout(out){
   checkAch();
   setTimeout(() => {
     if (sumo !== s) return;
-    $('smRes').innerHTML = html;
+    $('smRes').innerHTML = html + lgMsg;
     $('smAgain').textContent = win && s.g.kind === 'stage' && sumoStage !== s.g.n ? '挑戰下一位' : '再來一場';
     s.won = win;
     $('smEnd').hidden = false;
@@ -5072,13 +5075,21 @@ const ACH = [
   { id:'sumoAll', icon:'50', name:'踢館成功',     desc:'打贏道場全部 ' + SUMO_STAGES.length + ' 位對手', reward:500, test:() => !!(save.sumo && save.sumo.clear >= SUMO_STAGES.length) },
   { id:'sumoWeek', icon:'40', name:'本週最強',    desc:'打贏一次本週挑戰者',        reward:200,  test:() => !!(save.sumo && save.sumo.wk) },
   { id:'sumoBred', icon:'24', name:'自己養的最強', desc:'用飼育室養大的個體贏一場相撲', reward:200, test:() => !!(save.sumo && save.sumo.bredWin) },
-  { id:'sumoDare', icon:'47', name:'接下挑戰書',   desc:'打贏朋友的挑戰書',          reward:150,  test:() => !!(save.sumo && save.sumo.fr && Object.keys(save.sumo.fr).length) }
+  { id:'sumoDare', icon:'47', name:'接下挑戰書',   desc:'打贏朋友的挑戰書',          reward:150,  test:() => !!(save.sumo && save.sumo.fr && Object.keys(save.sumo.fr).length) },
+  { id:'ex1',     icon:'25', name:'出發探險',     desc:'第一次遠征回來',            reward:100,  test:() => !!(save.ex && save.ex.back >= 1) },
+  { id:'ex20',    icon:'41', name:'探險隊長',     desc:'遠征回來 20 次',            reward:400,  test:() => !!(save.ex && save.ex.back >= 20) },
+  { id:'lgSilver', icon:'17', name:'聯賽銀牌',    desc:'相撲聯賽打到銀牌',          reward:250,  test:() => !!(save.lg && save.lg.peak >= 15) },
+  { id:'lgTop',   icon:'50', name:'大關',         desc:'相撲聯賽打到最高段位「大關」', reward:800, test:() => !!(save.lg && save.lg.peak >= 42) },
+  { id:'vis1k',   icon:'39', name:'人氣標本館',   desc:'標本館累計收到 1,000 孢子門票', reward:300, test:() => !!(save.vis && save.vis.total >= 1000) },
+  { id:'moon',    icon:'37', name:'月光下的異色', desc:'得到一隻月光異色',          reward:300,  test:() => Object.values(save.shinyT || {}).some(m => m & (1 << 4)) },
+  { id:'shinyBred', icon:'48', name:'異色血統',   desc:'養出一隻異色個體',          reward:300,  test:() => save.breed.raised.some(r => r.sh != null) }
 ];
 const ACH_PROG = {
   dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), Math.ceil(N / 2)], dexAll:() => [ownedCount(), N],
   quiz10:() => [save.quizRight || 0, 10], streak3:() => [save.streak || 0, 3], pull30:() => [save.pulls || 0, 30],
   shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4],
-  sumo10:() => [(save.sumo && save.sumo.wins) || 0, 10], sumoAll:() => [(save.sumo && save.sumo.clear) || 0, SUMO_STAGES.length]
+  sumo10:() => [(save.sumo && save.sumo.wins) || 0, 10], ex20:() => [(save.ex && save.ex.back) || 0, 20], vis1k:() => [(save.vis && save.vis.total) || 0, 1000],
+  lgSilver:() => [(save.lg && save.lg.peak) || 0, 15], lgTop:() => [(save.lg && save.lg.peak) || 0, 42], sumoAll:() => [(save.sumo && save.sumo.clear) || 0, SUMO_STAGES.length]
 };
 function taskState(){
   if (save.taskDay !== dayStr(0) || !save.task){ save.taskDay = dayStr(0); save.task = { view:[], quiz:0, share:0, ig:0, got:{} }; }
@@ -5320,7 +5331,7 @@ function openRates(){
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
     + '</table><p class="rt-note">' + WOODS.map(w => 'Lv.' + w[2] + ' ' + w[1]).join('、') + '。點標本櫃右上角的館長牌換木材。</p>'
     + '<div class="m-sec">委託</div><p class="rt-note" style="margin-top:0">任務裡每天有三件委託：交出某種的卵、交出自己養到一定體長的成蟲、交出一顆優良以上的卵。交付後拿孢子和館長經驗，三件都交再 +50。多出來的卵和種蟲可以在這裡換成孢子。</p>'
-    + '<div class="m-sec">本週主題</div><p class="rt-note" style="margin-top:0">每週一換一種主題甲蟲。抽到牠那個稀有度時，有 30% 的機率直接是牠。異色每一種有 ' + SHINY_TINTS.length + ' 種顏色可以收：' + SHINY_TINTS.map(t => t[0]).join('、') + '。</p>';
+    + '<div class="m-sec">本週主題</div><p class="rt-note" style="margin-top:0">每週一換一種主題甲蟲。抽到牠那個稀有度時，有 30% 的機率直接是牠。異色每一種有 ' + SHINY_TINTS.length + ' 種顏色可以收：' + SHINY_TINTS.map(t => t[0]).join('、') + '（月光只在晚上 7 點到清晨 5 點出現）。週末開箱抽到 R 時，有 15% 機率升級成 SR。</p>';
   // 分頁：抽到什麼＋點擊升級｜稀有度＋保底｜異色與卵｜長期目標
   {
     const body = $('ratesBody'), parts = body.innerHTML.split('<div class="m-sec">').filter(Boolean);
@@ -5410,6 +5421,200 @@ function openBk(){ const l = $('bkLast'); if (l){ l.textContent = bkLastText(); 
 function closeBk(){ document.body.classList.remove('modal-open'); bkModal.classList.remove('on'); bkModal.setAttribute('aria-hidden', 'true'); }
 $('bkClose').addEventListener('click', () => { sfx.tap(); closeBk(); });
 bkModal.addEventListener('click', e => { if (e.target === bkModal) closeBk(); });
+
+/* ══ 探險：遠征、相撲聯賽、標本館參觀、時段限定 ══
+   讓玩家「離開一陣子回來有收穫」（遠征、參觀者）、「每週有目標」（聯賽）、「不同時間打開有新鮮感」（時段限定） */
+const FESTS = { '01-01':'元旦', '02-14':'情人節', '04-04':'兒童節', '08-08':'父親節', '10-31':'萬聖節', '12-24':'平安夜', '12-25':'聖誕節', '12-31':'跨年夜' };
+function timeBuff(){
+  const d = new Date(), h = d.getHours(), wd = d.getDay(), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return { night:h >= 19 || h < 5, weekend:wd === 0 || wd === 6, fest:FESTS[md] || '' };
+}
+const MOON_TINT = 4;   // 月光異色：只有晚上 7 點到清晨 5 點開箱、羽化才會出現
+/* ── 遠征 ── */
+const EX_SITES = [
+  { id:'creek', name:'溪谷倒木', hrs:1, base:50,  egg:0.12, icon:'25', desc:'離標本室最近，一小時就回來' },
+  { id:'rain',  name:'熱帶雨林', hrs:4, base:200, egg:0.4,  icon:'41', desc:'路比較遠，常常帶回卵' },
+  { id:'lamp',  name:'夜間燈火', hrs:8, base:400, egg:0.7,  icon:'36', desc:'燈下聚集很多甲蟲，好卵和意外收穫最多；睡前派出去剛好' }
+];
+const RAR_BONUS = { R:0, SR:0.15, SSR:0.3 };
+function exState(){
+  const ex = save.ex || (save.ex = { trips:[null, null, null], sent:0 });
+  if (!ex.trips) ex.trips = [null, null, null];
+  return ex;
+}
+const exSlots = () => curLevel().lv >= 5 ? 3 : 2;
+function exFactor(i){ const spec = specimens[i]; return 1 + 0.08 * level(i) + RAR_BONUS[rarityOf(spec)] + (shinyHas(i) ? 0.1 : 0); }
+const exDone = t => t && Date.now() >= t.end;
+function exReady(){ return exState().trips.slice(0, exSlots()).filter(exDone).length; }
+function exSend(slot, site, i){
+  const ex = exState(), s = EX_SITES.find(x => x.id === site), spec = specimens[i];
+  if (!s || !spec || ex.trips[slot]) return;
+  ex.trips[slot] = { site, code:keyOf(spec), start:Date.now(), end:Date.now() + s.hrs * 36e5 };
+  ex.sent = (ex.sent || 0) + 1;
+  persist(); sfx.up();
+  toast('「' + (spec.short || spec.name) + '」出發去' + s.name + '了，' + s.hrs + ' 小時後回來', 2600);
+  renderEx(); renderExBtn();
+}
+function exClaim(slot){
+  const ex = exState(), t = ex.trips[slot];
+  if (!exDone(t)) return;
+  const s = EX_SITES.find(x => x.id === t.site) || EX_SITES[0], i = specimens.findIndex(sp => keyOf(sp) === t.code);
+  const f = i >= 0 ? exFactor(i) : 1, tb = timeBuff();
+  const spores = Math.round(s.base * f * (0.9 + Math.random() * 0.25) * (tb.fest ? 2 : 1));
+  const got = ['+' + spores + ' 孢子'];
+  // 帶回卵：優先帶回自己這一種，不能飼育的種類改帶回其他收集過的種類
+  if (Math.random() < s.egg && save.breed.eggs.length < EGG_MAX){
+    let spec = i >= 0 && breedable(specimens[i]) ? specimens[i] : null;
+    if (!spec){ const pool = specimens.filter((sp, j) => owned(j) && breedable(sp)); spec = pool[Math.floor(Math.random() * pool.length)]; }
+    if (spec){
+      const x = Math.random() + (f - 1) * 0.3;
+      const egg = { code:spec.code, grade:x > 1.05 ? 'x' : x > 0.65 ? 'g' : 'n' };
+      if (s.id === 'lamp' && Math.random() < 0.03) egg.sh = Math.floor(Math.random() * 4);
+      save.breed.eggs.push(egg);
+      got.push((EGG_GRADES[egg.grade] || EGG_GRADES.n).name + '「' + (spec.short || spec.name) + '」' + (egg.sh != null ? '（帶著異色血統！）' : ''));
+    }
+  }
+  let bonus = 0;
+  if (Math.random() < (s.id === 'creek' ? 0.04 : 0.1)){ bonus = SHROOM_GOLD; got.push('撿到金孢子菇 +' + bonus); }
+  ex.trips[slot] = null;
+  ex.back = (ex.back || 0) + 1;
+  persist();
+  addSpores(spores + bonus); addXp(Math.round(s.hrs * 6));
+  sfx.open(bonus ? 'SSR' : 'SR');
+  toast(s.name + '遠征回來了：' + got.join('、'), 4200);
+  if (typeof renderBreedBadge === 'function') renderBreedBadge();
+  renderEx(); renderExBtn(); checkAch();
+}
+/* ── 相撲聯賽：每週一個賽季，贏一場 +3 分、推下去再 +1、輸 -1（不會掉段） ── */
+const LG_RANKS = [['木牌', 0, 50], ['銅牌', 6, 150], ['銀牌', 15, 300], ['金牌', 27, 600], ['大關', 42, 1000]];
+const lgRankOf = pts => { let r = 0; LG_RANKS.forEach((x, n) => { if (pts >= x[1]) r = n; }); return r; };
+function lgState(){
+  const wk = sumoWeekNo(), g = save.lg || (save.lg = { wk, pts:0, peak:0 });
+  if (g.wk !== wk){
+    if (g.peak > 0) g.pend = { rank:lgRankOf(g.peak) };
+    g.wk = wk; g.pts = 0; g.peak = 0;
+    persist();
+  }
+  return g;
+}
+function leagueAfter(win, draw, out){
+  const g = lgState(), before = lgRankOf(g.pts), floor = LG_RANKS[before][1];
+  const d = win ? 3 + (out ? 1 : 0) : draw ? 1 : -1;
+  g.pts = Math.max(floor, g.pts + d); g.peak = Math.max(g.peak, g.pts);
+  const after = lgRankOf(g.pts);
+  persist();
+  if (after > before) setTimeout(() => { sfx.open('SSR'); toast('聯賽晉升「' + LG_RANKS[after][0] + '」！本季結束時照最高段位發獎勵', 3600); }, 1600);
+  return '<small class="lg-line">聯賽 ' + (d > 0 ? '+' : '') + d + ' 分 · ' + LG_RANKS[after][0] + ' ' + g.pts + ' 分</small>';
+}
+function lgClaim(){
+  const g = lgState(); if (!g.pend) return;
+  const r = LG_RANKS[g.pend.rank]; delete g.pend; persist();
+  addSpores(r[2]); addXp(20 + 10 * LG_RANKS.indexOf(r)); sfx.open('SSR');
+  toast('上季聯賽「' + r[0] + '」獎勵 +' + r[2] + ' 孢子', 3000);
+  renderEx(); renderExBtn();
+}
+/* ── 標本館參觀：收藏越完整、等級越高，參觀者越多；孢子每小時累積，最多存 10 小時 ── */
+const VIS_CAP_H = 10;
+function museumScore(){
+  let s = 0;
+  specimens.forEach((sp, i) => { if (owned(i)) s += { R:1, SR:2, SSR:4 }[rarityOf(sp)] * (1 + level(i) * 0.5) + shinyN(i) * 2; });
+  SERIES.forEach(se => { if (seriesIdx(se).every(i => owned(i))) s += 5; });
+  return Math.round(s);
+}
+const visRate = () => Math.round(3 + museumScore() * 0.5);
+function visState(){ const v = save.vis || (save.vis = { t:Date.now(), total:0 }); return v; }
+function visPending(){ const v = visState(), h = Math.min(VIS_CAP_H, (Date.now() - v.t) / 36e5); return Math.floor(h * visRate() * (timeBuff().fest ? 2 : 1)); }
+function visClaim(){
+  const n = visPending(); if (n < 1) return;
+  const v = visState(); v.t = Date.now(); v.total = (v.total || 0) + n; persist();
+  addSpores(n); sfx.up();
+  toast('參觀者留下了 ' + n + ' 孢子的門票錢', 2400);
+  renderEx(); renderExBtn();
+}
+/* ── 介面 ── */
+const exModal = $('exModal');
+let exTab = 'trip', exPick = null, exTimer = 0;
+const fmtLeft = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; };
+function renderExBtn(){
+  const n = exReady() + (lgState().pend ? 1 : 0) + (visPending() >= visRate() * VIS_CAP_H * 0.6 ? 1 : 0);
+  const el = $('exLeft'); if (el) el.textContent = n ? String(n) : '';
+}
+function renderEx(){
+  if (!exModal.classList.contains('on')) return;
+  const tb = timeBuff();
+  $('exTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === exTab));
+  let h = '';
+  if (exTab === 'trip'){
+    const ex = exState(), n = exSlots();
+    h += '<p class="m-sub">派收集到的甲蟲出門，時間到回來收成：孢子、卵，偶爾還有意外收穫。等級越高、越稀有，帶回越多。' + (n < 3 ? '館長 Lv.5 開放第 3 支遠征隊。' : '') + '</p>';
+    for (let k = 0; k < n; k++){
+      const t = ex.trips[k];
+      if (!t){
+        if (exPick && exPick.slot === k){
+          if (!exPick.site){
+            h += '<div class="ex-slot pick"><b>遠征隊 ' + (k + 1) + '：要去哪裡？</b><div class="ex-sites">' + EX_SITES.map(s => '<button type="button" class="ex-site" data-site="' + s.id + '"><i class="ico" style="--i:url(assets/icons/icon-' + s.icon + '.png)"></i><b>' + s.name + '</b><small>' + s.hrs + ' 小時 · 約 ' + s.base + ' 孢子起</small><em>' + s.desc + '</em></button>').join('') + '</div><button type="button" class="btn" data-cancel="1">取消</button></div>';
+          } else {
+            const busy = ex.trips.filter(Boolean).map(x => x.code);
+            const list = specimens.map((s, i) => i).filter(i => owned(i) && !busy.includes(keyOf(specimens[i]))).sort((a, b) => exFactor(b) - exFactor(a));
+            const site = EX_SITES.find(s => s.id === exPick.site);
+            h += '<div class="ex-slot pick"><b>派誰去' + site.name + '？</b><div class="ex-bugs">' + (list.length ? list.map(i => '<button type="button" class="ex-bug" data-bug="' + i + '" style="--rc:' + RARITY[rarityOf(specimens[i])].color + '"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(specimens[i], i) + '.png)"></i><b>' + esc(specimens[i].short || specimens[i].name) + '</b><small>Lv.' + level(i) + ' · 收穫 ×' + exFactor(i).toFixed(2) + '</small></button>').join('') : '<p class="m-sub">收集到的甲蟲都出門了。</p>') + '</div><button type="button" class="btn" data-cancel="1">取消</button></div>';
+          }
+        } else h += '<div class="ex-slot empty"><span>遠征隊 ' + (k + 1) + ' · 待命中</span><button type="button" class="btn go" data-new="' + k + '">派出遠征隊</button></div>';
+      } else {
+        const s = EX_SITES.find(x => x.id === t.site) || EX_SITES[0], i = specimens.findIndex(sp => keyOf(sp) === t.code), spec = specimens[i];
+        const p = Math.min(1, (Date.now() - t.start) / (t.end - t.start)), done = exDone(t);
+        h += '<div class="ex-slot' + (done ? ' done' : '') + '"><i class="ico" style="--i:url(assets/icons/icon-' + (spec ? iconOf(spec, i) : s.icon) + '.png)"></i><div class="ex-mid"><b>' + esc(spec ? spec.short || spec.name : '') + ' · ' + s.name + '</b><div class="ex-bar"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div><small>' + (done ? '回來了！' : '還要 ' + fmtLeft(t.end - Date.now())) + '</small></div>'
+          + (done ? '<button type="button" class="btn go" data-claim="' + k + '">收成</button>' : '') + '</div>';
+      }
+    }
+  } else if (exTab === 'league'){
+    const g = lgState(), r = lgRankOf(g.pts), nx = LG_RANKS[r + 1], left = 7 - ((Math.floor(Date.now() / 864e5) + 3) % 7);
+    h += '<p class="m-sub">每週一個賽季。相撲贏一場 +3 分、把對手推下去再 +1、平手 +1、輸了 -1（不會掉段）。賽季結束照這季的最高段位發獎勵。</p>';
+    h += '<div class="lg-now"><span class="lg-rank r' + r + '">' + LG_RANKS[r][0] + '</span><b>' + g.pts + ' 分</b><small>' + (nx ? '再 ' + (nx[1] - g.pts) + ' 分升「' + nx[0] + '」' : '已經是最高段位了！') + ' · 本季還有 ' + left + ' 天</small></div>';
+    h += '<div class="lg-ladder">' + LG_RANKS.map((x, n) => '<div class="lg-step' + (n <= lgRankOf(g.peak) ? ' got' : '') + (n === r ? ' on' : '') + '"><b>' + x[0] + '</b><small>' + x[1] + ' 分</small><em>+' + x[2] + '</em></div>').join('') + '</div>';
+    if (g.pend) h += '<div class="ex-slot done"><span>上一季打到「' + LG_RANKS[g.pend.rank][0] + '」</span><button type="button" class="btn go" id="lgClaim">領取 +' + LG_RANKS[g.pend.rank][2] + '</button></div>';
+    h += '<div class="ex-row"><button type="button" class="btn go" id="lgGo">去相撲</button></div>';
+  } else if (exTab === 'museum'){
+    const sc = museumScore(), rate = visRate(), pend = visPending(), v = visState(), cap = rate * VIS_CAP_H;
+    h += '<p class="m-sub">標本收得越多、等級越高、異色越多、系列收齊，標本館的名氣就越大。參觀者會留下門票錢，最多累積 ' + VIS_CAP_H + ' 小時，記得常回來收。</p>';
+    h += '<div class="mu-stats"><span><b>' + sc + '</b><small>名氣</small></span><span><b>' + rate + '</b><small>每小時孢子</small></span><span><b>' + (v.total || 0).toLocaleString('en-US') + '</b><small>累計門票</small></span></div>';
+    h += '<div class="ex-slot' + (pend >= 1 ? ' done' : '') + '"><div class="ex-mid"><b>門票箱 ' + pend + ' / ' + cap + '</b><div class="ex-bar"><i style="width:' + Math.min(100, pend / cap * 100).toFixed(1) + '%"></i></div><small>' + (pend >= cap ? '箱子滿了，再不收就浪費了！' : '大約有 ' + Math.max(1, Math.round(pend / 3)) + ' 位參觀者來過') + '</small></div>'
+      + '<button type="button" class="btn go" id="visClaim"' + (pend < 1 ? ' disabled' : '') + '>收門票</button></div>';
+    h += '<p class="m-sub">提高名氣：收集新種類、升到滿級、收集異色顏色、收齊一個系列（每個 +5）。</p>';
+  } else {
+    const row = (on, t, d) => '<div class="tb-row' + (on ? ' on' : '') + '"><b>' + t + '</b><span>' + d + '</span><em>' + (on ? '進行中' : '') + '</em></div>';
+    h += '<p class="m-sub">不同時間打開標本室，會遇到不一樣的事。</p>'
+      + row(tb.night, '夜間 19:00～05:00', '開箱和羽化有機會出現只在夜裡發光的「月光」異色（第 5 種顏色）')
+      + row(tb.weekend, '週末', '開箱抽到 R 時，有 15% 機率升級成 SR')
+      + row(!!tb.fest, '節日' + (tb.fest ? '：' + tb.fest : ''), '遠征和標本館的孢子收入加倍（元旦、情人節、兒童節、父親節、萬聖節、平安夜、聖誕節、跨年夜）')
+      + row(true, '每週主題', '每週一換一種主題甲蟲，抽到機率提高；聯賽也同一天換季');
+  }
+  $('exBody').innerHTML = h;
+}
+function openEx(tab){
+  if (tab) exTab = tab;
+  exPick = null; sfx.tap(); dismissAway();
+  exModal.classList.add('on'); exModal.setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
+  renderEx();
+  clearInterval(exTimer); exTimer = setInterval(() => { if (!exPick) renderEx(); }, 15000);
+}
+function closeEx(){ clearInterval(exTimer); document.body.classList.remove('modal-open'); exModal.classList.remove('on'); exModal.setAttribute('aria-hidden', 'true'); renderExBtn(); }
+$('exBtn').addEventListener('click', () => openEx());
+$('exClose').addEventListener('click', () => { sfx.tap(); closeEx(); });
+exModal.addEventListener('click', e => {
+  if (e.target === exModal){ closeEx(); return; }
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tab){ exTab = t.dataset.tab; exPick = null; sfx.tap(); renderEx(); }
+  else if (t.dataset.new != null){ exPick = { slot:+t.dataset.new }; sfx.tap(); renderEx(); }
+  else if (t.dataset.site){ exPick.site = t.dataset.site; sfx.tap(); renderEx(); }
+  else if (t.dataset.bug != null){ const p = exPick; exPick = null; exSend(p.slot, p.site, +t.dataset.bug); }
+  else if (t.dataset.cancel){ exPick = null; sfx.tap(); renderEx(); }
+  else if (t.dataset.claim != null) exClaim(+t.dataset.claim);
+  else if (t.id === 'lgClaim') lgClaim();
+  else if (t.id === 'visClaim') visClaim();
+  else if (t.id === 'lgGo'){ closeEx(); setTimeout(() => $('sumoBtn').click(), 150); }
+});
+setInterval(renderExBtn, 60000);
 
 /* ══ 飼育：從卵養到成蟲出土 ══
    以下飼育知識與體型範圍為初稿，請以實際飼育資料校正。
@@ -5638,7 +5843,8 @@ function lineageHtml(r){
   else if (mate) act = '<button type="button" class="btn go" data-pair="' + save.breed.raised.indexOf(r) + '">和 ' + (mate.sex === 'f' ? '♀' : '♂') + ' ' + mate.mm.toFixed(1) + ' mm 配對產卵 → F' + next + '</button>'
     + '<div class="m-sub">會產下 2～4 顆 F' + next + ' 的卵。F' + next + ' 最大可以長到 ' + genCap(info, next).toFixed(1) + ' mm。</div>';
   else act = '<div class="m-sub">再養出一隻' + (sexOf(r) === 'm' ? ' ♀ 母' : ' ♂ 公') + '的同種，就能配對產下一代。</div>';
-  return '<div class="bcd-line"><span class="sx sx-' + sexOf(r) + '">' + SEX[sexOf(r)] + '</span><span class="gen">F' + gen + '</span><small>第 ' + gen + ' 代</small></div>'
+  return '<div class="bcd-line"><span class="sx sx-' + sexOf(r) + '">' + SEX[sexOf(r)] + '</span><span class="gen">F' + gen + '</span><small>第 ' + gen + ' 代</small>' + (r.sh != null ? '<span class="sh-tag">✦ ' + SHINY_TINTS[r.sh][0] + '異色</span>' : '') + '</div>'
+    + (r.sh != null && !r.used && !r.bad ? '<div class="m-sub">異色會遺傳：配對產下的卵有 30% 帶著牠的顏色（兩隻都是異色 55%）。</div>' : '')
     + (r.par ? '<div class="bcd-ped"><span>血統</span>♂ 父 <b>' + r.par[0].toFixed(1) + '</b> mm　×　♀ 母 <b>' + r.par[1].toFixed(1) + '</b> mm' + (r.mm > Math.max(r.par[0], r.par[1]) ? '<em>超越父母</em>' : '') + '</div>' : '') + act;
 }
 function pairBreed(r){
@@ -5649,14 +5855,20 @@ function pairBreed(r){
   const info = breedInfo(specByCode(r.code)), frac = x => Math.max(0, Math.min(1.2, (x.mm - info.min) / (info.max - info.min)));
   const avg = (frac(r) + frac(mate)) / 2, gen = Math.max(r.gen || 1, mate.gen || 1) + 1;
   const n = Math.min(room, 2 + Math.floor(Math.random() * 3));
+  let shEggs = 0;
   for (let k = 0; k < n; k++){
     const x = Math.random() * 0.25 + avg;
     const dad = sexOf(r) === 'm' ? r : mate, mom = dad === r ? mate : r;
-    save.breed.eggs.push({ code:r.code, par:[dad.mm, mom.mm], grade:x > 0.95 ? 'x' : x > 0.7 ? 'g' : 'n', gen, pot:Math.round(Math.max(0, Math.min(0.15, (avg - 0.5) * 0.3)) * 100) / 100 });
+    const egg = { code:r.code, par:[dad.mm, mom.mm], grade:x > 0.95 ? 'x' : x > 0.7 ? 'g' : 'n', gen, pot:Math.round(Math.max(0, Math.min(0.15, (avg - 0.5) * 0.3)) * 100) / 100 };
+    // 異色遺傳：父母有一隻是異色 30%、兩隻都是 55% 會遺傳到其中一隻的顏色；都不是也有 2% 突變
+    const tints = [r.sh, mate.sh].filter(t => t != null);
+    if (tints.length && Math.random() < (tints.length > 1 ? 0.55 : 0.3)){ egg.sh = tints[Math.floor(Math.random() * tints.length)]; shEggs++; }
+    else if (Math.random() < 0.02){ egg.sh = Math.floor(Math.random() * 4); shEggs++; }
+    save.breed.eggs.push(egg);
   }
   r.used = mate.used = 1;
   persist(); sfx.up();
-  toast('配對成功！產下 ' + n + ' 顆 F' + gen + ' 的卵，放進卵盒了', 3000);
+  toast('配對成功！產下 ' + n + ' 顆 F' + gen + ' 的卵' + (shEggs ? '，其中 ' + shEggs + ' 顆帶著異色血統 ✦' : '') + '，放進卵盒了', 3200);
   renderBreed(); renderBreedBadge();
 }
 function cardsHtml(){
@@ -6085,7 +6297,7 @@ function renderBreed(){
         + '<div class="bc-sort-btns egg-sort">' + [['grade', '齡期 / 等級'], ['kind', '種類']].map(([k, t]) => '<button type="button" data-esort="' + k + '" class="' + (eggSort === k ? 'on' : '') + '" aria-pressed="' + (eggSort === k) + '">' + t + '</button>').join('') + '</div>'
         + '<div class="eggs">' + order.map(({ e, n }) => {
         const s = specByCode(e.code), i = specimens.indexOf(s);
-        return '<button type="button" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + '</small></button>';
+        return '<button type="button" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + '</small></button>';
       }).join('') + '</div>';
     }
     else html += '<div class="fact">還沒有卵。開箱大多會抽到卵或幼蟲，也可以在下面用孢子領養收藏過的種類。</div>';
@@ -6187,7 +6399,7 @@ function rollEggs(results, j){
 }
 function startBox(code, grade, si, from){
   si = si || 0;
-  save.breed.boxes[breedSel] = { code, grade, start:Date.now(), si, seen:si, prog:0, last:Date.now(), food:{ type:'wood', amt:100 }, temp:22, nutr:0, n:0, disturb:0, gen:(from && from.gen) || 1, pot:(from && from.pot) || 0, par:(from && from.par) || null };
+  save.breed.boxes[breedSel] = { code, grade, start:Date.now(), si, seen:si, prog:0, last:Date.now(), food:{ type:'wood', amt:100 }, temp:22, nutr:0, n:0, disturb:0, gen:(from && from.gen) || 1, pot:(from && from.pot) || 0, par:(from && from.par) || null, sh:from && from.sh != null ? from.sh : null };
   persist();
   sfx.up();
   renderBreed(); renderBreedBadge();
@@ -7977,7 +8189,10 @@ breedModal.addEventListener('click', e => {
     const pct = (b.mm - info.min) / (info.max - info.min);
     const prevBest = bestMm(spec), rec = prevBest > 0 && b.mm > prevBest, recSp = rec ? (RECORD_SPORES[rarityOf(spec)] || 20) * 2 : 0;
     addXp(20 + 10 * Math.min(6, (b.gen || 1) - 1) + (rec ? 15 : 0));
-    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), sex:Math.random() < 0.5 ? 'm' : 'f', gen:b.gen || 1, par:b.par || null, bad:b.disturb >= DISTURB_BAD, grade:b.grade || 'n', days:b.start ? Math.max(1, Math.round((Date.now() - b.start) / 864e5)) : null, wts:b.wts ? slimWts(b.wts) : null, disturb:b.disturb || 0 });
+    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), sex:Math.random() < 0.5 ? 'm' : 'f', gen:b.gen || 1, par:b.par || null, bad:b.disturb >= DISTURB_BAD, grade:b.grade || 'n', days:b.start ? Math.max(1, Math.round((Date.now() - b.start) / 864e5)) : null, wts:b.wts ? slimWts(b.wts) : null, disturb:b.disturb || 0, sh:b.sh != null ? b.sh : undefined });
+    // 帶著異色血統的個體羽化成異色：顏色算進圖鑑；夜裡羽化的有機會變成月光
+    let shTxt = '';
+    if (b.sh != null){ const t = timeBuff().night && Math.random() < 0.25 ? MOON_TINT : b.sh; save.breed.raised[0].sh = t; save.shinyT[k] = shinyMask(i) | (1 << t); save.shinyPick[k] = t; save.shiny[k] = (save.shiny[k] || 0) + 1; delete save.shinyOff[k]; shTxt = '✦ ' + SHINY_TINTS[t][0] + '異色！'; }
     breedCard = -1;
     // 卡冊最多留 120 張；超過時先丟掉已經配對過、又不是這一種最大的卡
     while (save.breed.raised.length > 120){
@@ -7993,8 +8208,8 @@ breedModal.addEventListener('click', e => {
     closeBreed();
     show(i, { force:true, reveal:true });
     fx.burst = 1;
-    toast(rec ? '新紀錄！「' + spec.name + '」' + b.mm.toFixed(1) + ' mm，比之前最大的多 ' + (b.mm - prevBest).toFixed(1) + ' mm · +' + recSp + ' 孢子'
-      : '「' + spec.name + '」' + b.mm.toFixed(1) + ' mm 收進標本櫃' + (before ? '（Lv.' + Math.min(before + 1, MAX_LV) + '）' : '（新標本！）'), rec ? 4200 : 3200);
+    toast(shTxt + (rec ? '新紀錄！「' + spec.name + '」' + b.mm.toFixed(1) + ' mm，比之前最大的多 ' + (b.mm - prevBest).toFixed(1) + ' mm · +' + recSp + ' 孢子'
+      : '「' + spec.name + '」' + b.mm.toFixed(1) + ' mm 收進標本櫃' + (before ? '（Lv.' + Math.min(before + 1, MAX_LV) + '）' : '（新標本！）')), rec || shTxt ? 4200 : 3200);
     if (refund || recSp) setTimeout(() => addSpores(refund + recSp), 900);
     setTimeout(() => { checkAch(); checkComplete(); }, 1200);
   }
@@ -8013,6 +8228,8 @@ const awayReport = (function(){
       else if (b.si > was.si) items.push({ icon:b.si >= 4 ? '48' : '44', text:'飼育瓶 ' + (n + 1) + ' 的' + name + (STAGES[was.si].id === 'egg' && b.si === 1 ? '孵化成 1 齡幼蟲' : '長成「' + st.name + '」') + '了' });
       if (STAGES[b.si].eats && b.food.amt <= 0 && was.food > 0) items.push({ icon:'44', text:'飼育瓶 ' + (n + 1) + ' 的食材吃完了，補一點牠會長得快些' });
     });
+    exState().trips.slice(0, exSlots()).forEach(t => { if (exDone(t) && t.end > last){ const st = EX_SITES.find(x => x.id === t.site) || EX_SITES[0]; items.push({ icon:'25', text:'遠征隊從' + st.name + '回來了，帶著收穫等你', hot:true, ex:1 }); } });
+    const vp = visPending(); if (vp >= 20) items.push({ icon:'39', text:'標本館的參觀者留下 ' + vp + ' 孢子門票', ex:1 });
   }
   save.lastSeen = now;
   return items.length ? { hours:(now - last) / 3600000, items } : null;
@@ -8074,7 +8291,7 @@ function showAwayReport(){
   el.className = 'away'; el.setAttribute('role', 'status');
   el.innerHTML = '<b>你不在的時候</b><small>離開了 ' + (h < 1 ? Math.round(h * 60) + ' 分鐘' : h < 48 ? Math.round(h) + ' 小時' : Math.round(h / 24) + ' 天') + '</small><ul>'
     + awayReport.items.slice(0, 5).map(it => '<li' + (it.hot ? ' class="hot"' : '') + '><i class="ico" style="--i:url(assets/icons/icon-' + it.icon + '.png)"></i>' + esc(it.text) + '</li>').join('')
-    + '</ul><div class="away-btns"><button class="btn go" type="button" data-a="breed">去飼育室</button><button class="btn" type="button" data-a="close">知道了</button></div>';
+    + '</ul><div class="away-btns">' + (awayReport.items.some(it => it.ex) ? '<button class="btn go" type="button" data-a="ex">去探險</button>' : '') + (awayReport.items.some(it => !it.ex) ? '<button class="btn' + (awayReport.items.some(it => it.ex) ? '' : ' go') + '" type="button" data-a="breed">去飼育室</button>' : '') + '<button class="btn" type="button" data-a="close">知道了</button></div>';
   document.body.appendChild(el);
   const topBar = document.querySelector('.top');
   if (topBar) el.style.top = Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px';
@@ -8084,9 +8301,10 @@ function showAwayReport(){
     const a = e.target.closest('button'); if (!a) return;
     sfx.tap(); close();
     if (a.dataset.a === 'breed') openBreed();
+    if (a.dataset.a === 'ex') openEx('trip');
   });
 }
-persist(); renderBreedBadge();
+persist(); renderBreedBadge(); renderExBtn();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden'){ save.lastSeen = Date.now(); persist(); } });
 setInterval(() => {
   save.lastSeen = Date.now();
