@@ -22,8 +22,11 @@ window.SKELIO.specimens = [
   {
     code: 'JBF',
     name: '巨扁',
+    latin: 'Dorcus titanus yasuokai',
     model: '巨扁.glb',
     price: 750,
+    origin: '印尼 蘇門答臘',
+    summary: '扁鍬家族的蘇門答臘亞種，扁平寬厚的身形配上長而有力的鋸齒大顎。',
     cameraWaypoint: { yaw: 0.57, pitch: 0.30, radiusRatio: 0.88, heightOffset: 0.12 }
   },
   {
@@ -34,6 +37,7 @@ window.SKELIO.specimens = [
     price: 1280,
     size: '約 110 mm',
     origin: '婆羅洲（特有種）',
+    summary: '婆羅洲特有的南洋大兜，兩支前伸的胸角與上揚頭角，鞘翅帶金屬光澤。',
     cameraWaypoint: { yaw: 0.86, pitch: 0.26, radiusRatio: 0.82, heightOffset: 0.08 }
   },
   {
@@ -42,6 +46,8 @@ window.SKELIO.specimens = [
     latin: 'Tithoes confinis',
     model: '龍荔天牛.glb',
     price: 1080,
+    origin: '非洲、阿拉伯半島',
+    summary: '廣布非洲的大型鋸天牛，寬闊前胸與粗壯大顎，渾身厚重的力量感。',
     cameraWaypoint: { yaw: 1.14, pitch: 0.20, radiusRatio: 0.74, heightOffset: 0.05 }
   },
   {
@@ -70,6 +76,7 @@ window.SKELIO.specimens = [
     code: '1200',
     name: '泰坦天牛',
     latin: 'Titanus giganteus',
+    rarity: 'SSR',   // 世界最大的甲蟲之一，雖然價格未達 2500 仍列為 SSR
     model: '泰坦天牛.glb',
     price: 1680,
     size: '152 mm',
@@ -122,6 +129,7 @@ window.SKELIO.specimens = [
     code: 'SCP',
     name: '蠍子',
     latin: 'Pandinus imperator',
+    rarity: 'SSR',   // 店內唯一的蠍子，特別列為 SSR
     model: '蠍子.glb',
     price: 1780,
     size: '15–20 cm',
