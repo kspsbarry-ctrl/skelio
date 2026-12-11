@@ -90,5 +90,7 @@ All animations respect `prefers-reduced-motion: reduce`.
    - `lib/three/` — three.js r128 with `GLTFLoader` and `DRACOLoader` (MIT, from the `three@0.128.0` npm package)
    - `lib/draco/` — Draco decoder (wasm + JS fallback) from the same package
    - `lib/meshopt_decoder.js`, `lib/brotli/` — for `.lod.glb` and `.br` models
-   Only Google Fonts is loaded from outside; the page falls back to system fonts without it.
-4. **Local testing:** run `python -m http.server` in the project folder (or VS Code Live Server) and open `http://localhost:8000/`.
+   - `lib/fonts/` — Huninn and Macondo woff2 (SIL OFL, from `@fontsource`), split by `unicode-range` so only the characters in use download
+   Nothing is loaded from another host.
+4. **Offline / home screen:** `manifest.webmanifest` (icons `assets/kv/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) and `sw.js`. The service worker fetches the page and `specimens.js` from the network first, serves versioned models (`?v=`) from cache, and refreshes images, fonts and libraries in the background. Bump `VERSION` in `sw.js` to force everyone to re-download.
+5. **Local testing:** run `python -m http.server` in the project folder (or VS Code Live Server) and open `http://localhost:8000/`.

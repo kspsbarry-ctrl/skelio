@@ -9,6 +9,9 @@
 <meta name="theme-color" content="#f6f7f1">
 <link rel="icon" type="image/png" href="assets/kv/icon-180.png">
 <link rel="apple-touch-icon" href="assets/kv/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SKELIO">
 <meta property="og:type" content="website">
 <meta property="og:title" content="素樞 SKELIO 標本圖鑑">
 <meta property="og:description" content="開箱收集甲蟲標本，360° 轉動欣賞每一隻的 3D 模型。">
@@ -1324,6 +1327,11 @@ function tick(now){
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+
+// 離線快取：加到主畫面後沒網路也能開（只在 https 或本機伺服器上啟用）
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('離線快取註冊失敗', err)));
+}
 
 renderDex();
 const firstIdx = indexFromHash(), cameWithLink = location.hash.length > 1 || /[?&](id|code)=/.test(location.search);
