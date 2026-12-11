@@ -550,6 +550,87 @@ slabLayer(0, new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMappe
 // 模型底下的柔和陰影（落在木片上）
 flatDisc(3.4, new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(30,45,15,0.45)'], [1, 'rgba(30,45,15,0)']]), transparent:true, depthWrite:false }), 0.01);
 
+/* ── 背景：跟開箱同一片森林的遠景。天空圓頂、淡入地平線的草地、遠方一圈霧中樹影。
+   不開全場的霧（不然標本也會變淡），樹影的顏色直接先混好天空色 ── */
+function bakeGroup(root){
+  root.updateMatrixWorld(true);
+  const buckets = new Map(), out = new THREE.Group();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); g.applyMatrix4(o.matrixWorld);
+    if (!buckets.has(o.material)) buckets.set(o.material, []);
+    buckets.get(o.material).push(g);
+  });
+  buckets.forEach((gs, m) => {
+    let n = 0; gs.forEach(g => { n += g.attributes.position.count; });
+    const pos = new Float32Array(n * 3); let k = 0;
+    gs.forEach(g => { pos.set(g.attributes.position.array, k * 3); k += g.attributes.position.count; g.dispose(); });
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.add(new THREE.Mesh(bg, m));
+  });
+  return out;
+}
+const backdrop = (function(){
+  const g = new THREE.Group(), HZ = new THREE.Color(0xe4e9d0);
+  const C = h => new THREE.Color(h);
+  // 天空
+  const sky = new THREE.SphereGeometry(70, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), sp = sky.attributes.position, sc = [];
+  const top = C(0xb2d2bb), mid = C(0xd4e3c9), c = new THREE.Color();
+  for (let k = 0; k < sp.count; k++){ const h = sp.getY(k) / 70; if (h < 0.1) c.copy(HZ).lerp(mid, h / 0.1); else c.copy(mid).lerp(top, Math.min(1, (h - 0.1) / 0.6)); sc.push(c.r, c.g, c.b); }
+  sky.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  const skyM = new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide, depthWrite:false, toneMapped:false }));
+  skyM.renderOrder = -10; g.add(skyM);
+  // 地面：木片周圍是柔和的草地，越遠越淡，最後融進地平線
+  const gr = new THREE.CircleGeometry(68, 64, 0, Math.PI * 2); gr.rotateX(-Math.PI / 2);
+  const gp = gr.attributes.position, gc = [], near = C(0xbfd29c), far = C(0xd3dfb8);
+  for (let k = 0; k < gp.count; k++){ const r = Math.hypot(gp.getX(k), gp.getZ(k)); if (r < 18) c.copy(near).lerp(far, r / 18); else c.copy(far).lerp(HZ, Math.min(1, (r - 18) / 30)); gc.push(c.r, c.g, c.b); }
+  gr.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
+  const ground = new THREE.Mesh(gr, new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:false }));
+  ground.position.y = -SLAB_T - 0.03; g.add(ground);
+  // 遠方的樹影：兩圈，越遠越淡
+  const trees = new THREE.Group();
+  const crown = new THREE.IcosahedronGeometry(1, 1), cp = crown.attributes.position;
+  for (let k = 0; k < cp.count; k++){ const x = cp.getX(k), y = cp.getY(k), z = cp.getZ(k), n = 1 + 0.12 * Math.sin(x * 5.3 + z * 3.1) * Math.cos(y * 4.7 - x * 2.3); cp.setXYZ(k, x * n, y * n, z * n); }
+  const trunkG = new THREE.CylinderGeometry(0.35, 0.55, 1, 6);
+  [[32, 0.55, 26], [48, 0.72, 34]].forEach(([R, fog, n]) => {
+    const mk = h => new THREE.MeshBasicMaterial({ color:C(h).lerp(HZ, fog), toneMapped:false });
+    const leaf = [mk(0x5f8a45), mk(0x77a055), mk(0x4f7a3a)], bark = mk(0x6e5a40);
+    for (let k = 0; k < n; k++){
+      const a = k / n * Math.PI * 2 + Math.sin(k * 7.1) * 0.08, r = R + Math.sin(k * 3.3) * 3, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const h = 5 + (Math.sin(k * 5.7) + 1) * 2.5, s = 2.2 + (Math.cos(k * 2.9) + 1) * 0.9;
+      const t = new THREE.Mesh(trunkG, bark); t.scale.set(1, h, 1); t.position.set(x, h / 2 - SLAB_T, z); trees.add(t);
+      for (let b = 0; b < 3; b++){
+        const cm = new THREE.Mesh(crown, leaf[(k + b) % 3]); cm.scale.setScalar(s * (1 - b * 0.22));
+        cm.position.set(x + Math.sin(k + b * 2) * s * 0.4, h + b * s * 0.75 - SLAB_T, z + Math.cos(k * 1.3 + b) * s * 0.4); trees.add(cm);
+      }
+    }
+  });
+  g.add(bakeGroup(trees));
+  // 原本那隻展翅的大蟲：用跟草地同一種材質（一樣會被像素化、打網點），顏色深一點，像印在背景上的圖案。
+  // 放在原本浮水印的位置，畫在地面之上、小島之下
+  const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false }));
+  new THREE.TextureLoader().load('assets/kv/beetle-grey-px.png', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; emb.material.map = null; emb.material.alphaMap = null;
+    const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cg = cv.getContext('2d'); cg.drawImage(im, 0, 0);
+    const d = cg.getImageData(0, 0, cv.width, cv.height); for (let k = 0; k < d.data.length; k += 4){ const v = d.data[k + 3] > 100 ? 255 : 0; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } cg.putImageData(d, 0, 0);
+    const ct = new THREE.CanvasTexture(cv); ct.magFilter = ct.minFilter = THREE.NearestFilter; ct.generateMipmaps = false;
+    emb.material.alphaMap = ct; emb.material.needsUpdate = true; emb.visible = true; });
+  emb.visible = false; emb.renderOrder = -8; emb.frustumCulled = false; ground.renderOrder = -9;
+  g.add(emb); g.userData.emb = emb;
+  scene.add(g);
+  return g;
+})();
+const _ea = new THREE.Vector3(), _eb = new THREE.Vector3();
+function placeEmblem(){
+  const e = backdrop.userData.emb; if (!e.visible) return;
+  const W = innerWidth, H = innerHeight, phone = W / H < 0.9;
+  const ny = 1 - 2 * (phone ? 0.24 : 0.47), hw = Math.min(phone ? 0.92 : 0.78, 760 / W, 0.72 * H * 174 / 137 / W);   // 橫放手機不要比畫面高   // 跟原本浮水印一樣的位置、大小
+  camera.updateMatrixWorld();
+  _ea.set(-hw, ny, 0.5).unproject(camera); _eb.set(hw, ny, 0.5).unproject(camera);
+  const w = _ea.distanceTo(_eb);
+  e.position.copy(_ea).add(_eb).multiplyScalar(0.5); e.quaternion.copy(camera.quaternion);
+  e.scale.set(w, w * 137 / 174, 1);
+}
+
 /* ── 稀有度光效：木片周圍的地面光暈、光圈、上升光點 ── */
 const fx = { color:new THREE.Color(RARITY.R.color), burst:0, level:0.4, hex:0 };
 const glowMat = new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(255,255,255,0.55)'], [0.55, 'rgba(255,255,255,0.12)'], [1, 'rgba(255,255,255,0)']]),
@@ -8004,7 +8085,7 @@ function tick(now){
   else gachaSince = 0;
   tickParts(now, dt);
   diorama.tick(now);
-  updateCamera();
+  updateCamera(); placeEmblem();
   renderMain(scene, camera);
   requestAnimationFrame(tick);
 }
