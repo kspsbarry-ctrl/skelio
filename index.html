@@ -974,7 +974,7 @@ function drawIndex(){
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const gachaEl = $('gacha'), crateEl = $('crate'), tipEl = $('gachaTip');
-let pulling = false, openCrate = null;
+let pulling = false, openCrate = null, coveredAt = 0;
 function setGlow(rar){ document.documentElement.style.setProperty('--glow', RARITY[rar].color); }
 
 function pull(){
@@ -992,6 +992,7 @@ function pull(){
   const ready = ensure(i).catch(() => null);
   setGlow('R');
   gachaEl.classList.add('on');
+  coveredAt = performance.now() + 400;   // 開箱畫面淡入完成後，背後的 3D 就不用畫
   gachaEl.classList.remove('ready');
   gachaEl.setAttribute('aria-hidden', 'false');
   crateEl.className = 'crate shake';
@@ -1105,7 +1106,8 @@ function tick(now){
   }
   applyCamFit(dt);
   updateCamera();
-  renderer.render(scene, camera);
+  // 開箱畫面整個蓋住時省下 3D 繪製，手機比較省電
+  if (!(gachaEl.classList.contains('on') && now > coveredAt)) renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
