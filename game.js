@@ -1074,13 +1074,14 @@ function updateCamera(){
 }
 // 手機直式：如果標本比畫面寬，把鏡頭拉遠到放得下（左右各留一點邊）
 // 手機直式：把標本放進「上方工具列」和「下方資訊」之間的空白，盡量放大
+const PHONE_CY = 0.58;   // 標本在「上方工具列～下方資訊」之間的位置（0 = 最上、1 = 最下）；再往下（0.64）小手機上展台底部會壓到下方文字
 function fitPhone(){
   if (!(camera.aspect < 0.9 && window.innerWidth < 600)) return;
   const w = window.innerWidth, h = window.innerHeight;
   const topEl = document.querySelector('.ui .top'), infoBox = document.getElementById('info');
   const a0 = (topEl ? topEl.getBoundingClientRect().bottom : 90) + 6;
   const a1 = Math.max(a0 + 180, (infoBox ? infoBox.getBoundingClientRect().top : h * 0.55) - 10);
-  camera.setViewOffset(w, h, 0, h / 2 - (a0 + (a1 - a0) * 0.58), w, h);
+  camera.setViewOffset(w, h, 0, h / 2 - (a0 + (a1 - a0) * PHONE_CY), w, h);
   camera.updateProjectionMatrix();
   if (!current || !current.userData.dims) return;
   const d = current.userData.dims, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -4522,14 +4523,24 @@ function renderAchCount(){
   $('achCount').textContent = n ? String(n) : '';
   $('achBtn').title = '每日任務與成就 · 今天完成 ' + done + '/' + TASKS.length + (ready ? ' · 有 ' + ready + ' 件委託可以交付' : '');
 }
+// 同一時間解鎖好幾個成就（例如老玩家改版後第一次打開）：合併成一則提示，不用一個一個等
+let achPend = [], achPendT = 0;
+function flushAch(){
+  const list = achPend.splice(0);
+  if (!list.length) return;
+  sfx.up();
+  const sum = list.reduce((n, a) => n + a.reward, 0);
+  if (list.length === 1) toast('成就解鎖「' + list[0].name + '」· +' + sum + ' 孢子', 3000);
+  else toast('解鎖 ' + list.length + ' 個成就：' + list.slice(0, 3).map(a => '「' + a.name + '」').join('') + (list.length > 3 ? '等' : '') + ' · 共 +' + sum + ' 孢子', 4200);
+}
 function checkAch(){
   ACH.forEach(a => {
     if (save.ach[a.id] || !a.test()) return;
     save.ach[a.id] = Date.now();
     persist();
-    sfx.up();
-    toast('成就解鎖「' + a.name + '」· +' + a.reward + ' 孢子', 3000);
     addSpores(a.reward);
+    achPend.push(a);
+    clearTimeout(achPendT); achPendT = setTimeout(flushAch, 350);
   });
   SERIES.forEach(s => {
     if (!seriesIdx(s).length || !seriesIdx(s).every(owned)) return;
