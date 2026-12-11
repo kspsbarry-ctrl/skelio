@@ -1418,20 +1418,67 @@ function nextToast(){
   setTimeout(() => { el.classList.remove('on'); setTimeout(nextToast, 350); }, t[1]);
 }
 
+/* 首頁的標本便利貼可以拖到喜歡的位置：記在這台裝置上，點兩下回到原位；不會被拖出畫面 */
+{
+  const el = $('label'), KEY = 'skelio.labelPos';
+  let pos = { x:0, y:0 };
+  try { pos = Object.assign(pos, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e){}
+  const apply = () => { el.style.setProperty('--lx', pos.x + 'px'); el.style.setProperty('--ly', pos.y + 'px'); };
+  // 視窗變小時把便利貼推回畫面裡
+  const clamp = () => {
+    if (el.offsetParent === null) return;
+    const r = el.getBoundingClientRect(), m = 6;
+    let dx = 0, dy = 0;
+    if (r.left < m) dx = m - r.left; else if (r.right > innerWidth - m) dx = innerWidth - m - r.right;
+    if (r.top < 60) dy = 60 - r.top; else if (r.bottom > innerHeight - m) dy = innerHeight - m - r.bottom;
+    if (dx || dy){ pos.x += dx; pos.y += dy; apply(); }
+  };
+  apply(); requestAnimationFrame(clamp);
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.stopPropagation(); e.preventDefault();
+    drag = { id:e.pointerId, sx:e.clientX, sy:e.clientY, ox:pos.x, oy:pos.y, moved:false };
+    el.classList.add('dragging'); try { el.setPointerCapture(e.pointerId); } catch (err){}
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    pos.x = drag.ox + e.clientX - drag.sx; pos.y = drag.oy + e.clientY - drag.sy;
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
+    apply(); clamp();
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = drag.moved; drag = null; el.classList.remove('dragging');
+    if (moved){ try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (err){} sfx.tap(); }
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('dblclick', () => { pos = { x:0, y:0 }; apply(); try { localStorage.removeItem(KEY); } catch (err){} sfx.tap(); });
+  el.title = '拖動可以移位置，點兩下回到原位';
+  window.addEventListener('resize', () => requestAnimationFrame(clamp));
+}
 function renderLabel(i){
   const spec = specimens[i], rar = rarityOf(spec), has = owned(i), lv = level(i);
   const el = $('label');
   el.classList.toggle('locked', !has);
+  el.style.setProperty('--rc', RARITY[rar].color);
   const row = (k, v) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>';
-  const lockTxt = '— Lv.2 解鎖 —';
-  el.innerHTML = '<div class="l-head"><span>SKELIO 素樞 標本室</span><span class="l-no">No.' + esc(has ? (noOf(spec) || '—') : '???') + '</span></div>'
-    + '<div class="l-latin">' + esc(has ? (spec.latin || spec.name || spec.code) : '? ? ? ? ?') + '</div>'
-    + '<dl>' + row('和名', has ? (spec.name || '—') : '尚未發現')
-    + (has && lv >= 2 && !spec.origin ? '' : row('產地', !has ? '—' : lv >= 2 ? spec.origin : lockTxt))
-    + (has && lv >= 2 && !spec.size ? '' : row('體長', !has ? '—' : lv >= 2 ? spec.size : lockTxt))
-    + row('等級', has ? '★'.repeat(RARITY[rar].stars) + '　' + rar : '—')
-    + (has && shinyHas(i) ? row('異色', '✦ ' + SHINY_TINTS.filter((t, n) => shinyMask(i) & (1 << n)).map(t => t[0]).join('、') + '（' + shinyN(i) + '/' + SHINY_TINTS.length + '）') : '')
-    + (has && bestMm(spec) ? row('最大個體', bestMm(spec).toFixed(1) + ' mm · ' + sizeTier(spec, bestMm(spec)) + ((save.breed.best[keyOf(spec)] || 0) >= (save.big[keyOf(spec)] || 0) ? '（飼育）' : '')) : '') + '</dl><div class="l-foot"></div>';
+  const lock = '<i class="l-lock">Lv.2 解鎖</i>';
+  const rowL = (k, v) => '<dt>' + k + '</dt><dd>' + (lv >= 2 ? esc(v) : lock) + '</dd>';
+  const best = has && bestMm(spec);
+  // 等級：五格小方塊（填滿幾格就是幾級）
+  const pips = has ? '<span class="l-lv" title="標本等級 ' + lv + '/' + MAX_LV + '">' + Array.from({ length:MAX_LV }, (_, n) => '<i' + (n < lv ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
+  el.innerHTML = '<div class="l-head"><span class="l-no">No.' + esc(has ? (noOf(spec) || '—') : '???') + '</span>'
+    + '<span class="l-rar">' + (has ? '★'.repeat(RARITY[rar].stars) + ' ' + rar : '未發現') + '</span></div>'
+    + '<div class="l-name">' + esc(has ? (spec.name || spec.code) : '？？？') + '</div>'
+    + '<div class="l-latin">' + esc(has ? (spec.latin || '') : '— 還沒有這隻標本 —') + '</div>'
+    + (has ? '<dl>'
+      + (lv >= 2 && !spec.origin ? '' : rowL('產地', spec.origin))
+      + (lv >= 2 && !spec.size ? '' : rowL('體長', spec.size))
+      + (best ? row('最大', best.toFixed(1) + ' mm · ' + sizeTier(spec, best) + ((save.breed.best[keyOf(spec)] || 0) >= (save.big[keyOf(spec)] || 0) ? '（飼育）' : '')) : '')
+      + (shinyHas(i) ? row('異色', '✦ ' + SHINY_TINTS.filter((t, n) => shinyMask(i) & (1 << n)).map(t => t[0]).join('、') + '（' + shinyN(i) + '/' + SHINY_TINTS.length + '）') : '')
+      + '</dl>' : '')
+    + '<div class="l-foot">' + pips + '<span class="l-tip">拖動移位 · 點兩下歸位</span></div>';
 }
 const infoMoreBtn = $('infoMore');
 function setInfoOpen(on){ infoEl.classList.toggle('open', on); infoMoreBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); requestAnimationFrame(fitPhone); }
@@ -4879,7 +4926,7 @@ const ACH = [
   { id:'sumoDare', icon:'47', name:'接下挑戰書',   desc:'打贏朋友的挑戰書',          reward:150,  test:() => !!(save.sumo && save.sumo.fr && Object.keys(save.sumo.fr).length) }
 ];
 const ACH_PROG = {
-  dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), 6], dexAll:() => [ownedCount(), N],
+  dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), Math.ceil(N / 2)], dexAll:() => [ownedCount(), N],
   quiz10:() => [save.quizRight || 0, 10], streak3:() => [save.streak || 0, 3], pull30:() => [save.pulls || 0, 30],
   shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4],
   sumo10:() => [(save.sumo && save.sumo.wins) || 0, 10], sumoAll:() => [(save.sumo && save.sumo.clear) || 0, SUMO_STAGES.length]
