@@ -4099,6 +4099,7 @@ function openSumo(){
   if (lastR){ sumoPickR = lastR; sumoPickI = specimens.findIndex(s => s.code === lastR.code); }
   else sumoPickI = lastI >= 0 && owned(lastI) ? lastI : mine.slice().sort((a, b) => sumoPower(b, level(b)) - sumoPower(a, level(a)))[0];
   sumoEl.hidden = false; sumoEl.setAttribute('aria-hidden', 'false');
+  try { history.pushState({ skSumo:1 }, ''); } catch (e){}   // 手機的「返回」關掉相撲，不是離開網站
   requestAnimationFrame(() => sumoEl.classList.add('on'));
   document.body.classList.add('sumo-on');
   smWallet();
@@ -4106,7 +4107,9 @@ function openSumo(){
   sumoShowPick();
   setTimeout(() => $('smStart').focus({ preventScroll:true }), 60);
 }
-function closeSumo(){
+function closeSumo(fromPop){
+  if (sumoEl.hidden) return;
+  if (!fromPop && history.state && history.state.skSumo) try { history.back(); } catch (e){}
   if (sumo && sumo.raf) cancelAnimationFrame(sumo.raf);
   sumo = null;
   sumoEl.classList.remove('on'); sumoEl.setAttribute('aria-hidden', 'true');
@@ -4443,6 +4446,7 @@ $('smShare').addEventListener('click', () => {
   };
   setTimeout(go, save.tutorial ? 1600 : 400);
 })();
+window.addEventListener('popstate', () => { if (!sumoEl.hidden) closeSumo(true); });
 $('sumoBtn').addEventListener('click', openSumo);
 renderSumoBtn();
 
@@ -7373,8 +7377,8 @@ const BK_EVERY = 14 * 864e5, BK_SNOOZE = 7 * 864e5;
 let bkNagEl = null, bkNagTry = 0;
 function hideBkNag(){ if (bkNagEl){ bkNagEl.classList.remove('on'); const el = bkNagEl; bkNagEl = null; setTimeout(() => el.remove(), 400); } }
 /* 更新內容：老玩家打開時說一次這次多了什麼（新玩家不用看，直接記成看過） */
-const NEWS_VER = '20261211b';
-const NEWS = ['新玩法<b>甲蟲相撲</b>：讓收集到的甲蟲上木頭比力氣，打贏道場五位對手拿孢子（右上角「相撲」）', '<b>標本櫃</b>收成右下角的小木櫃，點開是一整座大標本櫃', '兩隻新的鍬形蟲：<b>巴拉望巨扁</b>、<b>巨顎叉角</b>', '五個飼育瓶都開了以後，可以幫瓶子換<b>金蓋</b>，長得更快', '點「購買」會先看到<b>實體標本卡</b>：3D 模型、體長、產地、價格', '分享圖卡多了 <b>QR code</b>，朋友掃一下就能來玩'];
+const NEWS_VER = '20261212a';
+const NEWS = ['<b>甲蟲相撲</b>大更新（右下角「相撲」）：開場動畫、第一場有教學，<b>飼育室養大的個體</b>也能上場，異色標本會以異色上場', '每週一換的<b>本週挑戰者</b>：本週主題甲蟲的大型異色個體，每週第一次打贏有大獎', '<b>挑戰書</b>：把你的甲蟲做成連結傳給朋友，他打開就能跟牠對戰，打完還能分享戰績', '新增 6 個<b>相撲成就</b>', '<b>標本櫃</b>收成右下角的小木櫃，點開是一整座大標本櫃']
 let newsTry = 0;
 function maybeNews(){
   if (save.newsSeen === NEWS_VER) return;
