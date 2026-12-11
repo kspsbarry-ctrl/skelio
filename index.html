@@ -360,6 +360,12 @@ try {
   const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (raw && typeof raw === 'object') save = Object.assign(freshSave(), raw);
 } catch (e){}
+// 存檔被改壞（例如欄位變成 null）時補回預設值，不讓整頁壞掉
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+if (!isObj(save.owned)) save.owned = {};
+if (!isObj(save.seen)) save.seen = {};
+if (!Number.isFinite(save.pulls)) save.pulls = 0;
+if (!Number.isFinite(save.pity) || save.pity < 0) save.pity = 0;
 function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e){} }
 const owned = i => (save.owned[keyOf(specimens[i])] || 0) > 0;
 const ownedCount = () => specimens.filter((s, i) => owned(i)).length;
