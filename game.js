@@ -1230,7 +1230,25 @@ function touched(){
   hintEl.classList.add('off');
 }
 const clampPhi = p => Math.min(1.5, Math.max(0.35, p));
+// 兩指縮放（手機）：記住每根手指，兩根手指時用距離變化來推近拉遠，這時不旋轉
+const fingers = new Map(); let pinch = null, pinchUsed = 0;
+function fingerGap(){ const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
+function dropFinger(e){ fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (!fingers.size) setTimeout(() => { pinchUsed = 0; }, 0); }
+// 手指放在 3D 畫面或標本身上的部位圓點都算（圓點不在畫布裡，所以在整個視窗上聽）
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || !e.target.closest || !e.target.closest('#stage, #parts')) return;
+  fingers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (fingers.size === 2){ pinch = { d:fingerGap(), z:view.zoom }; pinchUsed = 1; partFocus = null; dragging = false; }
+}, true);
+addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+  if (pinch && fingers.size >= 2){ view.zoom = Math.min(1.6, Math.max(0.45, pinch.z * pinch.d / fingerGap())); view.vTheta = view.vPhi = 0; touched(); }
+}, true);
+addEventListener('pointerup', dropFinger, true);
+addEventListener('pointercancel', dropFinger, true);
 stage.addEventListener('pointerdown', e => {
+  if (pinchUsed) return;
   dragging = true; lastX = e.clientX; lastY = e.clientY;
   view.vTheta = view.vPhi = 0;
   stage.classList.add('dragging');
@@ -1238,7 +1256,7 @@ stage.addEventListener('pointerdown', e => {
   touched();
 });
 stage.addEventListener('pointermove', e => {
-  if (!dragging) return;
+  if (!dragging || pinchUsed) return;
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   lastX = e.clientX; lastY = e.clientY;
   view.vTheta = -dx * 0.006;
@@ -1293,7 +1311,7 @@ function pickShroom(){
 }
 stage.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
 stage.addEventListener('pointerup', e => {
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 8) return;
+  if (pinchUsed || Math.hypot(e.clientX - downX, e.clientY - downY) >= 8) return;   // 剛剛是兩指縮放，不算點擊
   if (overShroom(e)) pickShroom(); else petBeetle(e);
 });
 /* ── 點一下展台上的標本：牠會跳一下、轉頭、抖一抖；連點會被惹毛 ── */
