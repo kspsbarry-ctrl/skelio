@@ -446,8 +446,7 @@ function slabLayer(y, mat){
   scene.add(m);
 }
 // 側面：同一張圖疊幾層深色，做出木片的厚度
-// 層數多一點、顏色由上往下漸暗，側面才不會看起來一條一條的
-// 側面只取年輪圖的外形（輪廓剪影），不帶年輪紋路，才不會出現橫條
+// 側面：只取年輪圖的外形疊 24 層，顏色由上往下漸暗，不帶年輪紋路，才不會出現橫條
 const SIDE_LAYERS = 24;
 const sideTex = new THREE.CanvasTexture(document.createElement('canvas'));
 sideTex.encoding = THREE.sRGBEncoding;
