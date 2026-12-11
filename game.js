@@ -1383,6 +1383,15 @@ const trayEl = $('tray'), cabBtn = $('cabBtn'), cabScrim = document.createElemen
 cabScrim.className = 'cab-scrim';
 document.body.append(cabScrim, trayEl);   // 放到 .ui 外面，才能蓋滿整個畫面
 let cabOpen = false, cabBack = null;
+// 標本櫃最後一排沒放滿時，補上空的木格（看起來是還沒放標本的格子，不會空一大塊）
+function fillCab(){
+  cardsEl.querySelectorAll('.c-empty').forEach(e => e.remove());
+  if (!cabOpen) return;
+  const cols = getComputedStyle(cardsEl).gridTemplateColumns.split(' ').filter(Boolean).length;
+  const n = cols > 1 ? (cols - N % cols) % cols : 0;
+  for (let k = 0; k < n; k++){ const e = document.createElement('i'); e.className = 'c-empty'; e.setAttribute('aria-hidden', 'true'); cardsEl.appendChild(e); }
+}
+window.addEventListener('resize', () => requestAnimationFrame(fillCab));
 function setCab(on){
   if (on === cabOpen) return;
   cabOpen = on;
@@ -1390,6 +1399,7 @@ function setCab(on){
   document.body.classList.toggle('cab-on', on);
   cabBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
   if (on){
+    requestAnimationFrame(fillCab);
     cabBack = document.activeElement;
     requestAnimationFrame(() => { const c = cardsEl.children[active]; if (c){ c.scrollIntoView({ block:'nearest' }); c.focus({ preventScroll:true }); } });
   } else if (cabBack && cabBack.focus){ cabBack.focus({ preventScroll:true }); cabBack = null; }
@@ -1567,7 +1577,7 @@ function renderDex(){
   $('pity').textContent = PULL_COST + ' 孢子 · ' + (left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底');
   $('pull').setAttribute('aria-label', '開箱，' + $('pity').textContent.replace(' · ', '，'));
   renderWallet();
-  [...cardsEl.children].forEach((card, i) => {
+  [...cardsEl.children].slice(0, N).forEach((card, i) => {
     const spec = specimens[i], has = owned(i), k = keyOf(spec);
     card.classList.toggle('owned', has);
     card.classList.toggle('locked', !has);
@@ -1582,7 +1592,7 @@ function renderDex(){
   $('cabNew').hidden = !specimens.some((spec, i) => owned(i) && !save.seen[keyOf(spec)]);
 }
 function renderNav(){
-  [...cardsEl.children].forEach((card, i) => {
+  [...cardsEl.children].slice(0, N).forEach((card, i) => {
     card.classList.toggle('on', i === active);
     if (i === active) card.scrollIntoView({ block:'nearest', inline:'center', behavior: reduce ? 'auto' : 'smooth' });
   });
@@ -2529,7 +2539,7 @@ function renderCurator(){
   const el = $('curator');
   if (!el) return;
   const c = curLevel();
-  el.innerHTML = '館長 <b>Lv.' + c.lv + '</b><i style="--p:' + (c.x / c.need * 100).toFixed(0) + '%"></i>';
+  el.innerHTML = '館長 <b>Lv.' + c.lv + '</b><i style="--p:' + (c.x / c.need * 100).toFixed(0) + '%"></i><em class="cur-tip">換木材</em>';
   el.title = '館長 Lv.' + c.lv + ' · 經驗 ' + c.x + '/' + c.need + ' · 點一下換標本櫃木材';
   document.querySelector('.tray').dataset.wood = cabBtn.dataset.wood = save.wood || 'walnut';
 }
@@ -6093,7 +6103,10 @@ const makeBreedRoom = function(){
   r.toneMapping = THREE.ACESFilmicToneMapping;
   const draw = pixelPass(r, { soft:true, px:ROOM_PX, crisp:true });
   const curtain = document.createElement('div'); curtain.className = 'br-curtain'; curtain.setAttribute('aria-hidden', 'true');
-  curtain.innerHTML = '<img src="assets/kv/logo-px.png" alt=""><span>飼育室</span>'; el.appendChild(curtain);
+  // 進場時的小知識（每次換一則），不要只有一個標誌乾等
+  const ROOM_TIPS = ['幼蟲吃的是發酵木屑，吃完要記得換新', '鍬形蟲幼蟲大多喜歡菌絲瓶', '兜蟲幼蟲吃腐植土長得最快', '溫度太高或太低，幼蟲都長不好', '同種的 ♂ 和 ♀ 可以配對產卵', '秤重可以知道幼蟲長得好不好', '有蟎或發霉時要清理飼育瓶'];
+  curtain.innerHTML = '<img src="assets/kv/logo-px.png" alt=""><span>飼育室</span><i class="br-load"><i></i></i><small class="br-tip"></small>'; el.appendChild(curtain);
+  const roomTipEl = curtain.querySelector('.br-tip');
   let curtainN = 0;
   let fitKey = '';
   pixelHooks.push(() => { r.setPixelRatio(roomRatio()); fitKey = ''; });
@@ -7725,7 +7738,7 @@ const makeBreedRoom = function(){
   function open(){
     if (headTxt) headTxt.textContent = '飼育筆記';
     closeBtn.textContent = '收起';
-    curtain.classList.add('show'); curtainN = 3;
+    curtain.classList.add('show'); curtainN = 3; roomTipEl.textContent = '小知識：' + ROOM_TIPS[Math.floor(Math.random() * ROOM_TIPS.length)];
     on = true; el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); document.body.classList.add('room-on', 'modal-open');
     breedSim(Date.now());
     if (save.roomTut == null && (save.breed.raised.length || save.breed.boxes.some(b => b && b.wts))) save.roomTut = 3;
@@ -8248,6 +8261,8 @@ function runCoach(done){
     $('cbText').innerHTML = COACH[step].text;
     $('cbStep').textContent = (step + 1) + ' / ' + COACH.length;
     $('cbNext').textContent = step === COACH.length - 1 ? '開始收集！' : '下一步';
+    $('cbBack').hidden = step === 0;
+    $('cbDots').innerHTML = COACH.map((c, n) => '<i' + (n === step ? ' class="on"' : n < step ? ' class="done"' : '') + '></i>').join('');
     lastKey = ''; pos();
   }
   const follow = setInterval(pos, 250);
@@ -8261,6 +8276,7 @@ function runCoach(done){
   }
   $('cbNext').onclick = () => { sfx.tap(); step++; if (step >= COACH.length) finish(); else place(); };
   $('cbSkip').onclick = () => { sfx.tap(); finish(); };
+  $('cbBack').onclick = () => { if (step > 0){ sfx.tap(); step--; place(); } };
   window.addEventListener('resize', place);
   place();
 }
