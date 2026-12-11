@@ -10,9 +10,9 @@
     --mute:#5f675c;       /* 小字：加深到對白底約 5.8:1，手機戶外也讀得到 */
     --line:rgba(44,66,25,0.16);
     /* 稀有度顏色 */
-    --r:#8e9699;
-    --sr:#5fb428;
-    --ssr:#a2482f;
+    --r:#58a63a;
+    --sr:#9561d6;
+    --ssr:#e2a326;
     --glow:var(--r);
     /* 墨漬形狀的圓角 */
     --blob-a:58% 42% 55% 45% / 52% 60% 40% 48%;
@@ -2527,3 +2527,22 @@ html body .tray.open .card.locked .c-i{ color:color-mix(in srgb, var(--ser, #7a5
 .rc:not(.multi) .rc-size{ border-radius:0; }
 .result.on:has(.rc:not(.multi)){ background:radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--rc, #fff) 22%, transparent), transparent 55%), rgba(236,242,231,.9); }
 @media (prefers-reduced-motion: reduce){ .rc:not(.multi) .rc-art::before{ animation:none; } }
+
+/* ── 稀有度外框：R 綠、SR 紫、SSR 金；越稀有框越厚、越亮 ── */
+html body .result .rc:not(.multi){ box-shadow:0 0 0 4px var(--rc), 0 0 0 7px #2c3a1e, 0 18px 50px rgba(44,66,25,.25); }
+html body .result .rc:not(.multi).r-SR{ box-shadow:0 0 0 4px var(--rc), 0 0 0 7px #2c3a1e, 0 0 0 10px color-mix(in srgb, var(--rc) 35%, #fff), 0 0 46px 8px color-mix(in srgb, var(--rc) 50%, transparent); }
+html body .result .rc:not(.multi).ssr{ animation:ssrGlow 1.8s ease-in-out infinite; }
+@keyframes ssrGlow{
+  0%, 100%{ box-shadow:0 0 0 4px var(--rc), 0 0 0 7px #2c3a1e, 0 0 0 11px #fff3c4, 0 0 0 14px var(--rc), 0 0 50px 12px color-mix(in srgb, var(--rc) 55%, transparent); }
+  50%{ box-shadow:0 0 0 4px #fff3c4, 0 0 0 7px #2c3a1e, 0 0 0 11px var(--rc), 0 0 0 14px #fff3c4, 0 0 80px 22px color-mix(in srgb, var(--rc) 75%, transparent); } }
+/* 十連的小格 */
+html body .rc.multi .mini{ box-shadow:inset 0 0 0 3px var(--rc), 0 0 0 2px #2c3a1e; border-radius:0; }
+html body .rc.multi .r-SR .mini{ box-shadow:inset 0 0 0 3px var(--rc), 0 0 0 2px #2c3a1e, 0 0 14px 2px color-mix(in srgb, var(--rc) 60%, transparent); }
+html body .rc.multi .r-SSR .mini{ animation:ssrCell 1.6s ease-in-out infinite; }
+@keyframes ssrCell{ 0%, 100%{ box-shadow:inset 0 0 0 3px var(--rc), 0 0 0 2px #2c3a1e, 0 0 12px 2px color-mix(in srgb, var(--rc) 60%, transparent); }
+  50%{ box-shadow:inset 0 0 0 3px #fff3c4, 0 0 0 2px #2c3a1e, 0 0 24px 6px var(--rc); } }
+/* 標本櫃的格子：收集到的才上色框 */
+html body .card[data-rar]:not(.locked){ box-shadow:inset 0 0 0 2px var(--rc); }
+html body .card[data-rar=SR]:not(.locked){ box-shadow:inset 0 0 0 2px var(--rc), 0 0 8px color-mix(in srgb, var(--rc) 55%, transparent); }
+html body .card[data-rar=SSR]:not(.locked){ box-shadow:inset 0 0 0 2px var(--rc), inset 0 0 0 4px #fff3c4, 0 0 10px 1px var(--rc); }
+@media (prefers-reduced-motion: reduce){ html body .result .rc.ssr, html body .rc.multi .r-SSR .mini{ animation:none; } }
