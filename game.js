@@ -574,9 +574,9 @@ const backdrop = (function(){
   const g = new THREE.Group(), HZ = new THREE.Color(0xe4e9d0);
   const C = h => new THREE.Color(h);
   // 天空
-  const sky = new THREE.SphereGeometry(70, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), sp = sky.attributes.position, sc = [];
+  const sky = new THREE.SphereGeometry(70, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), sp = sky.attributes.position, sc = [];
   const top = C(0xb2d2bb), mid = C(0xd4e3c9), c = new THREE.Color();
-  for (let k = 0; k < sp.count; k++){ const h = sp.getY(k) / 70; if (h < 0.1) c.copy(HZ).lerp(mid, h / 0.1); else c.copy(mid).lerp(top, Math.min(1, (h - 0.1) / 0.6)); sc.push(c.r, c.g, c.b); }
+  for (let k = 0; k < sp.count; k++){ const h = Math.max(0, sp.getY(k) / 70); if (h < 0.1) c.copy(HZ).lerp(mid, h / 0.1); else c.copy(mid).lerp(top, Math.min(1, (h - 0.1) / 0.6)); sc.push(c.r, c.g, c.b); }
   sky.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
   const skyM = new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide, depthWrite:false, toneMapped:false }));
   skyM.renderOrder = -10; g.add(skyM);
@@ -592,16 +592,16 @@ const backdrop = (function(){
   const crown = new THREE.IcosahedronGeometry(1, 1), cp = crown.attributes.position;
   for (let k = 0; k < cp.count; k++){ const x = cp.getX(k), y = cp.getY(k), z = cp.getZ(k), n = 1 + 0.12 * Math.sin(x * 5.3 + z * 3.1) * Math.cos(y * 4.7 - x * 2.3); cp.setXYZ(k, x * n, y * n, z * n); }
   const trunkG = new THREE.CylinderGeometry(0.35, 0.55, 1, 6);
-  [[32, 0.55, 26], [48, 0.72, 34]].forEach(([R, fog, n]) => {
+  [[42, 0.6, 40], [56, 0.76, 52]].forEach(([R, fog, n]) => {
     const mk = h => new THREE.MeshBasicMaterial({ color:C(h).lerp(HZ, fog), toneMapped:false });
     const leaf = [mk(0x5f8a45), mk(0x77a055), mk(0x4f7a3a)], bark = mk(0x6e5a40);
     for (let k = 0; k < n; k++){
       const a = k / n * Math.PI * 2 + Math.sin(k * 7.1) * 0.08, r = R + Math.sin(k * 3.3) * 3, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const h = 5 + (Math.sin(k * 5.7) + 1) * 2.5, s = 2.2 + (Math.cos(k * 2.9) + 1) * 0.9;
+      const h = 1.6 + (Math.sin(k * 5.7) + 1) * 1.2, s = 3 + (Math.cos(k * 2.9) + 1) * 1.3;   // 樹幹短、樹冠大，遠看是一整排林線
       const t = new THREE.Mesh(trunkG, bark); t.scale.set(1, h, 1); t.position.set(x, h / 2 - SLAB_T, z); trees.add(t);
       for (let b = 0; b < 3; b++){
         const cm = new THREE.Mesh(crown, leaf[(k + b) % 3]); cm.scale.setScalar(s * (1 - b * 0.22));
-        cm.position.set(x + Math.sin(k + b * 2) * s * 0.4, h + b * s * 0.75 - SLAB_T, z + Math.cos(k * 1.3 + b) * s * 0.4); trees.add(cm);
+        cm.position.set(x + Math.sin(k + b * 2) * s * 0.55, h + s * 0.5 + b * s * 0.6 - SLAB_T, z + Math.cos(k * 1.3 + b) * s * 0.4); trees.add(cm);
       }
     }
   });
@@ -625,11 +625,15 @@ function placeEmblem(){
   const W = innerWidth, H = innerHeight, phone = W / H < 0.9;
   const ny = 1 - 2 * (phone ? 0.24 : 0.47), hw = Math.min(phone ? 0.92 : 0.78, 760 / W, 0.72 * H * 174 / 137 / W);   // 橫放手機不要比畫面高   // 跟原本浮水印一樣的位置、大小
   camera.updateMatrixWorld();
-  _ea.set(-hw, ny, 0.5).unproject(camera); _eb.set(hw, ny, 0.5).unproject(camera);
+  _ea.set(0, 0, 0).project(camera); const nx = isFinite(_ea.x) ? Math.max(-0.6, Math.min(0.6, _ea.x)) : 0;   // 左右對齊小島（橫放手機的小島在左半邊）
+  _ea.set(nx - hw, ny, 0.5).unproject(camera); _eb.set(nx + hw, ny, 0.5).unproject(camera);
   const w = _ea.distanceTo(_eb);
   e.position.copy(_ea).add(_eb).multiplyScalar(0.5); e.quaternion.copy(camera.quaternion);
-  e.scale.set(w, w * 137 / 174, 1);
+  const br = reduce ? 0 : Math.sin(performance.now() / 1000 * 0.9);   // 很慢地一張一合，像在呼吸
+  e.scale.set(w * (1 + br * 0.03), w * 137 / 174 * (1 - br * 0.01), 1);
+  e.material.color.copy(EMB_BASE).lerp(fx.color, 0.14);   // 帶一點目前標本稀有度的顏色
 }
+const EMB_BASE = new THREE.Color(0xadc28c);
 
 /* ── 稀有度光效：木片周圍的地面光暈、光圈、上升光點 ── */
 const fx = { color:new THREE.Color(RARITY.R.color), burst:0, level:0.4, hex:0 };
@@ -1542,8 +1546,8 @@ function makeCard(){
   const src = renderer.domElement, snap = document.createElement('canvas');
   if (PIXEL.on){ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); resize(); }
   snap.width = src.width; snap.height = src.height;
-  renderer.render(scene, camera);
-  snap.getContext('2d').drawImage(src, 0, 0);
+  backdrop.visible = false; renderer.render(scene, camera);   // 圖卡自己有底圖，只拍標本和小島
+  snap.getContext('2d').drawImage(src, 0, 0); backdrop.visible = true;
   if (PIXEL.on){ renderer.setPixelRatio(pixelRatioFor(1.75)); resize(); }
   const portrait = camera.aspect < 0.9;
   return Promise.all([loadImg('assets/kv/logo.png'), loadImg('assets/kv/beetle-grey.png'), loadImg('assets/kv/qr-site.png').catch(() => null),
@@ -1628,7 +1632,7 @@ shareBtn.addEventListener('click', () => {
 // 購買前先看一張實體標本卡：這隻甲蟲的 3D 建模（拍下目前畫面中間一塊）、體長、產地、價格，再決定要不要去 IG 詢問
 function snap3D(){
   try {
-    renderer.render(scene, camera);
+    backdrop.visible = false; renderer.render(scene, camera); backdrop.visible = true;   // 卡片上是紙色底，不要拍到背景草地
     const src = renderer.domElement, portrait = camera.aspect < 0.9;
     const sw = Math.min(src.width, src.height * 0.85), sh = sw * 0.72;
     // 以標本實際在畫面上的位置裁切（橫放手機的標本在左半邊，置中裁會只拍到一角）
@@ -8107,6 +8111,8 @@ function checkComplete(){
     ring.appendChild(ic);
   });
   pupaSkin('GOLD');
+  // 金色蛹用跟加載畫面同一套像素畫法，換成金色的色階
+  if (window.SKELIO_PUPA){ window.SKELIO_PUPA($('donePupa'), ['#fff9dc', '#ffe68e', '#f3c24c', '#d89b22', '#aa6f12', '#7a4b0a', '#4f2f05'], 0.45); ring.classList.add('px'); }
   $('doneText').textContent = '你收集了全部 ' + N + ' 種標本！獲得稱號「素樞標本師」，並解鎖隱藏的金色蛹：之後每次開箱，都會從金色的蛹開始羽化。';
   sfx.open('SSR');
   doneModal.classList.add('on');

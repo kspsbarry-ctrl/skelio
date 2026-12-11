@@ -31,8 +31,6 @@
   @keyframes sway{ 0%,100%{ transform:rotate(-1.4deg); } 50%{ transform:rotate(1.6deg) translateX(4px); } }
 
   /* 輔助圖形：海報中央的展翅甲蟲，當作標本背後的徽章 */
-  .emblem{ position:fixed; left:50%; top:47%; width:min(78vw, 760px); transform:translate(-50%, -50%); opacity:.07; pointer-events:none; z-index:0; transition:opacity .6s; }
-  @media (max-aspect-ratio: 9/10){ .emblem{ top:36%; width:92vw; } }
 
   /* 手機快速連點按鈕時不要觸發「點兩下放大」；雙指縮放照常可用（3D 畫面自己處理手勢，維持 none） */
   html, body{ touch-action:manipulation; }
@@ -1335,7 +1333,7 @@
   /* ══ 微微像素感：logo、浮水印甲蟲、上下的藤蔓花邊、珠串都用小尺寸的像素圖放大，邊緣保持方塊 ══ */
   .boot, .gacha, .sheet, .rc, .br-curtain{ image-rendering:pixelated; }
   :is(.boot, .gacha, .sheet, .rc, .br-curtain) *{ image-rendering:auto; }
-  img[src*="-px."], .boot img, .brand img, .crate-logo, .br-curtain img, .emblem, .gacha::before, .flip .fb,
+  img[src*="-px."], .boot img, .brand img, .crate-logo, .br-curtain img, .gacha::before, .flip .fb,
   .m-sec::after, .rc-latin::after, .boot p::before, .label .l-foot, .dh-t::before, .dh-t::after{ image-rendering:pixelated; }
 
   /* ══ 風格統一：整個畫面跟標本櫃同一套材質──木頭（架子、框）、黃銅（名牌、錢）、標本紙（按鈕、視窗），綠色只留給「開箱」等主要動作 ══ */
@@ -1776,7 +1774,7 @@ html body .navfoot > .cab-btn{ align-self:stretch; }
 .sumo.on{ opacity:1; }
 .mv-lift{ color:var(--lift); } .mv-pinch{ color:var(--pinch); } .mv-push{ color:var(--push); }
 body.sumo-on{ background:radial-gradient(ellipse 90% 70% at 50% 38%, #f5f3e6, #e3e9d3 55%, #c9d6b1); }
-body.sumo-on :is(.ui, .label, .hint, .status, .emblem, .parts, .part-tip, .bk-nag){ opacity:0 !important; pointer-events:none !important; }
+body.sumo-on :is(.ui, .label, .hint, .status, .parts, .part-tip, .bk-nag){ opacity:0 !important; pointer-events:none !important; }
 body.sumo-on .toast{ top:calc(env(safe-area-inset-top) + 64px); bottom:auto; }
 .sm-tap{ position:absolute; inset:0; }
 /* 上方：離開、標題、孢子 */
@@ -2097,3 +2095,33 @@ html body .rc:not(.multi) > .rc-new{ top:118px; right:20px; }
 }
 /* 加載頁的蟲蛹是像素畫：放大時不要糊掉 */
 html body .boot canvas#bootPupa{ image-rendering:pixelated; image-rendering:crisp-edges; }
+/* 矮的直式手機（iPhone SE）：資訊區太高會把標本整個蓋住。學名、產地收進「介紹」，標籤列不換行 */
+@media (max-height:640px) and (max-aspect-ratio:9/10){
+  html body .info:not(.open) :is(.latin, .specs){ display:none; }
+  html body .info .rank{ flex-wrap:nowrap; gap:6px; white-space:nowrap; }
+  html body .info .rank .info-more{ margin-left:auto; flex:none; }
+}
+/* 窄手機（寬 ≤ 340px）：標籤列的 No. 收掉讓「介紹」放得下；開箱鈕的小字、標本櫃的字縮一點不被切掉 */
+@media (max-width:340px){
+  html body .info .rank .code{ display:none; }
+  html body .pull small{ font-size:10px; letter-spacing:0; padding:1px 6px; }
+  html body .cab-btn .cab-t{ white-space:nowrap; letter-spacing:.04em; font-size:13px; }
+}
+/* 加載畫面的底：跟主畫面像素草地同樣的網點（3px 一格、同一組顏色），載入完接到主畫面不會跳色 */
+html body .boot{ background:url(assets/elements/band-px.png) top center / 100% auto no-repeat, url(assets/elements/band-flip-px.png) bottom center / 100% auto no-repeat,
+  conic-gradient(#dbdbb6 0 25%, #dbffdb 0 50%, #dbdbb6 0 75%, #ffffdb 0) 0 0 / 6px 6px, #dfe8c4; }
+/* 加載畫面的像素蛹放大成 4 倍（整數倍，格子才會一樣大）；矮螢幕維持 3 倍 */
+html body .boot canvas#bootPupa{ width:200px; height:280px; }
+@media (max-height:700px){ html body .boot canvas#bootPupa{ width:150px; height:210px; } }
+/* 圖鑑全收集的金色蛹：像素版（2 倍放大），畫好之後藏起向量版 */
+html body .done-ring canvas.px-pupa{ display:none; width:100px; height:140px; margin:-70px 0 0 -50px; image-rendering:pixelated; }
+html body .done-ring.px canvas.px-pupa{ display:block; }
+html body .done-ring.px svg.done-pupa{ display:none; }
+/* 標本身上的部位圓點：可點的範圍加大（手機 56px、滑鼠 44px），圓點本身也大一點，比較好點到 */
+html body .pt{ width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; -webkit-tap-highlight-color:transparent; }
+html body .pt i{ left:50%; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; }
+html body .pt span{ left:42px; top:19px; }
+@media (hover:hover) and (pointer:fine){
+  html body .pt{ width:44px; height:44px; margin:-22px 0 0 -22px; }
+  html body .pt span{ left:36px; top:13px; }
+}
