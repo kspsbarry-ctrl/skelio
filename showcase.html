@@ -391,19 +391,7 @@ scene.add(sky);
 
 const scTexLoader = new THREE.TextureLoader();
 const canLoadScTex = (typeof location !== 'undefined' && location.protocol !== 'file:');
-if (canLoadScTex){
-  scTexLoader.load('backgrounds/grass-latest.png', (tex) => {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 5);
-    tex.offset.set(0.5, 0);
-    tex.encoding = THREE.sRGBEncoding;
-    tex.anisotropy = 8;
-    skyMat.map = tex;
-    skyMat.color.setHex(0xffffff);
-    skyMat.needsUpdate = true;
-  });
-}
+// 天空球原本要貼 backgrounds/grass-latest.png，但這張圖從沒放進專案，所以只用底色（避免 404）
 const sceneryQueue = [];
 let sceneryOpen = false;
 function loadScTex(url, rep, isColor, onDone){
