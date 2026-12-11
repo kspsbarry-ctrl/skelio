@@ -69,10 +69,12 @@ Buttons and cards use irregular ink-blot radii (`--blob-a/b/c`); the 開箱 butt
 | **Orbit & zoom** | Drag to rotate with inertia; wheel or two-finger pinch zoom (`0.45×–1.6×`); slow auto-rotate after 3 s idle. |
 | **Keyboard** | Space/Enter opens a chest (or the ready chest); ← → switch specimen. Space/Enter on a focused card or tool button works that button instead. Holding a key down does not repeat: the ready chest waits for a fresh press. |
 | **Chest sequence** | Chest shakes while the model loads (at least 1.6 s); glow steps grey → green → red for SR/SSR; click to open → flash → 3D spin-in and rank/name/NEW banner. |
-| **Layout fitting** | Portrait screens and phones held sideways measure the free space between the top bar and the info/buttons and fit the camera to it; narrower landscape screens pull the camera back. |
+| **Layout fitting** | Portrait screens and phones held sideways measure the free space between the top bar and the info/buttons and fit the camera to it; narrower landscape screens pull the camera back, and when the chest button and cards reach past the middle (e.g. 800×600) the pedestal is fitted above them. |
 | **High detail** | For `.lod.glb` specimens, 高細節 loads the full model (`.br`, then `.gz`); the button only appears when a HEAD request finds one on the server. |
 | **Boot guards** | `file:` → `請以 Live Server 開啟…`; missing three.js → `3D 程式庫載入失敗`; missing data → `標本資料載入失敗`; no WebGL → `此瀏覽器不支援 WebGL`; context loss → `顯示中斷`. |
 | **Share** | On touch screens 分享 opens the system share sheet; elsewhere it copies the `#CODE` link. |
+| **Loading** | The centre status shows the download percentage of the specimen being opened. |
+| **Shared links** | Opening a `#CODE` link to an uncollected specimen shows a toast inviting the visitor to pull. |
 | **Battery** | 3D drawing pauses while the chest screen covers the stage. |
 | **Model cache** | In-flight promises are shared per specimen; only the current specimen and two neighbours each side stay in memory. |
 
