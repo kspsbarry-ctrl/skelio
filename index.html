@@ -81,7 +81,7 @@
   .meter{ width:clamp(80px, 16vw, 210px); height:12px; border-radius:var(--blob-a); background:rgba(142,150,153,.22); overflow:hidden; }
   .meter i{ display:block; height:100%; width:0; border-radius:var(--blob-b); background:var(--lime); transition:width .8s cubic-bezier(.2,.9,.3,1); }
   .tools{ display:flex; gap:8px; }
-  .tool{ font-size:13px; letter-spacing:0.12em; padding:7px 14px; border:1.5px solid var(--line); border-radius:var(--blob-c); color:var(--mute); background:rgba(246,247,241,.7); transition:color .2s, border-color .2s, border-radius .4s; }
+  .tool{ white-space:nowrap; font-size:13px; letter-spacing:0.12em; padding:7px 14px; border:1.5px solid var(--line); border-radius:var(--blob-c); color:var(--mute); background:rgba(246,247,241,.7); transition:color .2s, border-color .2s, border-radius .4s; }
   .tool:hover{ color:var(--ink); border-color:var(--ink); border-radius:var(--blob-a); }
 
   /* ── 左下：標本資訊 ── */
@@ -648,19 +648,45 @@ function updateCamera(){
   );
   camera.lookAt(target);
 }
+// 鏡頭距離與上下位移：直式螢幕把展台放進「上方列」和「下方資訊」之間的空位
+const camFit = { radius:9, shift:0, tRadius:9, tShift:0, snap:true };
+function fitCamera(){
+  const w = window.innerWidth, h = window.innerHeight, aspect = w / h;
+  if (aspect >= 0.9){
+    camFit.tRadius = 9 * Math.max(1, 1.55 / aspect);   // 螢幕越窄，鏡頭越遠，展台才不會被卡片蓋住
+    camFit.tShift = 0;
+    return;
+  }
+  const topB = document.querySelector('.top').getBoundingClientRect().bottom;
+  const botT = document.querySelector('.bottom').getBoundingClientRect().top;
+  const free = Math.max(h * 0.28, botT - topB);
+  const k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // 每單位距離看得到的高度
+  camFit.tRadius = Math.max(3.3 * h / (k * free), 4.2 / (k * aspect));
+  camFit.tShift = h / 2 - (topB + Math.max(botT, topB + free)) / 2;
+}
+function applyCamFit(dt){
+  const snap = camFit.snap;
+  camFit.snap = false;
+  if (!snap && Math.abs(camFit.tRadius - camFit.radius) < 1e-3 && Math.abs(camFit.tShift - camFit.shift) < 0.1) return;
+  const a = snap ? 1 : Math.min(1, dt * 5);
+  const r = camFit.radius + (camFit.tRadius - camFit.radius) * a;
+  const sh = camFit.shift + (camFit.tShift - camFit.shift) * a;
+  camFit.radius = r; camFit.shift = sh;
+  view.radius = r;
+  camera.setViewOffset(window.innerWidth, window.innerHeight, 0, sh, window.innerWidth, window.innerHeight);
+  camera.updateProjectionMatrix();
+}
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
-  const portrait = camera.aspect < 0.9;
-  // 直式螢幕把鏡頭拉遠一點，並把模型往上移，避開下方文字與卡片
-  // 螢幕越窄，鏡頭越遠，展台才不會被裁掉或被卡片蓋住
-  view.radius = portrait ? Math.max(14, 9.6 / camera.aspect) : 9 * Math.max(1, 1.55 / camera.aspect);
-  camera.setViewOffset(w, h, 0, portrait ? h * 0.17 : 0, w, h);
-  camera.updateProjectionMatrix();
+  fitCamera();
+  camFit.snap = true;
+  applyCamFit(0);
 }
 window.addEventListener('resize', resize);
 resize();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCamera);
 
 let dragging = false, lastX = 0, lastY = 0, lastInput = 0;
 const hintEl = document.getElementById('hint');
@@ -877,7 +903,7 @@ function show(i, opts){
   renderNav();
   setFx(rarityOf(spec), owned(i));
   infoEl.classList.add('swap');
-  setTimeout(() => { if (active === i){ renderInfo(i); infoEl.classList.remove('swap'); } }, reduce ? 0 : 180);
+  setTimeout(() => { if (active === i){ renderInfo(i); infoEl.classList.remove('swap'); fitCamera(); } }, reduce ? 0 : 180);
   history.replaceState(null, '', '#' + encodeURIComponent(keyOf(spec)));
   if (current){ scene.remove(current); current = null; }
   detailBtn.hidden = true;
@@ -1043,6 +1069,7 @@ function tick(now){
     }
     pGeo.attributes.position.needsUpdate = true;
   }
+  applyCamFit(dt);
   updateCamera();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
