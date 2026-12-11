@@ -2408,7 +2408,7 @@ const pupa3d = (function(){
   gachaEl.insertBefore(canvas, gachaEl.querySelector('.crate-wrap'));
   r3.setPixelRatio(pixelRatioFor(1.5));
   const render3 = pixelPass(r3);
-  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
+  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 600);
   let fitKey = '';
   function fit(){
     const W = canvas.clientWidth, H = canvas.clientHeight;
@@ -2443,9 +2443,9 @@ const pupa3d = (function(){
       g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 26, 6 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill();
     }
     for (let k = 0; k < 1400; k++){ g.fillStyle = Math.random() < 0.55 ? 'rgba(40,28,14,.4)' : 'rgba(230,220,170,.22)'; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); return t;
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(92, 92); return t;
   })();
-  const occ = new THREE.Mesh(new THREE.CircleGeometry(170, 64), new THREE.MeshStandardMaterial({ map:floorTex, roughness:1 }));
+  const occ = new THREE.Mesh(new THREE.CircleGeometry(260, 64), new THREE.MeshStandardMaterial({ map:floorTex, roughness:1 }));
   // 天空：一個大圓頂，下緣跟霧同色，地平線才不會有一條硬邊
   (function(){
     const g = new THREE.SphereGeometry(180, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position, col = [];
@@ -2477,7 +2477,7 @@ const pupa3d = (function(){
     }
     // 倒在後面的朽木
     const log = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 9), M(0x6b5236)); log.rotation.set(0, 0.5, Math.PI / 2); log.position.set(-3.2, 0.26, -2.6); sc.add(log);
-    const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 2.2, 9, 1, true, 0, Math.PI), M(0x6f9a3e, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; sc.add(moss);
+    const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.5, 9, 1, true, Math.PI * 0.5, Math.PI * 0.6), M(0x46662a, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; sc.add(moss);
     // 石頭
     const rockG = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.18), rockM = [M(0x8a8a7a), M(0x76786a), M(0x9a9682)];
     const capRock = M(0x6f9a3c), capG2 = new THREE.SphereGeometry(0.8, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -4006,14 +4006,14 @@ const arena = (function(){
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 26), new THREE.MeshStandardMaterial({ map:moss, transparent:true, roughness:1, depthWrite:false }));
   ground.rotation.x = -Math.PI / 2; sc.add(ground);
   // 幾塊小石頭、草叢讓地面不單調
-  const stoneMat = new THREE.MeshStandardMaterial({ color:lin(0x7d7f78), roughness:0.95, flatShading:true });
+  const stoneMat = new THREE.MeshStandardMaterial({ color:lin(0x67695f), roughness:0.95, flatShading:true });
   [[-4.6, 2.2, 0.45], [5.2, -2.4, 0.6], [3.3, 2.9, 0.32], [-2.6, -2.8, 0.4], [6.6, 1.6, 0.36]].forEach(([x, z, s]) => {
     const geo = new THREE.IcosahedronGeometry(s, 2), p = geo.attributes.position;
     for (let k = 0; k < p.count; k++){ const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.14 * Math.sin(X * 9 + Z * 5) * Math.cos(Y * 7 - X * 4); p.setXYZ(k, X * n, Y * n, Z * n); }
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, stoneMat); m.position.set(x, s * 0.3, z); m.scale.y = 0.6; m.rotation.y = rnd(0, 3); sc.add(m);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(s * 0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:lin(0x6a9238), roughness:1, flatShading:true }));
-    cap.position.set(x, s * 0.3 + s * 0.42, z); cap.scale.y = 0.35; sc.add(cap);
+    cap.position.set(x, s * 0.78, z); cap.scale.set(1.05, 0.4, 1.05); sc.add(cap);
   });
   const grassMat = new THREE.MeshStandardMaterial({ color:lin(0x5f9a2e), roughness:1, side:THREE.DoubleSide });
   const freeAt = (x, z) => !(Math.abs(z) < 1.3 && Math.abs(x) < 6.5);

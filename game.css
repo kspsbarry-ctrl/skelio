@@ -2082,3 +2082,8 @@ html body .gacha.ready .gacha-tip:not(:has(.dig-hand)){ color:var(--paper); back
   html body .gacha .stage3d{ top:50%; width:min(70vh, 420px); height:min(70vh, 420px); }
   html body .gacha .gacha-tip{ bottom:max(8px, env(safe-area-inset-bottom)); }
 }
+/* 羽化開始後收起計時光圈 */
+html body .gacha .crate.open .tring{ opacity:0; }
+@media (min-width:900px) and (min-height:600px){
+  html body .gacha .stage3d{ width:min(72vh, 58vw, 780px); height:min(72vh, 58vw, 780px); }
+}
