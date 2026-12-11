@@ -1079,7 +1079,7 @@ function fitPhone(){
   if (!(camera.aspect < 0.9 && window.innerWidth < 600)) return;
   const w = window.innerWidth, h = window.innerHeight;
   const topEl = document.querySelector('.ui .top'), infoBox = document.getElementById('info');
-  const a0 = (topEl ? topEl.getBoundingClientRect().bottom : 90) + 6;
+  const a0 = (topEl ? topEl.getBoundingClientRect().bottom : 90) + 44;   // 多留 44px：展台上的椰子樹比標本高，不留的話樹梢會蓋到上方的圖鑑數字
   const a1 = Math.max(a0 + 180, (infoBox ? infoBox.getBoundingClientRect().top : h * 0.55) - 10);
   camera.setViewOffset(w, h, 0, h / 2 - (a0 + (a1 - a0) * PHONE_CY), w, h);
   camera.updateProjectionMatrix();
