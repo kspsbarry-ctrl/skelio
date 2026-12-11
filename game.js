@@ -2075,7 +2075,7 @@ const diorama = (function(){
       fh.rotation.set(rnd(-0.3, 0.3), k * 2.1, rnd(-0.3, 0.3)); g.add(fh);
     }
     g.scale.setScalar(size);
-    return g;
+    return aiSwap(g, 'fern');
   }
   function rock(s, col){
     const m = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(1, 2), 0.16, rnd(0, 9)), mat(col));
@@ -2084,7 +2084,7 @@ const diorama = (function(){
     const b = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(0.5, 1), 0.2, rnd(0, 9)), mat(dk(col, 0.86)));
     b.position.set(rnd(0.6, 0.9), -0.35, rnd(-0.5, 0.5)); b.rotation.set(rnd(0, 3), rnd(0, 3), 0); m.add(b);
     for (let k = 0; k < 2; k++){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), mat(col)); c.position.set(rnd(-1.2, -0.8), -0.7, rnd(-0.6, 0.6)); c.rotation.set(rnd(0, 3), rnd(0, 3), 0); m.add(c); }
-    return m;
+    return aiSwap(m, 'rock1');
   }
   function moss(s, col){
     const m = new THREE.Mesh(jitter(new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0.18, rnd(0, 9)), mat(col));
@@ -2120,12 +2120,12 @@ const diorama = (function(){
       const hole = new THREE.Mesh(new THREE.CircleGeometry(r * 0.46, 12), mat(0x1c120a, { side:THREE.DoubleSide }));
       hole.rotation.y = Math.PI / 2; hole.position.x = sd * (len / 2 - 0.05); g.add(hole);
     });
-    return g;
+    return aiSwap(g, 'arenalog');
   }
   // 層孔菌：長在樹幹側面的半圓形菌
   function bracket(s, col){
     const m = new THREE.Mesh(new THREE.CylinderGeometry(s, s * 1.1, s * 0.22, 12, 1, false, 0, Math.PI), mat(col));
-    return m;
+    return aiSwap(m, 'bracket');
   }
   // 落葉堆：一次畫很多片葉子
   function litter(n, cols, place){
@@ -2173,7 +2173,7 @@ const diorama = (function(){
       const pv = new THREE.Group(); pv.position.set(x, y, 0); pv.rotation.y = k / 9 * Math.PI * 2 + rnd(-0.2, 0.2);
       const f = new THREE.Mesh(geo, leafMat(k % 2 ? col : col + 0x0a120a)); f.rotation.x = 1.0 + rnd(-0.2, 0.3); pv.add(f); g.add(swayIt(pv, 0.035, rnd(0.8, 1.2)));
     }
-    return g;
+    return aiSwap(g, 'palm');
   }
   // 竹子：一節一節，節上有環，頂端一叢細葉
   function bamboo(h, col){
@@ -2184,7 +2184,7 @@ const diorama = (function(){
     }
     const lg = leafGeo(0.32, 0.045, 0.5, false, 8);
     for (let k = 0; k < 12; k++){ const l = new THREE.Mesh(lg, leafMat(k % 2 ? 0x6aa83a : 0x5a9430)); l.position.y = h - rnd(0, 0.9); l.rotation.set(1.1 + rnd(-0.3, 0.3), rnd(0, 6.28), 0, 'YXZ'); g.add(l); }
-    return swayIt(g, 0.02, rnd(0.6, 0.9));
+    return aiSwap(swayIt(g, 0.02, rnd(0.6, 0.9)), 'bamboo');
   }
   // 蓮座狀的植物（鳳梨科、龍舌蘭）：葉片從中心往外放射
   function rosette(n, L, W, col, lean, center){
@@ -2194,7 +2194,7 @@ const diorama = (function(){
       const f = new THREE.Mesh(geo, leafMat(k % 2 ? col : col + 0x0c0c06)); f.rotation.x = lean + (k % 3) * 0.15; pv.add(f); g.add(pv);
     }
     if (center){ const c = new THREE.Mesh(new THREE.ConeGeometry(L * 0.15, L * 0.45, 6), mat(center)); c.position.y = L * 0.2; g.add(c); }
-    return g;
+    return aiSwap(g, 'rosette');
   }
   // 柱狀仙人掌：有稜的柱子 + 幾支側枝
   // 水窪：亮亮的一灘水
@@ -2237,7 +2237,28 @@ const diorama = (function(){
       const a = k / 5 * Math.PI * 2 + rnd(-0.3, 0.3), root = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, r * 1.3, 6), mat(bark));
       const pv = new THREE.Group(); pv.rotation.y = -a; root.rotation.z = -1.25; root.position.set(r * 1.05, r * 0.12, 0); pv.add(root); g.add(pv);
     }
-    return g;
+    return aiSwap(g, 'fernstump');
+  }
+  // 換成 AI 模型：先照原本的程式畫好（大小、位置都由原本的程式決定），模型載好後量一下原本的外框，
+  // 把 AI 模型等比例縮放到一樣寬、底部貼齊、長的方向對齊，再把原本那幾個網格藏起來（後來加上去的東西不受影響）
+  function aiSwap(o, name){
+    const own = []; o.traverse(m => { if (m.isMesh && m !== o) own.push(m); });
+    loadProp(name).then(m => {
+      if (!o.parent) return;
+      const V = () => new THREE.Vector3();
+      const B = new THREE.Box3().setFromObject(o), S = B.getSize(V()), C = B.getCenter(V());
+      const w = new THREE.Group(); w.add(m);
+      let b = new THREE.Box3().setFromObject(w), sz = b.getSize(V());
+      if (Math.max(S.x, S.z) > 1.4 * Math.min(S.x, S.z) && (S.x > S.z) !== (sz.x > sz.z)){ m.rotation.y = Math.PI / 2; b = new THREE.Box3().setFromObject(w); sz = b.getSize(V()); }
+      m.rotation.y += rnd(-0.3, 0.3);
+      w.scale.setScalar(Math.max(S.x, S.z) / Math.max(sz.x, sz.z));
+      b = new THREE.Box3().setFromObject(w); const c = b.getCenter(V());
+      w.position.set(C.x - c.x, B.min.y - b.min.y, C.z - c.z);
+      o.parent.attach(w);
+      own.forEach(x => { x.visible = false; });
+      if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ visible:false });   // 本體是網格時，只藏自己，掛在上面的東西照樣顯示
+    }).catch(() => {});
+    return o;
   }
   const put = (g, o, off, r, y, rotY) => { const [x, z] = at(off, r); o.position.set(x, y || 0, z); if (rotY !== undefined) o.rotation.y = rotY; g.add(o); return o; };
 
@@ -6528,7 +6549,7 @@ const makeBreedRoom = function(){
   const sc = new THREE.Scene();
   const envTex = studioEnv(r);
   sc.environment = envTex;
-  sc.background = new THREE.Color(0x26301f);
+  sc.background = new THREE.Color(0xe4e9d0);   // 跟首頁同一個淡淡的鼠尾草色
   const cam = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
   const L = c => new THREE.Color(c).convertSRGBToLinear();
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color:L(c), roughness:0.9, flatShading:true }, o || {}));
@@ -6541,9 +6562,9 @@ const makeBreedRoom = function(){
   const spot = new THREE.SpotLight(0xffc883, 0, 14, 0.72, 0.7, 1); spot.position.set(4.0, 1.85, -0.3); spot.target.position.set(-1.1, 0.4, 0.3); sc.add(spot, spot.target);
 
   // ── 房間：牆、窗、層架、檯燈
-  const wallTex = (function(){ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#5c6b53'; g.fillRect(0, 0, 128, 128); for (let k = 0; k < 60; k++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(30,40,25,.03)' : 'rgba(220,230,200,.025)'; g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 14, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
+  const wallTex = (function(){ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#c3d1a2'; g.fillRect(0, 0, 128, 128); for (let k = 0; k < 60; k++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(120,140,90,.05)' : 'rgba(255,255,240,.06)'; g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 14, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 12), new THREE.MeshStandardMaterial({ map:wallTex, roughness:1 })); wall.position.set(0, 2.5, -1.1); sc.add(wall);
-  const floorM = new THREE.Mesh(new THREE.PlaneGeometry(22, 8), M(0x2e251e)); floorM.rotation.x = -Math.PI / 2; floorM.position.set(0, -2.6, 2); sc.add(floorM);
+  const floorM = new THREE.Mesh(new THREE.PlaneGeometry(22, 8), M(0xc9b48c)); floorM.rotation.x = -Math.PI / 2; floorM.position.set(0, -2.6, 2); sc.add(floorM);
   const win = new THREE.Group(); win.position.set(-4.3, 2.4, -1.05); sc.add(win);
   const skyMat = new THREE.MeshBasicMaterial({ color:0xbfe0f0, toneMapped:false });
   win.add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.6), skyMat));
@@ -6577,9 +6598,9 @@ const makeBreedRoom = function(){
   [-1, 1].forEach(sd => { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x5a4430)); f.position.set(sd * 1.67, 1.5, 0.18); win.add(f); });
   const woodM = M(0xc8915a), woodD = M(0x6e4a2c);
   // 層架下方的護牆板和腰線，牆面才不會空一大片
-  const wains = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), M(0x3e3022)); wains.position.set(0, -1.45, -1.08); sc.add(wains);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(22, 0.08, 0.06), M(0x7a5a3a)); rail.position.set(0, -0.25, -1.05); sc.add(rail);
-  for (let x = -10; x <= 10; x += 1.1){ const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.3, 0.02), M(0x322619)); s.position.set(x, -1.45, -1.07); sc.add(s); }
+  const wains = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), M(0x9fb27c)); wains.position.set(0, -1.45, -1.08); sc.add(wains);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(22, 0.08, 0.06), M(0xd2b384)); rail.position.set(0, -0.25, -1.05); sc.add(rail);
+  for (let x = -10; x <= 10; x += 1.1){ const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.3, 0.02), M(0x95a876)); s.position.set(x, -1.45, -1.07); sc.add(s); }
   const plank = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.16, 1.5), woodM); plank.position.set(-0.8, -0.08, -0.25); sc.add(plank);
   const lip = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.1, 0.06), woodD); lip.position.set(-0.8, -0.12, 0.5); sc.add(lip);
   [-5.6, 3.9].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 1.2), woodD); br.position.set(x, -0.76, -0.4); sc.add(br); });
@@ -6879,7 +6900,7 @@ const makeBreedRoom = function(){
   const DIG = 0.12;   // 通道挖進土裡的深度
   const JX = [-2.15, -0.7, 0.75, -3.6, -5.05], R = 0.46, H = 1.3, FULL = 1.05, EMPTY = 0.62, LIDS = ['#6a9a3a', '#c8743a', '#4a7aa8', '#9a6ab0', '#c8a43a'];
   const shineMat = new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.3, depthWrite:false });
-  const glassMat = new THREE.MeshStandardMaterial({ color:0xe6f2ee, transparent:true, opacity:0.2, roughness:0.05, metalness:0.1, side:THREE.DoubleSide, depthWrite:false });
+  const glassMat = new THREE.MeshStandardMaterial({ color:0x9fbab2, transparent:true, opacity:0.3, roughness:0.05, metalness:0.1, side:THREE.DoubleSide, depthWrite:false });
   const frassGeo = new THREE.SphereGeometry(0.011, 5, 4), frassMat = M(0x2a1c10);
   function tagTex(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return { c, t, s:'' }; }
   const jars = JX.map((x, n) => {
@@ -8082,16 +8103,16 @@ const makeBreedRoom = function(){
   function daylight(){
     const d = new Date(), fh = new URLSearchParams(location.search).get('hour'), h = fh != null ? +fh : d.getHours() + d.getMinutes() / 60;
     const day = h >= 7 && h < 17.5 ? 1 : h >= 5.5 && h < 7 ? (h - 5.5) / 1.5 : h >= 17.5 && h < 19 ? 1 - (h - 17.5) / 1.5 : 0;
-    hemi.intensity = 0.3 + 0.45 * day; sun.intensity = 1.15 * day; moonL.intensity = 0.9 * (1 - day);   // 晚上也留一點環境光，架上的東西看得清楚
-    spot.intensity = 0.5 + 5.2 * (1 - day); lamp.intensity = 1.2 * (1 - day);
+    hemi.intensity = 0.52 + 0.14 * day; sun.intensity = 1.15 * day; moonL.intensity = 0.7 * (1 - day);   // 晚上也保持跟首頁一樣明亮柔和，只是偏冷一點   // 晚上也留一點環境光，架上的東西看得清楚
+    spot.intensity = 0.5 + 2.4 * (1 - day); lamp.intensity = 0.8 * (1 - day);
     lastDay = day;
-    sc.environment = day > 0.3 ? envTex : null;   // 夜晚不要環境反光，暗處才會真的暗
-    sc.background.set(day > 0.3 ? 0x26301f : 0x0e120c); bulbMat.color.set(day > 0.5 ? 0xd8d0b8 : 0xfff0c8);
+    sc.environment = envTex;
+    sc.background.set(day > 0.3 ? 0xe4e9d0 : 0xb8c0b4); bulbMat.color.set(day > 0.5 ? 0xd8d0b8 : 0xfff0c8);
     skyMat.color.copy(new THREE.Color(0x1c2a48).lerp(new THREE.Color(h >= 16 && h < 19 ? 0xf0c890 : 0xbfe0f0), day));
     moon.visible = day < 0.3;
     beamMat.opacity = 0.24 * day; patchMat.opacity = 0.5 * day; beams.forEach(m => m.visible = day > 0.05); patch.visible = day > 0.05;
-    shineMat.opacity = 0.14 + 0.2 * day;
-    wall.material.color.copy(new THREE.Color(0x3a3a3a).lerp(new THREE.Color(0xffffff), day));
+    shineMat.opacity = 0.3 + 0.2 * day;
+    wall.material.color.copy(new THREE.Color(0xb4bccc).lerp(new THREE.Color(0xffffff), day));   // 夜裡牆面帶一點藍灰，但不會變暗
     const hh = Math.floor(h) % 24, mm = Math.floor((h - Math.floor(h)) * 60);
     $('brClock').textContent = (day > 0.5 ? '白天' : day > 0 ? '黃昏' : '夜晚') + ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
   }
