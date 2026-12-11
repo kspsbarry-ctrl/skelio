@@ -870,7 +870,7 @@ const packedModel = { '巨扁.glb':21, '婆羅洲南洋大兜蟲.glb':20, '龍�
 const gltfLoader = new THREE.GLTFLoader();
 if (THREE.DRACOLoader){
   const draco = new THREE.DRACOLoader();
-  draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+  draco.setDecoderPath('lib/draco/');
   gltfLoader.setDRACOLoader(draco);
   draco.preload();   // 解壓程式跟第一隻模型同時下載，不用等模型下載完才開始抓
 }
