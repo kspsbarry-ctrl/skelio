@@ -108,9 +108,9 @@ const SHINY_TINTS = [['萊姆', 0x9be15d], ['金', 0xe8c25a], ['天藍', 0x7cc6e
 
 /* ── 系列收集：收齊一個系列就送孢子 ── */
 const SERIES = [
-  { id:'stag',  name:'鍬形蟲系列', codes:['1000', 'JBF', '1601', 'HXM', '1100', 'RBB'], reward:250, was:4 },
+  { id:'stag',  name:'鍬形蟲系列', codes:['1000', 'JBF', '1601', 'HXM', '1100', 'RBB', 'RGR'], reward:250, was:4 },
   { id:'rhino', name:'兜蟲系列',   codes:['BNY', '0800', '1500', 'REX', 'SAG'],  reward:250 },
-  { id:'odd',   name:'奇珍異蟲',   codes:['LLC', '1200', 'SCP'],                 reward:200 }
+  { id:'odd',   name:'奇珍異蟲',   codes:['LLC', '1200', 'SCP', 'JWL', 'GRB'], reward:200 }
 ];
 /* ── 每日任務：每天換新，完成自動發孢子；全部完成再送寶箱 ── */
 const TASKS = [
@@ -1724,6 +1724,7 @@ const ICON_BY_CODE = {
   '1200':'47',  // 泰坦天牛：交叉的長觸角
   '1100':'13',  // 澳洲彩虹鍬形蟲：上彎分叉的大顎
   'RBB':'14',   // 彩虹藍：圓身短顎
+  'RGR':'14',   // 彩虹紅綠：同一種的紅綠血統
   'REX':'12',   // 傑森暴龍（Megaceras jason）：上揚的頭角
   'SAG':'42',   // 巨人柱（Oryctes gigas）：渾圓厚實的身體
   'SCP':'24'    // 帝王蠍：一對大螯
@@ -2560,6 +2561,7 @@ const diorama = (function(){
   function set(code){
     let next = null;
     // 造景出錯也不能擋住標本：失敗就退回只有年輪木片
+    if (code && !BUILD[code] && ({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]) BUILD[code] = BUILD[({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]];   // 新種先借用相近的造景
     if (code && BUILD[code]){ try { next = cache[code] || (cache[code] = BUILD[code]()); } catch (e){ console.warn('造景建立失敗', code, e); BUILD[code] = null; } }
     if (next === cur) return;
     if (cur) root.remove(cur);
@@ -5829,7 +5831,9 @@ const FOODS = {
   humus: { name:'腐植土', cost:0,  color:'#5b4632', desc:'發酵過的腐葉與木屑' }
 };
 const BREED_BY_CODE = {
-  '1000':{ min:45, max:118 }, 'JBF':{ min:40, max:100 }, '1601':{ min:45, max:111 }, 'HXM':{ min:50, max:117 }, '1100':{ min:35, max:70 }, 'RBB':{ min:35, max:70 },
+  '1000':{ min:45, max:118 }, 'JBF':{ min:40, max:100 }, '1601':{ min:45, max:111 }, 'HXM':{ min:50, max:117 }, '1100':{ min:35, max:70 }, 'RBB':{ min:35, max:70 }, 'RGR':{ min:35, max:70 },
+  'JWL':{ group:'longhorn', min:45, max:80 },
+  'GRB':{ no:'步行蟲的幼蟲在土裡獵食其他小蟲，不吃木屑，這裡沒辦法飼育。' },
   'BNY':{ min:55, max:105 }, '0800':{ min:70, max:130 }, '1500':{ min:40, max:70 }, 'REX':{ min:70, max:175 }, 'SAG':{ min:70, max:135 },
   'LLC':{ group:'longhorn', min:40, max:80 },
   '1200':{ no:'泰坦天牛的幼蟲至今沒有在野外被找到過，沒有人知道牠怎麼長大，所以無法飼育。' },
