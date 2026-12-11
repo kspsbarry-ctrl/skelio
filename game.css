@@ -2127,3 +2127,5 @@ html body .pt span{ left:42px; top:19px; }
 }
 /* 部位圓點上也可以兩指縮放標本，不要變成整頁放大 */
 html body .parts, html body .pt{ touch-action:none; }
+/* 窄手機：等級提示維持一行 */
+@media (max-width:340px){ html body .lvrow #lvNext{ font-size:11px; letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; } html body .lvrow{ gap:8px; } }
