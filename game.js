@@ -552,6 +552,7 @@ function flatDisc(size, mat, y){
 }
 /* ── 年輪展台：標本擺在一片綠色年輪木切片上（assets/elements/tree-ring.webp） ── */
 const SLAB_W = 3.5, SLAB_D = SLAB_W * 421 / 333, SLAB_T = 0.14;   // 寬、深（依圖片比例）、厚度
+const GROUND_Y = -0.92;   // 草地的高度：木片放在一截樹樁展台上，比草地高一截
 const ringTex = new THREE.TextureLoader().load('assets/elements/tree-ring.webp');
 ringTex.encoding = THREE.sRGBEncoding;
 ringTex.anisotropy = 4;
@@ -568,6 +569,44 @@ function solidCutout(m){ m.onBeforeCompile = sh => { sh.fragmentShader = sh.frag
 const slabSide = solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, color:0x3a5220, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide }));
 for (let k = 1; k <= 9; k++) slabLayer(-SLAB_T * k / 9, slabSide);
 slabLayer(0, solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMapped:false })));
+
+/* ── 樹樁展台與周圍的小東西（AI 產生的 3D 模型，assets/props/） ── */
+const propCache = {};
+function loadProp(name){
+  if (!propCache[name]) propCache[name] = new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=1', g => {
+    g.scene.traverse(o => { if (o.isMesh){ o.material.roughness = 0.9; o.material.metalness = 0; if (o.material.map) o.material.map.anisotropy = 2; } });
+    res(g.scene);
+  }, undefined, rej));
+  return propCache[name].then(o => o.clone());
+}
+// 把模型縮放到指定寬度（或高度），底部貼齊 y
+function fitProp(o, w, y, h){
+  const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3());
+  const k = h ? h / sz.y : w / Math.max(sz.x, sz.z);
+  o.scale.multiplyScalar(k);
+  const c = b.getCenter(new THREE.Vector3()).multiplyScalar(k);
+  o.position.set(-c.x, y - b.min.y * k, -c.z);
+  const g = new THREE.Group(); g.add(o); return g;
+}
+// 把 AI 模型擺到任一場景：寬度 w（或高度 h）、底部貼齊 y、轉 ry
+function propAt(parent, name, w, x, y, z, ry, h){
+  return loadProp(name).then(o => { const g = fitProp(o, w, y, h); g.position.x = x; g.position.z = z; g.rotation.y = ry || 0; parent.add(g); return g; }).catch(() => {});
+}
+const standDecor = new THREE.Group(); scene.add(standDecor);
+setTimeout(() => {   // gltfLoader 在後面才建立，等整支程式跑完再載
+loadProp('ped2').then(o => {
+  // 樹樁：橫向撐到木片大小的 82%，高度從草地到木片底下
+  const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), H = -SLAB_T - GROUND_Y + 0.04;
+  o.scale.set(SLAB_W * 0.84 / sz.x, H / sz.y, SLAB_D * 0.8 / sz.z);
+  const c = b.getCenter(new THREE.Vector3());
+  o.position.set(-c.x * o.scale.x, GROUND_Y - b.min.y * o.scale.y - 0.02, -c.z * o.scale.z);
+  const g = new THREE.Group(); g.add(o); g.rotation.y = 0.35; standDecor.add(g);
+}).catch(() => {});
+// 樹樁腳邊：落葉、石頭、菇、橡實、斷枝，散在草地上（貼在樹樁旁、木片底下，鏡頭轉到哪都不會擋到畫面下方）
+[['leaves', 0.7, 0.4, 1.45], ['rocks', 0.5, 1.6, 1.5], ['shrooms', 0.4, 2.6, 1.3], ['acorns', 0.32, 3.6, 1.4], ['branch', 0.75, 4.6, 1.5], ['leaves', 0.55, 5.5, 1.4]].forEach(([n, w, a, r]) => {
+  loadProp(n).then(o => { const g = fitProp(o, w, GROUND_Y); g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.rotation.y = a * 1.7; standDecor.add(g); }).catch(() => {});
+});
+}, 0);
 
 // 模型底下的柔和陰影（落在木片上）
 flatDisc(3.4, new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(30,45,15,0.45)'], [1, 'rgba(30,45,15,0)']]), transparent:true, depthWrite:false }), 0.01);
@@ -608,7 +647,7 @@ const backdrop = (function(){
   for (let k = 0; k < gp.count; k++){ const r = Math.hypot(gp.getX(k), gp.getZ(k)); if (r < 18) c.copy(near).lerp(far, r / 18); else c.copy(far).lerp(HZ, Math.min(1, (r - 18) / 30)); gc.push(c.r, c.g, c.b); }
   gr.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
   const ground = new THREE.Mesh(gr, new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:false }));
-  ground.position.y = -SLAB_T - 0.03; g.add(ground);
+  ground.position.y = GROUND_Y - 0.03; g.add(ground);
   // 遠方的樹影：兩圈，越遠越淡
   const trees = new THREE.Group();
   const crown = new THREE.IcosahedronGeometry(1, 1), cp = crown.attributes.position;
@@ -620,10 +659,10 @@ const backdrop = (function(){
     for (let k = 0; k < n; k++){
       const a = k / n * Math.PI * 2 + Math.sin(k * 7.1) * 0.08, r = R + Math.sin(k * 3.3) * 3, x = Math.cos(a) * r, z = Math.sin(a) * r;
       const h = 1.6 + (Math.sin(k * 5.7) + 1) * 1.2, s = 3 + (Math.cos(k * 2.9) + 1) * 1.3;   // 樹幹短、樹冠大，遠看是一整排林線
-      const t = new THREE.Mesh(trunkG, bark); t.scale.set(1, h, 1); t.position.set(x, h / 2 - SLAB_T, z); trees.add(t);
+      const t = new THREE.Mesh(trunkG, bark); t.scale.set(1, h, 1); t.position.set(x, h / 2 + GROUND_Y, z); trees.add(t);
       for (let b = 0; b < 3; b++){
         const cm = new THREE.Mesh(crown, leaf[(k + b) % 3]); cm.scale.setScalar(s * (1 - b * 0.22));
-        cm.position.set(x + Math.sin(k + b * 2) * s * 0.55, h + s * 0.5 + b * s * 0.6 - SLAB_T, z + Math.cos(k * 1.3 + b) * s * 0.4); trees.add(cm);
+        cm.position.set(x + Math.sin(k + b * 2) * s * 0.55, h + s * 0.5 + b * s * 0.6 + GROUND_Y, z + Math.cos(k * 1.3 + b) * s * 0.4); trees.add(cm);
       }
     }
   });
@@ -662,14 +701,14 @@ const EMB_BASE = new THREE.Color(0xadc28c);
 const fx = { color:new THREE.Color(RARITY.R.color), burst:0, level:0.4, hex:0 };
 const glowMat = new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(255,255,255,0.55)'], [0.55, 'rgba(255,255,255,0.12)'], [1, 'rgba(255,255,255,0)']]),
   color:fx.color, transparent:true, depthWrite:false, opacity:0.5 });
-flatDisc(6.4, glowMat, -SLAB_T - 0.01);
+flatDisc(6.4, glowMat, GROUND_Y - 0.01);
 const ringMat = new THREE.MeshBasicMaterial({ color:fx.color, transparent:true, opacity:0.75, depthWrite:false, side:THREE.DoubleSide });
 const ring = new THREE.Mesh(new THREE.RingGeometry(2.53, 2.63, 128), ringMat);
-ring.rotation.x = -Math.PI / 2; ring.position.y = -SLAB_T;
+ring.rotation.x = -Math.PI / 2; ring.position.y = GROUND_Y;
 scene.add(ring);
 const ring2Mat = ringMat.clone();
 const ring2 = new THREE.Mesh(new THREE.RingGeometry(2.76, 2.83, 6, 1), ring2Mat);
-ring2.rotation.x = -Math.PI / 2; ring2.position.y = -SLAB_T;
+ring2.rotation.x = -Math.PI / 2; ring2.position.y = GROUND_Y;
 scene.add(ring2);
 
 const P = 90;
@@ -2747,9 +2786,7 @@ const pupa3d = (function(){
       for (let b = 0; b < 3; b++){ const c = new THREE.Mesh(crown, leafs[(k + b) % 4]); c.position.set(rnd(-0.5, 0.5), h + b * 0.7 - 0.2, rnd(-0.4, 0.4)); c.scale.setScalar(rnd(0.9, 1.5) * (1 - b * 0.2)); t.add(c); }
       t.position.set(x, 0, z); t.rotation.y = rnd(0, 6); scn.add(t);
     }
-    // 倒在後面的朽木
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 9), M(0x6b5236)); log.rotation.set(0, 0.5, Math.PI / 2); log.position.set(-3.2, 0.26, -2.6); scn.add(log);
-    const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.5, 9, 1, true, Math.PI * 0.5, Math.PI * 0.6), M(0x46662a, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; scn.add(moss);
+    // 倒在後面的朽木：改用 AI 模型（在下面 bake 之後載入）
     // 石頭
     const rockG = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.18), rockM = [M(0x8a8a7a), M(0x76786a), M(0x9a9682)];
     const capRock = M(0x6f9a3c), capG2 = new THREE.SphereGeometry(0.8, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -2815,6 +2852,10 @@ const pupa3d = (function(){
     });
     inst.forEach(o => { o.parent.remove(o); sc.add(o); });
   })();
+  // AI 模型造景：土堆後方的朽木、樹樁、石頭、菇、落葉堆（都放在鏡頭和土堆之間的空地以外）
+  [['diglog', 2.8, -3.1, -2.6, 1.75], ['fernstump', 1.5, 3.3, -2.9, 2.2], ['rocks', 1.0, 2.3, -1.3, 0.6], ['shrooms', 0.6, -1.9, -1.1, 1.0],
+   ['mound', 1.4, -4.3, -1.0, 0.3], ['branch', 1.5, 0.9, -3.3, -0.4], ['root', 2.2, 5.8, -4.4, 1.2], ['leaves', 1.3, -2.0, -3.9, 0.8], ['acorns', 0.45, 1.6, -0.9, 0]]
+    .forEach(([n, w, x, z, ry]) => propAt(sc, n, w, x, 0, z, ry));
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(60,40,20,0.45)'], [0.6, 'rgba(60,40,20,0.12)'], [1, 'rgba(60,40,20,0)']]), transparent:true, depthWrite:false }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.004; sc.add(ground);
 
@@ -4398,6 +4439,10 @@ const arena = (function(){
       m.position.set(x, 0, z); m.scale.setScalar(rnd(0.8, 1.5)); sc.add(m);
     });
   }
+  // AI 模型造景：木頭後方的獎盃台、觀眾菇、樹樁、石頭、另一根苔木（都在木頭兩側，不擋到比賽）
+  [['trophy', 0, -4.6, -3.9, 0.5, 1.25], ['shrooms', 0.9, -2.6, -2.4, 0.4], ['shrooms', 0.8, 4.0, -2.4, 2.1], ['acorns', 0.5, -2.2, -2.0, 0], ['leaves', 1.3, 2.4, -2.1, 1.3],
+   ['fernstump', 1.8, -6.6, -3.4, 0.6], ['rocks', 1.3, 6.4, -3.0, 2.4], ['root', 2.4, 9.0, -5.2, 0.9], ['arenalog', 4.2, -9.4, -5.6, 0.35], ['shrooms', 0.7, -7.6, 1.9, 1.5], ['rocks', 0.9, 7.8, 2.2, 0.2]]
+    .forEach(([n, w, x, z, ry, h]) => propAt(sc, n, w, x, 0, z, ry, h));
   // 木頭：樹皮（直條紋 + 苔蘚斑）＋兩端的年輪
   const LOG_L = 11, LOG_R = 0.8, LOG_Y = LOG_R * 0.92, TOP = LOG_Y + LOG_R;
   const bark = canvasTex(256, 512, (g, w, h) => {
@@ -5534,6 +5579,26 @@ function visClaim(){
 /* ── 介面 ── */
 const exModal = $('exModal');
 let exTab = 'trip', exPick = null, exTimer = 0;
+// 探險畫面的小插圖：第一次打開時，把 AI 3D 模型各拍一張低解析度的像素圖，之後重複使用
+const EX_ART = {}, EX_ART_FOR = { creek:'creek', rain:'buttress', lamp:'lamp', museum:'cabinet', trip:'backpack' };
+let exArtBusy = false;
+function makeExArt(){
+  if (exArtBusy) return; exArtBusy = true;
+  let r;
+  try { r = new THREE.WebGLRenderer({ antialias:false, alpha:true, preserveDrawingBuffer:true }); } catch (e){ return; }
+  const S = 72; r.setPixelRatio(1); r.setSize(S, S, false); r.outputEncoding = THREE.sRGBEncoding; r.setClearColor(0, 0);
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  sc.add(new THREE.HemisphereLight(0xfffbe8, 0x4a3a22, 0.9));
+  const k = new THREE.DirectionalLight(0xfff0d6, 1.5); k.position.set(2, 4, 3); sc.add(k);
+  cam.position.set(2.1, 1.6, 2.6); cam.lookAt(0, 0.3, 0);
+  const names = Object.values(EX_ART_FOR);
+  Promise.all(names.map(n => loadProp(n).then(o => {
+    const g = fitProp(o, 1.25, 0); sc.add(g);
+    const b = new THREE.Box3().setFromObject(g); cam.lookAt(0, (b.max.y) * 0.42, 0);
+    r.render(sc, cam); EX_ART[n] = r.domElement.toDataURL('image/png'); sc.remove(g);
+  }).catch(() => {}))).then(() => { r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); renderEx(); });
+}
+const exArt = (key, cls) => EX_ART[EX_ART_FOR[key]] ? '<img class="ex-art' + (cls ? ' ' + cls : '') + '" src="' + EX_ART[EX_ART_FOR[key]] + '" alt="" aria-hidden="true">' : '';
 const fmtLeft = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; };
 function renderExBtn(){
   const n = exReady() + (lgState().pend ? 1 : 0) + (visPending() >= visRate() * VIS_CAP_H * 0.6 ? 1 : 0);
@@ -5546,13 +5611,13 @@ function renderEx(){
   let h = '';
   if (exTab === 'trip'){
     const ex = exState(), n = exSlots();
-    h += '<p class="m-sub">派收集到的甲蟲出門，時間到回來收成：孢子、卵，偶爾還有意外收穫。等級越高、越稀有，帶回越多。' + (n < 3 ? '館長 Lv.5 開放第 3 支遠征隊。' : '') + '</p>';
+    h += '<div class="ex-intro">' + exArt('trip', 'ex-hero') + '<p class="m-sub">派收集到的甲蟲出門，時間到回來收成：孢子、卵，偶爾還有意外收穫。等級越高、越稀有，帶回越多。' + (n < 3 ? '館長 Lv.5 開放第 3 支遠征隊。' : '') + '</p></div>';
     for (let k = 0; k < n; k++){
       const t = ex.trips[k];
       if (!t){
         if (exPick && exPick.slot === k){
           if (!exPick.site){
-            h += '<div class="ex-slot pick"><b>遠征隊 ' + (k + 1) + '：要去哪裡？</b><div class="ex-sites">' + EX_SITES.map(s => '<button type="button" class="ex-site" data-site="' + s.id + '"><i class="ico" style="--i:url(assets/icons/icon-' + s.icon + '.png)"></i><b>' + s.name + '</b><small>' + s.hrs + ' 小時 · 約 ' + s.base + ' 孢子起</small><em>' + s.desc + '</em></button>').join('') + '</div><button type="button" class="btn" data-cancel="1">取消</button></div>';
+            h += '<div class="ex-slot pick"><b>遠征隊 ' + (k + 1) + '：要去哪裡？</b><div class="ex-sites">' + EX_SITES.map(s => '<button type="button" class="ex-site" data-site="' + s.id + '">' + (exArt(s.id) || '<i class="ico" style="--i:url(assets/icons/icon-' + s.icon + '.png)"></i>') + '<b>' + s.name + '</b><small>' + s.hrs + ' 小時 · 約 ' + s.base + ' 孢子起</small><em>' + s.desc + '</em></button>').join('') + '</div><button type="button" class="btn" data-cancel="1">取消</button></div>';
           } else {
             const busy = ex.trips.filter(Boolean).map(x => x.code);
             const list = specimens.map((s, i) => i).filter(i => owned(i) && !busy.includes(keyOf(specimens[i]))).sort((a, b) => exFactor(b) - exFactor(a));
@@ -5576,7 +5641,7 @@ function renderEx(){
     h += '<div class="ex-row"><button type="button" class="btn go" id="lgGo">去相撲</button></div>';
   } else if (exTab === 'museum'){
     const sc = museumScore(), rate = visRate(), pend = visPending(), v = visState(), cap = rate * VIS_CAP_H;
-    h += '<p class="m-sub">標本收得越多、等級越高、異色越多、系列收齊，標本館的名氣就越大。參觀者會留下門票錢，最多累積 ' + VIS_CAP_H + ' 小時，記得常回來收。</p>';
+    h += '<div class="ex-intro">' + exArt('museum', 'ex-hero') + '<p class="m-sub">標本收得越多、等級越高、異色越多、系列收齊，標本館的名氣就越大。參觀者會留下門票錢，最多累積 ' + VIS_CAP_H + ' 小時，記得常回來收。</p></div>';
     h += '<div class="mu-stats"><span><b>' + sc + '</b><small>名氣</small></span><span><b>' + rate + '</b><small>每小時孢子</small></span><span><b>' + (v.total || 0).toLocaleString('en-US') + '</b><small>累計門票</small></span></div>';
     h += '<div class="ex-slot' + (pend >= 1 ? ' done' : '') + '"><div class="ex-mid"><b>門票箱 ' + pend + ' / ' + cap + '</b><div class="ex-bar"><i style="width:' + Math.min(100, pend / cap * 100).toFixed(1) + '%"></i></div><small>' + (pend >= cap ? '箱子滿了，再不收就浪費了！' : '大約有 ' + Math.max(1, Math.round(pend / 3)) + ' 位參觀者來過') + '</small></div>'
       + '<button type="button" class="btn go" id="visClaim"' + (pend < 1 ? ' disabled' : '') + '>收門票</button></div>';
@@ -5596,6 +5661,7 @@ function openEx(tab){
   exPick = null; sfx.tap(); dismissAway();
   exModal.classList.add('on'); exModal.setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
   renderEx();
+  makeExArt();
   clearInterval(exTimer); exTimer = setInterval(() => { if (!exPick) renderEx(); }, 15000);
 }
 function closeEx(){ clearInterval(exTimer); document.body.classList.remove('modal-open'); exModal.classList.remove('on'); exModal.setAttribute('aria-hidden', 'true'); renderExBtn(); }
@@ -7025,6 +7091,9 @@ const makeBreedRoom = function(){
   [-2.6, 2.3].forEach(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.36), woodD); b.position.set(x, 1.78, -0.88); gearRoot.add(b); });
   const lowShelf = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.12, 1.1), woodM); lowShelf.position.set(-0.85, -1.5, -0.45); gearRoot.add(lowShelf);
   const lowLip = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.08, 0.05), woodD); lowLip.position.set(-0.85, -1.53, 0.1); gearRoot.add(lowLip);
+  // 下層置物板上的產卵木和甲蟲果凍（AI 模型）
+  [['eggwood', 0, -3.45, -0.55, 0.4, 0.62], ['eggwood', 0, -3.0, -0.4, 1.9, 0.48], ['jelly', 0.32, -0.2, -0.25, 0], ['jelly', 0.32, 0.22, -0.45, 0.6], ['jelly', 0.32, 0.55, -0.2, 1.2]]
+    .forEach(([n, w, x, z, ry, h]) => propAt(gearRoot, n, w, x, -1.44, z, ry, h));
   const posterTex = new THREE.TextureLoader().load('assets/kv/beetle-lime-px.png'); posterTex.encoding = THREE.sRGBEncoding; posterTex.magFilter = THREE.NearestFilter;
   const poster = new THREE.Group(); poster.position.set(0.9, 3.05, -1.06); poster.rotation.z = -0.03; gearRoot.add(poster);
   poster.add(new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.82), M(0xf3ead2)));
@@ -7171,6 +7240,18 @@ const makeBreedRoom = function(){
       if (k === 'lamp') it.g.children[0].userData.glow.intensity = own ? 0.9 : 0;
     });
   }
+  // 裝備換成 AI 模型：載好後把原本的方塊造型藏起來，還沒買的一樣顯示成半透明虛影
+  function aiGear(k, name, w, h, dx, dz, ry){
+    loadProp(name).then(o => {
+      const it = G[k]; if (!it) return;
+      const g = fitProp(o, w, 0, h); g.position.x += dx || 0; g.position.z += dz || 0; g.rotation.y = ry || 0;
+      it.meshes.forEach(m => { m.visible = false; });
+      const ms = []; g.traverse(m => { if (m.isMesh){ m.userData.mat = m.material; ms.push(m); } });
+      it.g.add(g); it.meshes = ms; it.owned = null; syncGear();
+    }).catch(() => {});
+  }
+  [['books', 0.95, 0], ['radio', 0.62, 0], ['lens', 0, 0.6], ['mist', 0, 0.5], ['hygro', 0, 0.56, -Math.PI / 2], ['plants', 1.4, 0], ['feed', 0.74, 0]]
+    .forEach(([k, w, h, ry]) => aiGear(k, 'g_' + k, w, h, 0, 0, ry));
   function gearHit(e){
     hitJar(e);
     const hs = Object.keys(G).map(k => G[k].hm), h = ray.intersectObjects(hs, false)[0];

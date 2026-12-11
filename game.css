@@ -2488,3 +2488,7 @@ html body .navfoot > .cab-btn .cab-t{ white-space:nowrap; }
 html body .navfoot > .tool small{ top:3px !important; right:3px !important; font-size:10px; line-height:13px; min-width:13px; padding:0 3px; }
 @media (min-width:521px){ html body .navfoot > .cab-btn .cab-art{ transform:scale(.82); margin:0 -4px; } }
 html body .egg-sh{ font-style:normal; color:#8b78e6; }
+/* 探險插圖（AI 3D 模型拍成的像素小圖） */
+html body .ex-art{ image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
+html body .ex-site .ex-art{ grid-row:span 3; width:64px; height:64px; margin:-6px 2px -6px -4px; }
+html body .ex-hero{ float:right; width:72px; height:72px; margin:-8px 0 0 8px; }
