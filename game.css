@@ -2090,3 +2090,8 @@ html body .gacha .crate.open .tring{ opacity:0; }
 /* 結果卡的 NEW 印章不要壓到右上角的編號 */
 html body .rc:not(.multi) > .rc-new{ top:118px; right:20px; }
 @media (max-height:520px) and (min-aspect-ratio:4/3){ html body .rc:not(.multi) > .rc-new{ top:66px; right:14px; } }
+/* 手機橫放：設定選單項目縮小間距，八項都放得進畫面，不用捲 */
+@media (max-height:520px){
+  html body .setmenu{ gap:0; padding:4px 6px; }
+  html body .setmenu .tool{ padding:4px 10px !important; min-height:32px; }
+}
