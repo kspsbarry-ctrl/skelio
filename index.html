@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261213r">
+<link rel="stylesheet" href="game.css?v=20261213t">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -40,7 +40,7 @@
 <body>
 <svg class="ink" id="ink" viewBox="-100 -100 200 200" aria-hidden="true"><defs><filter id="inkEdge" x="-50%" y="-50%" width="200%" height="200%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="26"/></filter><filter id="inkPx" x="-50%" y="-50%" width="200%" height="200%"><feFlood x="2" y="2" width="1" height="1"/><feComposite width="4" height="4"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="2"/></filter></defs><g class="ink-px"><g fill="currentColor" filter="url(#inkEdge)"><circle r="46"/><circle cx="58" cy="-22" r="11"/><circle cx="-52" cy="38" r="9"/><circle cx="20" cy="66" r="7"/><circle cx="-34" cy="-62" r="8"/><circle cx="74" cy="30" r="5"/><circle cx="-76" cy="-10" r="6"/></g></g></svg>
 <div class="grain" id="grain" aria-hidden="true"></div>
-<div class="boot" id="boot"><img src="assets/kv/logo-px.png" alt="SKELIO 素樞"><p class="boot-tag">實體昆蟲標本 · 3D 圖鑑</p><svg viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg><canvas id="bootPupa" aria-hidden="true"></canvas><p id="bootMsg">標本甦醒中…</p><p class="boot-tip" id="bootTip" aria-live="off"></p><p class="boot-slow" id="bootSlow" role="status" hidden>網路好像比較慢，還在下載中… <button class="btn" type="button" onclick="location.reload()">重新整理</button></p><noscript><p class="boot-slow">這個標本室需要開啟 JavaScript 才能玩。</p></noscript></div>
+<div class="boot" id="boot"><img src="assets/kv/logo-px.png" alt="SKELIO 素樞"><p class="boot-tag">實體昆蟲標本 · 3D 圖鑑</p><svg viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg><canvas id="bootPupa" aria-hidden="true"></canvas><p id="bootMsg">標本甦醒中…</p><i class="boot-bar" aria-hidden="true"><i id="bootFill"></i></i><p class="boot-tip" id="bootTip" aria-live="off"></p><p class="boot-slow" id="bootSlow" role="status" hidden>網路好像比較慢，還在下載中… <button class="btn" type="button" onclick="location.reload()">重新整理</button></p><noscript><p class="boot-slow">這個標本室需要開啟 JavaScript 才能玩。</p></noscript></div>
 <script>
 /* 加載頁的小知識：每 3 秒換一則，網路慢的時候也有東西看 */
 (function(){
@@ -401,6 +401,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261213w"></script>
+<script defer src="game.js?v=20261213x"></script>
 </body>
 </html>

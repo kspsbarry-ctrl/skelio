@@ -572,8 +572,12 @@ slabLayer(0, solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.
 
 /* ── 樹樁展台與周圍的小東西（AI 產生的 3D 模型，assets/props/） ── */
 const propCache = {};
-// 造景模型等第一隻甲蟲標本出現後才開始下載（最多等 6 秒），不跟標本搶頻寬，開場比較快
-const propsGo = new Promise(res => { const t0 = Date.now(); (function chk(){ let ok = false; try { ok = !!current; } catch (e){} if (ok || Date.now() - t0 > 6000) setTimeout(res, 300); else setTimeout(chk, 200); })(); });
+const propsGo = Promise.resolve();
+// 開場時把所有造景模型一次載好（加載畫面的進度條跟著跑），之後切換畫面就不會再等
+const PROP_ALL = ['ped2','leaves','rocks','shrooms','acorns','branch','diglog','fernstump','mound','root','trophy','arenalog','eggwood','jelly','potplant','sack','board','flags','fern','tree_a','tree_b',
+  'rock1','palm','bamboo','bracket','rosette','creek','buttress','lamp','cabinet','backpack','g_books','g_radio','g_lens','g_mist','g_hygro','g_plants','g_feed'];
+const propLoad = { done:0, total:PROP_ALL.length, ready:false };
+setTimeout(() => { Promise.all(PROP_ALL.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true; }); }, 0);
 function loadProp(name){
   if (!propCache[name]) propCache[name] = propsGo.then(() => new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=1', g => {
     g.scene.traverse(o => { if (o.isMesh){ o.material.roughness = 0.9; o.material.metalness = 0; if (o.material.map) o.material.map.anisotropy = 2; } });
@@ -2600,7 +2604,7 @@ function show(i, opts){
   }).catch(err => {
     console.error('模型載入失敗', spec.model, err);
     if (active === i) setStatus('載入失敗');
-    bootDone();
+    bootModel = true; bootDone();
   });
 }
 
@@ -8793,10 +8797,26 @@ function runCoach(done){
 }
 
 /* ── 開場：介面準備好就收起（不等模型）；模型還在下載時，畫面中間顯示「整理標本中… %」 ── */
-let booted = false;
-function bootDone(){
+let booted = false, bootModel = false, bootShown = 0;
+const bootT0 = performance.now();
+// 進度條：第一隻標本佔 35%，造景模型佔 65%；數字慢慢追上真正的進度，不會一下跳滿
+(function bootTick(){
+  if (booted) return;
+  const real = (bootModel ? 0.35 : 0) + 0.65 * (propLoad.done / propLoad.total);
+  bootShown += Math.max(0.002, (real - bootShown) * 0.035);
+  bootShown = Math.min(bootShown, real >= 0.999 ? 1 : real + 0.02);
+  const f = $('bootFill'); if (f) f.style.width = (bootShown * 100).toFixed(1) + '%';
+  const m = $('bootMsg'); if (m && bootShown > 0.01) m.textContent = '標本甦醒中… ' + Math.floor(bootShown * 100) + '%';
+  if ((bootModel && propLoad.ready && bootShown >= 0.995) || performance.now() - bootT0 > 25000) bootFinish();
+  else requestAnimationFrame(bootTick);
+})();
+// 原本的 bootDone：第一隻標本好了（或介面好了）就呼叫；現在只記下來，等造景也載完才真的收起
+function bootDone(){ bootModel = bootModel || !!current || booted; }
+function bootFinish(){
   if (booted) return;
   booted = true;
+  const f = $('bootFill'); if (f) f.style.width = '100%';
+  setTimeout(makeExArt, 1200);   // 探險畫面的小插圖先拍好，打開時就有
   $('boot').classList.add('off');
   setTimeout(() => {
     if (!save.tutorial && !save.pulls){ save.newsSeen = NEWS_VER; runCoach(dailyCheckIn); }

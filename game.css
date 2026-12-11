@@ -2492,3 +2492,14 @@ html body .egg-sh{ font-style:normal; color:#8b78e6; }
 html body .ex-art{ image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
 html body .ex-site .ex-art{ grid-row:span 3; width:64px; height:64px; margin:-6px 2px -6px -4px; }
 html body .ex-hero{ float:right; width:72px; height:72px; margin:-8px 0 0 8px; }
+/* 標本櫃內部改成首頁的淡綠亞麻色（外框木材照舊，可以換木材） */
+html body .tray .cards{ background:linear-gradient(180deg, #c9d3ad, #bcc89c); box-shadow:inset 0 3px 6px rgba(50,70,30,.28), inset 0 0 0 2px rgba(60,80,40,.3); }
+html body .tray .card.locked{ background:linear-gradient(180deg, #aab68e, #b4bf98); }
+html body .tray .card.locked .c-i{ color:#7d8a62; }
+html body .tray .card.locked .c-n{ color:#6c7852; }
+html body .tray .card{ box-shadow:inset 0 3px 4px -2px rgba(50,70,30,.4), inset 0 -1px 0 rgba(255,255,240,.35), 0 0 0 1.5px #9fae82; }
+html body .tray.open .card.locked .c-n{ color:#5f6c46; }
+html body .tray.open .card.locked .c-i{ color:color-mix(in srgb, var(--ser, #7a5a3c) 70%, #4e5c34); opacity:.7; }
+/* 加載畫面的進度條：像素風，慢慢填滿 */
+.boot .boot-bar{ display:block; width:min(220px, 60vw); height:10px; margin-top:-6px; background:#e6ecd6; box-shadow:0 0 0 2px #1e2e10, 0 3px 0 0 rgba(30,46,16,.25); overflow:hidden; }
+.boot .boot-bar i{ display:block; width:0; height:100%; background:repeating-linear-gradient(90deg, var(--lime, #7cc243) 0 8px, #6aae35 8px 10px); }
