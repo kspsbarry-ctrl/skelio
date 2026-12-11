@@ -84,6 +84,7 @@
   .meter i{ display:block; height:100%; width:0; border-radius:var(--blob-b); background:var(--lime); transition:width .8s cubic-bezier(.2,.9,.3,1); }
   .tools{ display:flex; gap:8px; }
   .tool{ white-space:nowrap; font-size:13px; letter-spacing:0.12em; padding:7px 14px; border:1.5px solid var(--line); border-radius:var(--blob-c); color:var(--mute); background:rgba(246,247,241,.7); transition:color .2s, border-color .2s, border-radius .4s; }
+  .tool .t-icon{ display:none; }
   .tool:hover{ color:var(--ink); border-color:var(--ink); border-radius:var(--blob-a); }
 
   /* ── 左下：標本資訊 ── */
@@ -215,7 +216,11 @@
     .deco.scapes{ height:44vh; opacity:.45; }
     .g-scape{ height:48vh; opacity:.6; }
     .dexbar .lbl{ display:none; }
-    .tools .tool.opt{ display:none; }
+    /* 手機：重置縮成一個小圖示，不佔上方列的空間 */
+    .tool .t-full{ display:none; }
+    .tool .t-icon{ display:inline; }
+    #reset{ padding:6px 9px; }
+    .brand{ height:38px; }
     .top{ gap:10px; }
     .dexbar{ gap:8px; }
     .tool{ padding:6px 11px; letter-spacing:0.06em; }
@@ -234,6 +239,7 @@
     .card{ flex:none; width:66px; }
     .hint{ display:none; }
   }
+  @media (max-width: 345px){ #reset{ display:none; } }
   /* 手機橫拿（矮而寬）：卡片排成一列可左右滑，按鈕縮小，留空間給標本 */
   @media (max-height: 520px) and (min-width: 561px){
     .ui{ --pad:14px; }
@@ -271,7 +277,7 @@
     </div>
     <div class="tools">
       <button class="tool" id="mute" type="button">音效 開</button>
-      <button class="tool opt" id="reset" type="button">重置</button>
+      <button class="tool opt" id="reset" type="button" aria-label="重置圖鑑"><span class="t-full">重置</span><span class="t-icon" aria-hidden="true">↺</span></button>
     </div>
   </div>
   <div class="bottom">
