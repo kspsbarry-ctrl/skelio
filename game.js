@@ -421,7 +421,7 @@ window.addEventListener('resize', () => {
 });
 function pixelRatioFor(max, px){ return PIXEL.on ? 1 / (px || PIXEL.px) : Math.min(window.devicePixelRatio || 1, max); }
 function pixelPass(r, o){
-  const soft = !!(o && o.soft), crisp = !!(o && o.crisp);
+  const soft = !!(o && o.soft), crisp = !!(o && o.crisp), outl = !!(o && o.outline);
   const pxOf = () => o && (o.px === 'auto' ? PIXEL.px : o.px);
   const litOK = new WeakSet();
   // crisp：圖層 1 的物件（有字的）不參與像素化，最後用畫布的原生解析度畫在最上面
@@ -436,10 +436,10 @@ function pixelPass(r, o){
   const rt = new THREE.WebGLRenderTarget(2, 2, { minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter });
   rt.texture.encoding = THREE.sRGBEncoding;
   const mat = new THREE.ShaderMaterial({
-    uniforms:{ t:{ value:rt.texture }, res:{ value:new THREE.Vector2(2, 2) }, ink:{ value:new THREE.Vector3(0.17, 0.24, 0.12) } },
+    uniforms:{ t:{ value:rt.texture }, res:{ value:new THREE.Vector2(2, 2) }, ink:{ value:new THREE.Vector3(0.17, 0.24, 0.12) }, mk:{ value:null } },
     vertexShader:'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader:[
-      'uniform sampler2D t; uniform vec2 res; uniform vec3 ink; varying vec2 v;',
+      'uniform sampler2D t; uniform vec2 res; uniform vec3 ink; varying vec2 v;' + (outl ? ' uniform sampler2D mk;' : ''),
       'float bayer(vec2 p){ p = mod(floor(p), 4.0);',
       '  float b = mod(p.x, 2.0) * 2.0 + mod(p.y, 2.0) * 3.0 - 4.0 * mod(p.x, 2.0) * mod(p.y, 2.0);',
       '  float c = mod(floor(p.x / 2.0), 2.0) * 2.0 + mod(floor(p.y / 2.0), 2.0) * 3.0 - 4.0 * mod(floor(p.x / 2.0), 2.0) * mod(floor(p.y / 2.0), 2.0);',
@@ -459,12 +459,27 @@ function pixelPass(r, o){
       soft ? '' : '  col *= 1.0 - smoothstep(0.22, 0.45, edge) * 0.35;',
       // 色階 + 抖色
       soft ? '  float L = 16.0; col = floor(col * L + 0.5 + (d - 0.5) * 0.45) / L;' : '  float L = 7.0; col = floor(col * L + d) / L;',
+      // 可以互動的東西外面描一圈：平常白色，滑鼠指著的那個變金色（遮罩圖：紅＝一般、綠＝指著）
+      outl ? '  vec4 m0 = texture2D(mk, v); if (m0.a < 0.5){ vec4 m1 = max(max(texture2D(mk, v - vec2(px.x, 0.0)), texture2D(mk, v + vec2(px.x, 0.0))), max(texture2D(mk, v - vec2(0.0, px.y)), texture2D(mk, v + vec2(0.0, px.y))));'
+        + ' if (m1.a > 0.5) col = m1.g > 0.5 ? vec3(1.0, 0.82, 0.25) : vec3(0.98, 0.98, 0.92); }' : '',
       '  gl_FragColor = vec4(col, 1.0);',
       '}'].join('\n'),
     depthTest:false, depthWrite:false
   });
   const qs = new THREE.Scene(), qc = new THREE.Camera(), size = new THREE.Vector2();
   qs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  let mrt = null; const mNorm = new THREE.MeshBasicMaterial({ color:0xff0000 }), mHov = new THREE.MeshBasicMaterial({ color:0x00ff00 });
+  if (outl){ mrt = new THREE.WebGLRenderTarget(2, 2, { minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter }); mat.uniforms.mk.value = mrt.texture; }
+  // 遮罩：圖層 2 是要描邊的東西，圖層 3 是滑鼠指著的那個
+  const maskPass = (scene, cam) => {
+    if (mrt.width !== size.x || mrt.height !== size.y) mrt.setSize(size.x, size.y);
+    const bg = scene.background, fog = scene.fog, ov = scene.overrideMaterial, cc = r.getClearAlpha(), ccol = r.getClearColor(new THREE.Color());
+    scene.background = null; scene.fog = null; r.setClearColor(0, 0);
+    r.setRenderTarget(mrt); r.clear();
+    scene.overrideMaterial = mNorm; cam.layers.set(2); r.render(scene, cam);
+    scene.overrideMaterial = mHov; cam.layers.set(3); r.render(scene, cam);
+    cam.layers.set(0); scene.overrideMaterial = ov; scene.background = bg; scene.fog = fog; r.setClearColor(ccol, cc);
+  };
   return (scene, cam) => {
     if (!PIXEL.on){ r.render(scene, cam); if (crisp) crispPass(scene, cam); return; }
     const pxs = pxOf();
@@ -473,6 +488,7 @@ function pixelPass(r, o){
     if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y);
     mat.uniforms.res.value.copy(size);
     r.setRenderTarget(rt); r.clear(); r.render(scene, cam);
+    if (outl) maskPass(scene, cam);
     r.setRenderTarget(null); r.render(qs, qc);
     if (crisp) crispPass(scene, cam);
   };
@@ -6567,7 +6583,7 @@ const makeBreedRoom = function(){
   r.setPixelRatio(roomRatio());
   r.outputEncoding = THREE.sRGBEncoding;
   r.toneMapping = THREE.ACESFilmicToneMapping;
-  const draw = pixelPass(r, { soft:true, px:ROOM_PX, crisp:true });
+  const draw = pixelPass(r, { px:ROOM_PX, soft:true, crisp:true, outline:true });   // 跟首頁同一套像素處理（色階、明暗線），另外可互動的東西描邊
   const curtain = document.createElement('div'); curtain.className = 'br-curtain'; curtain.setAttribute('aria-hidden', 'true');
   // 進場時的小知識（每次換一則），不要只有一個標誌乾等
   const ROOM_TIPS = ['幼蟲吃的是發酵木屑，吃完要記得換新', '鍬形蟲幼蟲大多喜歡菌絲瓶', '兜蟲幼蟲吃腐植土長得最快', '溫度太高或太低，幼蟲都長不好', '同種的 ♂ 和 ♀ 可以配對產卵', '秤重可以知道幼蟲長得好不好', '有蟎或發霉時要清理飼育瓶'];
@@ -6667,8 +6683,21 @@ const makeBreedRoom = function(){
   const matMats = {};
   const topMats = {};
   Object.keys(FOODS).forEach(k => { matMats[k] = new THREE.MeshStandardMaterial({ map:grainTex(FOODS[k].color, k === 'fungus'), roughness:1 }); topMats[k] = new THREE.MeshStandardMaterial({ map:matMats[k].map, roughness:1, flatShading:true }); });
+  // 方形飼育箱：把圓柱的頂點往外推到正方形上（貼圖、深度圖、壁面上的路徑都照用，只是變成方的）
+  const SQF = th => 1 / Math.max(Math.abs(Math.sin(th)), Math.abs(Math.cos(th)));
+  const faceA = th => Math.round(th / (Math.PI / 2)) * (Math.PI / 2);   // 東西貼在哪一面，就朝那一面
+  function squarify(g, flat){
+    const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++){
+      const x = p.getX(k), z = flat ? p.getY(k) : p.getZ(k), m = Math.max(Math.abs(x), Math.abs(z));
+      if (m < 1e-6) continue;
+      const f = Math.hypot(x, z) / m;
+      p.setX(k, x * f); if (flat) p.setY(k, z * f); else p.setZ(k, z * f);
+    }
+    g.computeVertexNormals(); return g;
+  }
   function topGeo(){
-    const g = new THREE.RingGeometry(0.001, R - 0.021, 28, 5), p = g.attributes.position;
+    const g = squarify(new THREE.RingGeometry(0.001, R - 0.021, 32, 5), true), p = g.attributes.position;
     for (let k = 0; k < p.count; k++){ const rr = Math.hypot(p.getX(k), p.getY(k)); if (rr < R - 0.04) p.setZ(k, Math.random() * 0.035 * (1 - rr / R * 0.6)); }
     g.computeVertexNormals(); return g;
   }
@@ -6768,8 +6797,8 @@ const makeBreedRoom = function(){
       c.scale.setScalar(0.014 * (1 - ph * 0.6));
     });
     const th = Math.PI + H.x / W * Math.PI * 2, rr = R - 0.032;
-    gr.position.set(Math.sin(th) * rr + gx, 0.03 + H.y, Math.cos(th) * rr);
-    gr.rotation.set(0, th, 0);
+    gr.position.set(Math.sin(th) * rr * SQF(th) + gx, 0.03 + H.y, Math.cos(th) * rr * SQF(th));
+    gr.rotation.set(0, faceA(th), 0);
   }
   function wriggle(gr, T, amp, curlK){
     const curl = 1 + (curlK || 0) + 0.03 * amp * Math.sin(T * 1.2), nod = Math.sin(T * 1.9) * 0.1 * amp;
@@ -6935,24 +6964,24 @@ const makeBreedRoom = function(){
   function tagTex(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return { c, t, s:'' }; }
   const jars = JX.map((x, n) => {
     const g = new THREE.Group(); g.position.x = x; sc.add(g);
-    const glass = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 28, 1, true), glassMat); glass.position.y = H / 2; glass.renderOrder = 2; g.add(glass);
+    const glass = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R, R, H, 32, 1, true)), glassMat); glass.position.y = H / 2; glass.renderOrder = 2; g.add(glass);
     [[-0.62, 0.05, 0.92], [-0.42, 0.018, 0.86]].forEach(([a, w, hh]) => {
-      const s = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.004, R + 0.004, H * hh, 4, 1, true, a, w / R), shineMat);
+      const s = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R + 0.004, R + 0.004, H * hh, 4, 1, true, a, w / R)), shineMat);
       s.position.y = H / 2 + 0.02; s.renderOrder = 3; g.add(s);
     });
-    const bottom = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.03, 28), glassMat); bottom.position.y = 0.015; g.add(bottom);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.025, 6, 28), M(0xdfe8e2, { roughness:0.2 })); rim.rotation.x = Math.PI / 2; rim.position.y = H; g.add(rim);
+    const bottom = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R, R, 0.03, 32)), glassMat); bottom.position.y = 0.015; g.add(bottom);
+    const rim = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R + 0.015, R + 0.015, 0.05, 32)), M(0xdfe8e2, { roughness:0.2 })); rim.position.y = H; g.add(rim);
     const lid = new THREE.Group(); lid.position.y = H + 0.06; g.add(lid);
-    lid.add(new THREE.Mesh(new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.13, 28), M(LIDS[n], { roughness:0.5 })));
+    lid.add(new THREE.Mesh(squarify(new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.13, 32)), M(LIDS[n], { roughness:0.5 })));
     const filt = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), M(0xf4f0e6)); filt.rotation.x = -Math.PI / 2; filt.position.y = 0.066; lid.add(filt);
     const tex = { c:document.createElement('canvas'), key:'' }; tex.c.width = TW; tex.c.height = TH; tex.t = new THREE.CanvasTexture(tex.c); tex.t.encoding = THREE.sRGBEncoding;
     tex.d = document.createElement('canvas'); tex.d.width = TW; tex.d.height = TH; tex.dt = new THREE.CanvasTexture(tex.d);   // 深度圖：白＝貼著玻璃的土，黑＝挖進去的通道
     // thetaStart = π：貼圖正中央剛好朝向鏡頭
     // 土是立體的：用深度圖把通道和蛹室真的往裡面壓，平面著色讓凹槽有明暗
-    const mat = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 1, 160, 64, false, Math.PI, Math.PI * 2), [new THREE.MeshStandardMaterial({ map:tex.t, roughness:1, flatShading:true, displacementMap:tex.dt, displacementScale:DIG, displacementBias:-DIG }), matMats.wood, matMats.wood]); g.add(mat);
+    const mat = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 1, 160, 64, false, Math.PI, Math.PI * 2)), [new THREE.MeshStandardMaterial({ map:tex.t, roughness:1, flatShading:true, displacementMap:tex.dt, displacementScale:DIG, displacementBias:-DIG }), matMats.wood, matMats.wood]); g.add(mat);
     const top = new THREE.Mesh(topGeo(), topMats.wood.clone()); top.rotation.x = -Math.PI / 2; g.add(top);
     const frass = new THREE.InstancedMesh(frassGeo, frassMat, 40), o = new THREE.Object3D();
-    for (let k = 0; k < 40; k++){ const a = rnd(-1.1, 1.1); o.position.set(Math.sin(a) * (R - 0.012), rnd(0.08, FULL - 0.06), Math.cos(a) * (R - 0.012)); o.updateMatrix(); frass.setMatrixAt(k, o.matrix); }
+    for (let k = 0; k < 40; k++){ const a = rnd(-1.1, 1.1); o.position.set(Math.sin(a) * (R - 0.012) * SQF(a), rnd(0.08, FULL - 0.06), Math.cos(a) * (R - 0.012) * SQF(a)); o.updateMatrix(); frass.setMatrixAt(k, o.matrix); }
     frass.count = 0; g.add(frass);
     const tunnel = new THREE.Mesh(new THREE.CircleGeometry(1, 18), tunnelMat); g.add(tunnel);
     const grub = makeGrub(); sc.add(grub);
@@ -6966,7 +6995,7 @@ const makeBreedRoom = function(){
     const pupa3 = makePupa(); pupa3.visible = false; g.add(pupa3);
     // 瓶子前面立著一張小名牌
     const tg = tagTex(512, 160);
-    const tag = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.006, R + 0.006, 0.24, 20, 1, true, -0.8, 1.6), new THREE.MeshStandardMaterial({ map:tg.t, emissiveMap:tg.t, emissive:new THREE.Color(0xffffff), emissiveIntensity:0.35, roughness:0.95 }));
+    const tag = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R + 0.006, R + 0.006, 0.24, 20, 1, true, -0.8, 1.6)), new THREE.MeshStandardMaterial({ map:tg.t, emissiveMap:tg.t, emissive:new THREE.Color(0xffffff), emissiveIntensity:0.35, roughness:0.95 }));
     tag.position.y = 1.165; tag.layers.set(1); g.add(tag);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.15, R + 0.15, H + 0.5, 12), new THREE.MeshBasicMaterial({ visible:false })); hit.position.y = H / 2; hit.userData.n = n; g.add(hit);
     return { n, g, lid, mat, top, tex, path:null, pathKey:'', frass, tunnel, grub, egg, pupa, pupa3, tg, hit, level:FULL, levelGoal:FULL, lidOpen:0, wander:rnd(0, 6), modelCode:'', model:null, matKey:'' };
@@ -7316,11 +7345,22 @@ const makeBreedRoom = function(){
       const g = fitProp(o, w, 0, h); g.position.x += dx || 0; g.position.z += dz || 0; g.rotation.y = ry || 0;
       it.meshes.forEach(m => { m.visible = false; });
       const ms = []; g.traverse(m => { if (m.isMesh){ m.userData.mat = m.material; ms.push(m); } });
-      it.g.add(g); it.meshes = ms; it.owned = null; syncGear();
+      ms.forEach(m => m.layers.enable(2)); it.g.add(g); it.meshes = ms; it.owned = null; syncGear(); setHover(hovKey, true);
     }).catch(() => {});
   }
   [['books', 0.95, 0], ['radio', 0.62, 0], ['lens', 0, 0.6], ['mist', 0, 0.5], ['hygro', 0, 0.56, -Math.PI / 2], ['plants', 1.4, 0], ['feed', 0.74, 0]]
     .forEach(([k, w, h, ry]) => aiGear(k, 'g_' + k, w, h, 0, 0, ry));
+  // 描邊：飼育瓶（玻璃、蓋子、木屑）和每件裝備都放進圖層 2；滑鼠指著的再加圖層 3 變金色
+  jars.forEach(j => { j.outl = []; j.g.traverse(m => { if (m.isMesh && (m.material === glassMat || m.parent === j.lid || m === j.mat)) j.outl.push(m); }); j.outl.forEach(m => m.layers.enable(2)); });
+  Object.keys(G).forEach(k => G[k].meshes.forEach(m => m.layers.enable(2)));
+  let hovKey = '';
+  const hovMeshes = key => !key ? [] : key[0] === 'j' ? (jars[+key.slice(1)] || {}).outl || [] : (G[key.slice(1)] || {}).meshes || [];
+  function setHover(key, force){
+    if (key === hovKey && !force) return;
+    hovMeshes(hovKey).forEach(m => m.layers.disable(3));
+    hovKey = key; hovMeshes(key).forEach(m => m.layers.enable(3));
+    canvas.style.cursor = key ? 'pointer' : '';
+  }
   function gearHit(e){
     hitJar(e);
     const hs = Object.keys(G).map(k => G[k].hm), h = ray.intersectObjects(hs, false)[0];
@@ -7475,7 +7515,7 @@ const makeBreedRoom = function(){
     g.fillStyle = '#5a9a1e'; g.fillRect(56, 30, 16, 64); g.fillRect(32, 54, 64, 16);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })();
   jars.forEach(j => {
-    j.shade = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.015, R + 0.015, H + 0.22, 24), shadeMat); j.shade.position.y = (H + 0.22) / 2; j.shade.renderOrder = 5; j.g.add(j.shade);
+    j.shade = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R + 0.015, R + 0.015, H + 0.22, 32)), shadeMat); j.shade.position.y = (H + 0.22) / 2; j.shade.renderOrder = 5; j.g.add(j.shade);
     j.plus = new THREE.Sprite(new THREE.SpriteMaterial({ map:plusTex, depthTest:false, transparent:true })); j.plus.scale.set(0.42, 0.42, 1); j.plus.renderOrder = 10; j.plus.position.set(JX[j.n], 0.72, R + 0.35); sc.add(j.plus);
     j.unlockT = 0;
   });
@@ -7761,24 +7801,24 @@ const makeBreedRoom = function(){
     if (b && b.si > b.seen && on && mode === 'focus' && j.n === idx && !busy) celebrate(j, b);
     stepFx(j, dt, b);
     const peek = performance.now() < breedPeek, P = j.path, end = P[j.chamI], lv = j.level, gx = j.g.position.x;
-    const onWall = (p, r) => { const th = Math.PI + p.u * Math.PI * 2; return new THREE.Vector3(Math.sin(th) * r, 0.03 + p.v * lv, Math.cos(th) * r); };
+    const onWall = (p, r) => { const th = Math.PI + p.u * Math.PI * 2, f = SQF(th); return new THREE.Vector3(Math.sin(th) * r * f, 0.03 + p.v * lv, Math.cos(th) * r * f); };
     j.wander += dt * 0.1;
     j.tunnel.visible = false;
     j.skin.visible = !!b && !mine && ['l2', 'l3', 'pre'].includes(st) && lv > 0.5;   // 蛻下來的舊皮留在通道裡
-    if (j.skin.visible){ const q = P[5]; j.skin.position.copy(onWall(q, R - 0.034)).add(tmpJ.set(gx, 0, 0)); j.skin.rotation.set(0, Math.PI + q.u * Math.PI * 2, 0.9); }
+    if (j.skin.visible){ const q = P[5]; j.skin.position.copy(onWall(q, R - 0.034)).add(tmpJ.set(gx, 0, 0)); j.skin.rotation.set(0, faceA(Math.PI + q.u * Math.PI * 2), 0.9); }
     // 蟎：瓶壁上爬來爬去的小白點；霉：木屑表面一塊塊白綠色的絨毛
     const pa = b && b.pest ? [0, 0.45, 0.72, 1][pestLv(b)] * (busy === 'clean' && j.n === idx ? 1 - cleanN / CLEANS : 1) : 0;
     j.mites.visible = !!b && b.pest === 'mite' && pa > 0;
     if (j.mites.visible){
       const n = Math.round(MITES * pa), p = j.mites.geometry.attributes.position, bp = j.miteBase;
-      for (let k = 0; k < n; k++){ const a = bp[k * 2] + Math.sin(T * 0.7 + k) * 0.05, y = bp[k * 2 + 1] + Math.cos(T * 0.9 + k * 1.7) * 0.03; p.setXYZ(k, Math.sin(a) * (R - 0.008), y, Math.cos(a) * (R - 0.008)); }
+      for (let k = 0; k < n; k++){ const a = bp[k * 2] + Math.sin(T * 0.7 + k) * 0.05, y = bp[k * 2 + 1] + Math.cos(T * 0.9 + k * 1.7) * 0.03; p.setXYZ(k, Math.sin(a) * (R - 0.008) * SQF(a), y, Math.cos(a) * (R - 0.008) * SQF(a)); }
       p.needsUpdate = true; j.mites.geometry.setDrawRange(0, n);
     }
     j.mold.visible = !!b && b.pest === 'mold' && pa > 0;
     if (j.mold.visible){ j.mold.position.y = j.top.position.y; j.mold.children.forEach((m, k) => m.visible = k < Math.ceil(j.mold.children.length * pa)); }
     j.egg.visible = st === 'egg' && !mine;
     j.egg.position.copy(onWall(P[0], R - 0.06));
-    j.egg.rotation.y = Math.PI + P[0].u * Math.PI * 2;
+    j.egg.rotation.y = faceA(Math.PI + P[0].u * Math.PI * 2);
     if (j.egg.visible && j.poke > 0){ j.poke -= dt; j.egg.rotation.z = Math.sin(T * 24) * 0.35 * Math.min(1, j.poke); } else j.egg.rotation.z = 0;
     j.pupa.visible = st === 'adult' && peek && j.n === idx;
     // 蛹期：隔著瓶壁看得到蛹室裡的蛹，偶爾扭一下腹部（點瓶子時扭得更用力，真的蛹被碰到就會這樣）
@@ -7789,7 +7829,7 @@ const makeBreedRoom = function(){
       if (u.kind !== kind){ u.kind = kind; u.horn.visible = kind === 'rhino'; u.jaws.visible = kind === 'stag'; u.ant.visible = kind === 'longhorn'; }
       const s = 1.3 * Math.min(1.15, Math.max(0.85, grubScale(b)));
       p3.scale.set(s, s, s * 0.8);
-      p3.position.copy(onWall({ u:end.u, v:end.v - 0.06 / lv }, R - 0.08)); p3.rotation.set(0, Math.PI + end.u * Math.PI * 2, Math.PI / 2);
+      p3.position.copy(onWall({ u:end.u, v:end.v - 0.06 / lv }, R - 0.08)); p3.rotation.set(0, faceA(Math.PI + end.u * Math.PI * 2), Math.PI / 2);
       const poke = j.poke > 0 ? Math.min(1, j.poke) : 0;
       if (poke) j.poke -= dt;
       const burst = reduce ? 0 : Math.pow(Math.max(0, Math.sin(T * 0.8 + j.n * 2.1)), 12);
@@ -7797,7 +7837,7 @@ const makeBreedRoom = function(){
       u.abd.rotation.z = poke * 0.12 * Math.sin(T * 9);
     }
     j.pupa.material = frassMat;
-    j.pupa.position.copy(onWall(end, R - 0.065)); j.pupa.rotation.set(0, Math.PI + end.u * Math.PI * 2, Math.PI / 2);
+    j.pupa.position.copy(onWall(end, R - 0.065)); j.pupa.rotation.set(0, faceA(Math.PI + end.u * Math.PI * 2), Math.PI / 2);
     const gr = j.grub;
     if (weigh && weigh.j === j) return;   // 秤重的時候由 tickWeigh 控制
     if (!(['l1', 'l2', 'l3'].includes(st) || (st === 'pre' && peek))){ gr.visible = false; }
@@ -7811,7 +7851,7 @@ const makeBreedRoom = function(){
         const p0 = end, p1 = end, p2 = P[Math.max(0, j.chamI - 1)];
         gr.position.copy(onWall(p0, R - 0.032)).add(tmpJ.set(gx, 0, 0));
         const headA = Math.atan2((p1.v - p2.v) * lv, (p1.u - p2.u) * Math.PI * 2 * R);
-        gr.rotation.set(0, Math.PI + p0.u * Math.PI * 2, headA + 1.57);
+        gr.rotation.set(0, faceA(Math.PI + p0.u * Math.PI * 2), headA + 1.57);
         wriggle(gr, T + j.n * 1.7, 0.2, curlK);
       } else digGrub(j, gr, P, Math.max(2, Math.round(P.length * fracOf(b, st))), s, lv, gx, T, dt, curlK);
       const hm = headMats[breedInfo(specByCode(b.code)).group] || headMat;
@@ -8080,6 +8120,7 @@ const makeBreedRoom = function(){
     try { canvas.setPointerCapture(e.pointerId); } catch (err){}
   });
   canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' && !down) setHover(on && !busy && !isOpen() ? (n => n >= 0 && mode !== 'focus' ? 'j' + n : (mode !== 'focus' && gearHit(e) ? 'g' + gearHit(e) : ''))(hitJar(e)) : '');
     if (busy === 'lens' && on){ if (down || e.pointerType === 'mouse') moveLens(e); return; }
     if (down && mode === 'shelf' && cam.aspect < 0.8 && !busy){
       shelfX = Math.max(-5.0, Math.min(2.6, shelfX - (e.clientX - down.px) * 3.5 / canvas.clientWidth)); down.px = e.clientX; setGoal();
