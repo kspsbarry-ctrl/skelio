@@ -149,6 +149,11 @@
   .status.off{ opacity:0; }
   .hint{ position:fixed; left:50%; top:clamp(78px, 11vh, 110px); transform:translateX(-50%); font-size:13px; letter-spacing:0.2em; color:var(--mute); pointer-events:none; transition:opacity 1s; white-space:nowrap; z-index:2; }
   .hint.off{ opacity:0; }
+  .hint .h-touch{ display:none; }
+  @media (hover: none) and (pointer: coarse){ .hint .h-mouse{ display:none; } .hint .h-touch{ display:inline; } }
+  /* 圖鑑收集完成：進度條變成木紋紅，數字旁加一個「完成」 */
+  .dexbar.complete .meter i{ background:linear-gradient(90deg, var(--lime), var(--wood)); }
+  .dexbar.complete b::after{ content:'完成'; margin-left:8px; font-family:'Huninn', sans-serif; font-size:12px; letter-spacing:0.14em; padding:3px 9px; border-radius:var(--blob-b); background:var(--wood); color:#fff; vertical-align:3px; }
   .toast{ position:fixed; left:50%; top:clamp(116px, 16vh, 150px); transform:translate(-50%, -8px); padding:10px 22px; border-radius:var(--blob-a); background:var(--ink); color:var(--paper); font-size:14px; letter-spacing:0.12em; opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; white-space:nowrap; z-index:12; }
   .toast.on{ opacity:1; transform:translate(-50%, 0); }
 
@@ -289,7 +294,7 @@
 </div>
 
 <div class="status" id="status">LOADING</div>
-<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱</div>
+<div class="hint" id="hint"><span class="h-mouse">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱</span><span class="h-touch">拖曳旋轉 · 雙指縮放 · 點卡片切換</span></div>
 <div class="toast" id="toast"></div>
 
 <div class="gacha" id="gacha" aria-hidden="true">
@@ -805,6 +810,7 @@ function renderDex(){
   const n = ownedCount();
   $('dexCount').textContent = n + '/' + N;
   $('dexMeter').style.width = (n / N * 100) + '%';
+  document.querySelector('.dexbar').classList.toggle('complete', n === N);
   const left = PITY - save.pity;
   $('pity').innerHTML = left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底 SR';
   [...cardsEl.children].forEach((card, i) => {
