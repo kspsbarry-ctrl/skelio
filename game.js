@@ -2456,6 +2456,7 @@ const pupa3d = (function(){
   })();
   occ.rotation.x = -Math.PI / 2; occ.position.y = -0.003; sc.add(occ);
   const sway = [];
+  const scn = new THREE.Group();
   (function scenery(){
     const L = h => new THREE.Color(h).convertSRGBToLinear();
     const M = (h, o) => new THREE.MeshStandardMaterial(Object.assign({ color:L(h), roughness:0.95, flatShading:true }, o || {}));
@@ -2473,18 +2474,18 @@ const pupa3d = (function(){
       const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.2, 5), bark); br.position.set(0.35, h * 0.62, 0); br.rotation.z = -0.9; t.add(br);
       const bc = new THREE.Mesh(crown, leafs[(k + 2) % 4]); bc.position.set(0.85, h * 0.62 + 0.45, 0); bc.scale.setScalar(0.6); t.add(bc);
       for (let b = 0; b < 3; b++){ const c = new THREE.Mesh(crown, leafs[(k + b) % 4]); c.position.set(rnd(-0.5, 0.5), h + b * 0.7 - 0.2, rnd(-0.4, 0.4)); c.scale.setScalar(rnd(0.9, 1.5) * (1 - b * 0.2)); t.add(c); }
-      t.position.set(x, 0, z); t.rotation.y = rnd(0, 6); sc.add(t);
+      t.position.set(x, 0, z); t.rotation.y = rnd(0, 6); scn.add(t);
     }
     // 倒在後面的朽木
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 9), M(0x6b5236)); log.rotation.set(0, 0.5, Math.PI / 2); log.position.set(-3.2, 0.26, -2.6); sc.add(log);
-    const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.5, 9, 1, true, Math.PI * 0.5, Math.PI * 0.6), M(0x46662a, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; sc.add(moss);
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 9), M(0x6b5236)); log.rotation.set(0, 0.5, Math.PI / 2); log.position.set(-3.2, 0.26, -2.6); scn.add(log);
+    const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.5, 9, 1, true, Math.PI * 0.5, Math.PI * 0.6), M(0x46662a, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; scn.add(moss);
     // 石頭
     const rockG = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.18), rockM = [M(0x8a8a7a), M(0x76786a), M(0x9a9682)];
     const capRock = M(0x6f9a3c), capG2 = new THREE.SphereGeometry(0.8, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
     for (let k = 0; k < 14; k++){
-      const [x, z] = spot(1.9, 7, 0, Math.PI * 2), r = new THREE.Mesh(rockG, rockM[k % 3]), s = rnd(0.12, 0.42); r.scale.set(s * rnd(1, 1.6), s * rnd(0.6, 1), s); r.position.set(x, s * 0.3, z); r.rotation.y = rnd(0, 6); sc.add(r);
+      const [x, z] = spot(1.9, 7, 0, Math.PI * 2), r = new THREE.Mesh(rockG, rockM[k % 3]), s = rnd(0.12, 0.42); r.scale.set(s * rnd(1, 1.6), s * rnd(0.6, 1), s); r.position.set(x, s * 0.3, z); r.rotation.y = rnd(0, 6); scn.add(r);
       if (k % 2 === 0){ const c = new THREE.Mesh(capG2, capRock); c.position.y = 0.62; c.scale.set(0.9, 0.4, 0.9); r.add(c); }   // 半數石頭頂上長苔
-      for (let b = 0; b < 2; b++){ const pb = new THREE.Mesh(rockG, rockM[(k + b + 1) % 3]), ps = s * rnd(0.2, 0.35); pb.scale.set(ps, ps * 0.7, ps); pb.position.set(x + rnd(-1, 1) * s * 1.6, ps * 0.3, z + rnd(-1, 1) * s * 1.6); sc.add(pb); }
+      for (let b = 0; b < 2; b++){ const pb = new THREE.Mesh(rockG, rockM[(k + b + 1) % 3]), ps = s * rnd(0.2, 0.35); pb.scale.set(ps, ps * 0.7, ps); pb.position.set(x + rnd(-1, 1) * s * 1.6, ps * 0.3, z + rnd(-1, 1) * s * 1.6); scn.add(pb); }
     }
     // 蕨類：一片片往外彎的葉子
     const frond = new THREE.ConeGeometry(0.11, 1.1, 4); frond.translate(0, 0.55, 0); frond.scale(1, 1, 0.25);
@@ -2492,7 +2493,7 @@ const pupa3d = (function(){
     for (let k = 0; k < 16; k++){
       const [x, z] = spot(1.8, 6.5, Math.PI * 0.9, Math.PI * 2.1), f = new THREE.Group(), n = 6 + (k % 3);
       for (let b = 0; b < n; b++){ const l = new THREE.Mesh(frond, fernM[b % 2]); l.rotation.set(0, b / n * Math.PI * 2, 0); l.rotateX(rnd(0.7, 1.1)); f.add(l); }
-      f.position.set(x, 0, z); f.scale.setScalar(rnd(0.5, 1.05)); sc.add(f); sway.push(f);
+      f.position.set(x, 0, z); f.scale.setScalar(rnd(0.5, 1.05)); scn.add(f);
     }
     // 香菇
     const capG = new THREE.SphereGeometry(0.16, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), stemG = new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8);
@@ -2501,7 +2502,7 @@ const pupa3d = (function(){
       const [x, z] = spot(1.6, 4.5, 0, Math.PI * 2), m = new THREE.Group(), s = rnd(0.6, 1.4);
       const st = new THREE.Mesh(stemG, stemM); st.position.y = 0.11; m.add(st);
       const cp = new THREE.Mesh(capG, capM[k % 3]); cp.position.y = 0.2; cp.scale.y = 0.7; m.add(cp);
-      m.position.set(x, 0, z); m.scale.setScalar(s); sc.add(m);
+      m.position.set(x, 0, z); m.scale.setScalar(s); scn.add(m);
     }
     // 一叢叢草、一片片落葉（同一個形狀畫很多次，省效能）
     const dummy = new THREE.Object3D();
@@ -2512,7 +2513,7 @@ const pupa3d = (function(){
       dummy.position.set(x + rnd(-0.08, 0.08), 0, z + rnd(-0.08, 0.08)); dummy.rotation.set(rnd(-0.4, 0.4), rnd(0, 6), rnd(-0.4, 0.4)); dummy.scale.setScalar(rnd(0.6, 1.5)); dummy.updateMatrix();
       grassI.setMatrixAt(k, dummy.matrix);
     }
-    sc.add(grassI);
+    scn.add(grassI);
     const leafG = new THREE.CircleGeometry(0.09, 5); leafG.scale(1, 0.55, 1); leafG.rotateX(-Math.PI / 2);
     const leafI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness:1, side:THREE.DoubleSide }), 500), lc = [0xb9803e, 0x9a6a33, 0xcfa24e, 0x7d8f3a, 0x8c4f2a].map(L);
     for (let k = 0; k < 500; k++){
@@ -2520,7 +2521,28 @@ const pupa3d = (function(){
       dummy.position.set(x, 0.006 + k * 0.00001, z); dummy.rotation.set(rnd(-0.15, 0.15), rnd(0, 6), rnd(-0.15, 0.15)); dummy.scale.setScalar(rnd(0.7, 1.6)); dummy.updateMatrix();
       leafI.setMatrixAt(k, dummy.matrix); leafI.setColorAt(k, lc[k % lc.length]);
     }
-    sc.add(leafI);
+    scn.add(leafI);
+  })();
+  // 靜態造景全部依材質合併成幾個網格：原本四百多次繪製，合併後只剩十幾次（手機才跑得動）
+  (function bake(){
+    scn.updateMatrixWorld(true);
+    const buckets = new Map(), inst = [];
+    scn.traverse(o => {
+      if (o.isInstancedMesh){ inst.push(o); return; }
+      if (!o.isMesh) return;
+      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); g.applyMatrix4(o.matrixWorld);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!buckets.has(o.material)) buckets.set(o.material, []);
+      buckets.get(o.material).push(g);
+    });
+    buckets.forEach((gs, m) => {
+      let n = 0; gs.forEach(g => { n += g.attributes.position.count; });
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
+      gs.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; g.dispose(); });
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      sc.add(new THREE.Mesh(bg, m));
+    });
+    inst.forEach(o => { o.parent.remove(o); sc.add(o); });
   })();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(60,40,20,0.45)'], [0.6, 'rgba(60,40,20,0.12)'], [1, 'rgba(60,40,20,0)']]), transparent:true, depthWrite:false }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.004; sc.add(ground);
@@ -2752,6 +2774,28 @@ const pupa3d = (function(){
       }
     });
   })();
+  // 土塊用 InstancedMesh 一次畫完（一種形狀＋材質一次），原本的網格搬到圖層 1：不畫，只給手指的射線打
+  const chunkBuckets = new Map(), bladeKids = [];
+  chunks.forEach(c => {
+    c.m.layers.set(1);
+    c.m.children.forEach(b => { b.layers.set(1); bladeKids.push(b); });
+    const key = c.m.geometry.uuid + c.m.material.uuid;
+    if (!chunkBuckets.has(key)) chunkBuckets.set(key, { geo:c.m.geometry, mat:c.m.material, list:[] });
+    chunkBuckets.get(key).list.push(c);
+  });
+  chunkBuckets.forEach(b => { b.im = new THREE.InstancedMesh(b.geo, b.mat, b.list.length); b.im.frustumCulled = false; sc.add(b.im); });
+  const bladeIM = new THREE.InstancedMesh(bladeGeo, grassMat, Math.max(1, bladeKids.length)); bladeIM.frustumCulled = false; sc.add(bladeIM);
+  function syncChunks(){
+    sc.updateMatrixWorld();
+    chunkBuckets.forEach(b => {
+      let n = 0;
+      for (const c of b.list){ if (!c.m.visible || c.m.scale.x < 0.0005) continue; c.m.updateMatrixWorld(); b.im.setMatrixAt(n++, c.m.matrixWorld); }
+      b.im.count = n; b.im.instanceMatrix.needsUpdate = true;
+    });
+    let n = 0;
+    for (const bl of bladeKids){ if (!bl.parent.visible || bl.parent.scale.x < 0.0005) continue; bl.updateMatrixWorld(); bladeIM.setMatrixAt(n++, bl.matrixWorld); }
+    bladeIM.count = n; bladeIM.instanceMatrix.needsUpdate = true;
+  }
   let coverN = chunks.length, coverLeft = 0, lastPop = 0;
   function coverReset(show){
     chunks.forEach(c => {
@@ -2799,7 +2843,7 @@ const pupa3d = (function(){
     }
   }
   // 手指撥到哪裡：從畫面位置往場景打幾條射線，打到的土塊就飛出去，方向跟著手指
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.set(1);
   const OFFS = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]];
   function digAt(cx, cy, rad, dx, dy){
     if (!coverLeft) return 0;
@@ -3139,6 +3183,7 @@ const pupa3d = (function(){
     pupa.updateMatrixWorld(true);
     planeR.copy(baseR).applyMatrix4(halfR.matrixWorld);
     planeL.copy(baseL).applyMatrix4(halfL.matrixWorld);
+    syncChunks();
     render3(sc, cam);
     requestAnimationFrame(loop);
   }
@@ -7317,7 +7362,7 @@ const makeBreedRoom = function(){
   });
 
   // ── 指標：點瓶子推近；挖土時往上撥；倒木屑時按住；推近時左右滑換瓶子
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.set(1);
   let down = null;
   function hitJar(e){
     const rc = canvas.getBoundingClientRect();
@@ -7872,6 +7917,7 @@ function ctxLost(e){
   if (topBar) n.style.top = Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px';
 }
 let last = performance.now(), fxLevel = 0.4, fxHex = 0;
+let gachaSince = 0;
 function tick(now){
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
@@ -7953,6 +7999,9 @@ function tick(now){
       if (fade <= 0) despawnShroom(now);
     }
   }
+  // 開箱畫面整個蓋住主畫面時（打開 0.9 秒後），主畫面不用再畫，省一半的效能
+  if (gachaEl.classList.contains('on')){ if (!gachaSince) gachaSince = now; if (now - gachaSince > 900){ requestAnimationFrame(tick); return; } }
+  else gachaSince = 0;
   tickParts(now, dt);
   diorama.tick(now);
   updateCamera();
