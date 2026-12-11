@@ -26,7 +26,7 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261213a">
+<link rel="stylesheet" href="game.css?v=20261213c">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js"></script>
@@ -59,7 +59,7 @@
   bt.classList.add('cv');
   const W = 150, H = 210;
   // 零件：[x, y, z, 半徑, 顏色, 群組]；y 往上，頭在上，腹面朝 +z
-  const P = [], C = { body:['#fbe6b6', '#e2ad62', '#9c6128'], pad:['#f6d79c', '#d39548', '#8a5420'], leg:['#f0cf94', '#c98b48', '#7d4b1c'], dot:['#7a4a1c', '#5c3412', '#3e220a'], seam:['#d9a560', '#a8692c', '#6e3f16'] };
+  const P = [], C = { body:['#fbe6b6', '#e2ad62', '#9c6128'], pad:['#f6d79c', '#d39548', '#8a5420'], leg:['#e2b26e', '#a86a2c', '#5e3410'], dot:['#7a4a1c', '#5c3412', '#3e220a'], seam:['#d9a560', '#a8692c', '#6e3f16'] };
   const add = (x, y, z, r, c, grp) => P.push({ x, y, z, r, c, grp });
   for (let k = 0; k < 7; k++){ const r = 29 * (1 - k * 0.095), y = -4 - k * 9.5, z = k * k * 0.9; add(0, y, z, r, 'body', 'abd'); add(0, y - 4.7, z + 0.4, r * 0.93, 'seam', 'abd');   // 腹部一節一節（節和節之間顏色深一點）
     if (k < 6) [-1, 1].forEach(s => add(s * r * 0.9, y, z + r * 0.3, 2.8, 'dot', 'abd')); }   // 氣孔
@@ -83,31 +83,27 @@
   const lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, RL = RAMP.map(lum), INK = hex('#2b3d1f'), BAY = [0.125, 0.625, 0.875, 0.375];
   const crumbs = Array.from({ length:22 }, (_, k) => ({ a:k * 2.4 + Math.random(), d:30 + Math.random() * 26, big:Math.random() < .35, s:Math.random() < .5 ? '#8a6a44' : '#6e5232' }));
   const spores = Array.from({ length:12 }, () => ({ x:Math.random() * w, y:Math.random() * h, v:2 + Math.random() * 3, p:Math.random() * 6 }));
-  let t0 = performance.now(), last = t0;
-  function frame(now){
-    if (bt.classList.contains('off')) return;
-    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const a = still ? 0.6 : t * 0.9, ca = Math.cos(a), sa = Math.sin(a), tilt = 0.18, ct = Math.cos(tilt), st = Math.sin(tilt);
-    const cx = W / 2, cy = H * 0.5, bob = still ? 0 : Math.round(Math.sin(t * 1.6) * 1.2) * S;   // 上下浮動一次跳一整格像素
-    const tw = still ? 0 : Math.pow(Math.max(0, Math.sin(t * 0.9)), 10) * Math.sin(t * 14) * 0.22;
-    // 蛹本體：先用有明暗的球畫在小畫布上
-    bg.setTransform(1 / S, 0, 0, 1 / S, 0, 0); bg.clearRect(0, 0, W, H);
+  // 畫一隻像素蛹（只有蛹本體）到 out 畫布上；轉角 a、上下 bob、腹部扭動 tw、色階 ramp
+  function renderPupa(out, a, bob, tw, ramp){
+    const ca = Math.cos(a), sa = Math.sin(a), tilt = 0.18, ct = Math.cos(tilt), st = Math.sin(tilt), cx = W / 2, cy = H * 0.5;
+    const og = out.getContext('2d');
+    og.setTransform(1 / S, 0, 0, 1 / S, 0, 0); og.clearRect(0, 0, W, H);
     const pts = P.map(p => {
       let x = p.x, y = p.y, z = p.z;
       if (p.grp === 'abd'){ const k = Math.max(0, -y - 6) / 70, b = tw * k; x += Math.sin(b) * -y * 0.6; }
       const rx = x * ca + z * sa, rz = -x * sa + z * ca;
       const ry = y * ct - rz * st, rz2 = y * st + rz * ct, f = 260 / (260 - rz2);
-      return { sx:cx + rx * f, sy:cy - (ry + bob) * f, z:rz2, r:p.r * f, c:C[p.c], dot:p.c === 'dot', line:p.c === 'pad' || p.c === 'leg' || p.grp === 'head' };
+      return { sx:cx + rx * f, sy:cy - (ry + bob) * f, z:rz2, r:p.r * f, c:C[p.c], dot:p.c === 'dot', line:p.grp === 'head' };
     }).sort((u, v) => u.z - v.z);
     pts.forEach(p => {
       if (p.dot && p.z < 4) return;
-      const gr = bg.createRadialGradient(p.sx - p.r * 0.35, p.sy - p.r * 0.4, p.r * 0.1, p.sx, p.sy, p.r);
+      const gr = og.createRadialGradient(p.sx - p.r * 0.35, p.sy - p.r * 0.4, p.r * 0.1, p.sx, p.sy, p.r);
       gr.addColorStop(0, p.c[0]); gr.addColorStop(0.62, p.c[1]); gr.addColorStop(1, p.c[2]);
-      bg.fillStyle = gr; bg.beginPath(); bg.arc(p.sx, p.sy, Math.max(p.r, S * 0.7), 0, Math.PI * 2); bg.fill();
-      if (p.line && p.r > S * 1.2){ bg.strokeStyle = '#6a3c14'; bg.lineWidth = S; bg.stroke(); }   // 翅芽、腳、頭的內描邊，零件才分得開
+      og.fillStyle = gr; og.beginPath(); og.arc(p.sx, p.sy, Math.max(p.r, S * 0.7), 0, Math.PI * 2); og.fill();
+      if (p.line && p.r > S * 1.2){ og.strokeStyle = '#6a3c14'; og.lineWidth = S; og.stroke(); }   // 頭的內描邊，跟胸分開
     });
     // 壓色 + 網點 + 描邊
-    const im = bg.getImageData(0, 0, w, h), d = im.data, solid = new Uint8Array(w * h);
+    const im = og.getImageData(0, 0, w, h), d = im.data, solid = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) solid[i] = d[i * 4 + 3] > 110 ? 1 : 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
       const i = y * w + x, o = i * 4;
@@ -117,11 +113,21 @@
         continue;
       }
       const L = lum([d[o], d[o + 1], d[o + 2]]);
-      let k = 0; while (k < RAMP.length - 2 && L < RL[k + 1]) k++;
-      const f = Math.max(0, Math.min(1, ((RL[k] - L) / (RL[k] - RL[k + 1]) - 0.3) * 2.5)),   /* 只在兩階中間的窄帶打網點，其餘直接取色，畫面比較乾淨 */ c = RAMP[f > BAY[(y & 1) * 2 + (x & 1)] ? k + 1 : k];
+      let k = 0; while (k < RL.length - 2 && L < RL[k + 1]) k++;
+      const f = Math.max(0, Math.min(1, ((RL[k] - L) / (RL[k] - RL[k + 1]) - 0.3) * 2.5)), c = ramp[f > BAY[(y & 1) * 2 + (x & 1)] ? k + 1 : k];   /* 只在兩階中間的窄帶打網點 */
       d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
     }
-    bg.putImageData(im, 0, 0);
+    og.putImageData(im, 0, 0);
+  }
+  // 給遊戲用：畫一張靜止的像素蛹（例如圖鑑全收集的金色蛹）
+  window.SKELIO_PUPA = (cvs, rampHex, a) => { cvs.width = w; cvs.height = h; renderPupa(cvs, a == null ? 0.5 : a, 0, 0, rampHex ? rampHex.map(hex) : RAMP); };
+  let t0 = performance.now(), last = t0;
+  function frame(now){
+    if (bt.classList.contains('off')) return;
+    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const a = still ? 0.6 : t * 0.9, cx = W / 2, cy = H * 0.5, bob = still ? 0 : Math.round(Math.sin(t * 1.6) * 1.2) * S;   // 上下浮動一次跳一整格像素
+    const tw = still ? 0 : Math.pow(Math.max(0, Math.sin(t * 0.9)), 10) * Math.sin(t * 14) * 0.22;
+    renderPupa(buf, a, bob, tw, RAMP);
     // 畫到畫面上：影子（網點）、木屑、孢子都是一格一格的像素
     g.clearRect(0, 0, w, h);
     const gx = Math.round(w / 2), gy = Math.round((cy + 86) / S);
@@ -376,13 +382,13 @@
 
 <div class="modal" id="doneModal" aria-hidden="true">
   <div class="sheet done-sheet" role="dialog" aria-label="圖鑑完成">
-    <div class="done-ring" id="doneRing"><svg class="done-pupa" viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg></div>
+    <div class="done-ring" id="doneRing"><svg class="done-pupa" viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg><canvas class="done-pupa px-pupa" id="donePupa" aria-hidden="true"></canvas></div>
     <b class="done-title">圖鑑完成！</b>
     <p class="m-sub" id="doneText"></p>
     <button class="btn go" id="doneClose" type="button">太棒了</button>
   </div>
 </div>
 
-<script defer src="game.js?v=20261213a"></script>
+<script defer src="game.js?v=20261213b"></script>
 </body>
 </html>
