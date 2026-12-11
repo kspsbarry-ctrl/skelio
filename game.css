@@ -2095,3 +2095,5 @@ html body .rc:not(.multi) > .rc-new{ top:118px; right:20px; }
   html body .setmenu{ gap:0; padding:4px 6px; }
   html body .setmenu .tool{ padding:4px 10px !important; min-height:32px; }
 }
+/* 加載頁的蟲蛹是像素畫：放大時不要糊掉 */
+html body .boot canvas#bootPupa{ image-rendering:pixelated; image-rendering:crisp-edges; }
