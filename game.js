@@ -2356,7 +2356,7 @@ const pupa3d = (function(){
   gachaEl.insertBefore(canvas, gachaEl.querySelector('.crate-wrap'));
   r3.setPixelRatio(pixelRatioFor(1.5));
   const render3 = pixelPass(r3);
-  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
+  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
   let fitKey = '';
   function fit(){
     const W = canvas.clientWidth, H = canvas.clientHeight;
@@ -2378,9 +2378,90 @@ const pupa3d = (function(){
   const rim = new THREE.DirectionalLight(0xe8ffd0, 0.85); rim.position.set(-4, 3, -3); sc.add(rim);
   const glowLight = new THREE.PointLight(0xffffff, 0, 6); glowLight.position.set(0, 0.45, 1.2); sc.add(glowLight);
 
-  // 地面：只寫入深度，讓還在地底的蛹看不見
-  const occ = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ colorWrite:false }));
-  occ.rotation.x = -Math.PI / 2; occ.renderOrder = -1; sc.add(occ);
+  // 大場景：一整片森林地面延伸到遠方，霧氣把遠處融進天空；蛹埋在正中間的土堆裡
+  const SKY = 0xe4e9d0;
+  sc.fog = new THREE.Fog(SKY, 10, 28);
+  const sun = new THREE.DirectionalLight(0xfff2d0, 0.55); sun.position.set(-5, 8, 2); sc.add(sun);
+  const floorTex = (function(){
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5e4a2e'; g.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 70; k++){   // 青苔與落葉堆成的斑塊
+      g.fillStyle = ['rgba(104,140,62,.35)', 'rgba(86,66,40,.35)', 'rgba(140,120,70,.3)', 'rgba(70,96,44,.3)'][k % 4];
+      g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 26, 6 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill();
+    }
+    for (let k = 0; k < 1400; k++){ g.fillStyle = Math.random() < 0.55 ? 'rgba(40,28,14,.4)' : 'rgba(230,220,170,.22)'; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(60, 60); return t;
+  })();
+  const occ = new THREE.Mesh(new THREE.CircleGeometry(170, 64), new THREE.MeshStandardMaterial({ map:floorTex, roughness:1 }));
+  // 天空：一個大圓頂，下緣跟霧同色，地平線才不會有一條硬邊
+  (function(){
+    const g = new THREE.SphereGeometry(180, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position, col = [];
+    const top = new THREE.Color(0xa9cdb4).convertSRGBToLinear(), mid = new THREE.Color(0xd2e2c6).convertSRGBToLinear(), low = new THREE.Color(SKY).convertSRGBToLinear(), c = new THREE.Color();
+    for (let k = 0; k < p.count; k++){ const h = p.getY(k) / 180; if (h < 0.12) c.copy(low).lerp(mid, h / 0.12); else c.copy(mid).lerp(top, Math.min(1, (h - 0.12) / 0.6)); col.push(c.r, c.g, c.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide, fog:false, depthWrite:false, toneMapped:false })));
+  })();
+  occ.rotation.x = -Math.PI / 2; occ.position.y = -0.003; sc.add(occ);
+  const sway = [];
+  (function scenery(){
+    const L = h => new THREE.Color(h).convertSRGBToLinear();
+    const M = (h, o) => new THREE.MeshStandardMaterial(Object.assign({ color:L(h), roughness:0.95, flatShading:true }, o || {}));
+    // 鏡頭到土堆之間留空，不擋住視線
+    const clear = (x, z) => z > -0.6 && Math.abs(x) < 1.7 + Math.max(0, z) * 0.45;
+    const spot = (r0, r1, a0, a1) => { for (let t = 0; t < 30; t++){ const a = rnd(a0, a1), r = rnd(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!clear(x, z)) return [x, z]; } return [Math.cos(a0) * r1, Math.sin(a0) * r1]; };
+    const lumpy = (g, amt) => { const p = g.attributes.position; for (let k = 0; k < p.count; k++){ const x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = 1 + amt * Math.sin(x * 5.3 + z * 3.1) * Math.cos(y * 4.7 - x * 2.3); p.setXYZ(k, x * n, y * n, z * n); } g.computeVertexNormals(); return g; };
+    // 遠方的樹：樹幹＋幾團樹冠，圍在後方
+    const bark = M(0x5e4630), leafs = [M(0x4f7d34), M(0x6a9a3f), M(0x3f6a2c), M(0x86ad52)];
+    const crown = lumpy(new THREE.IcosahedronGeometry(1, 1), 0.12);
+    for (let k = 0; k < 26; k++){
+      const [x, z] = spot(12, 24, Math.PI * 1.02, Math.PI * 1.98), t = new THREE.Group(), h = rnd(3, 5.5);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, h, 7), bark); trunk.position.y = h / 2; t.add(trunk);
+      for (let b = 0; b < 3; b++){ const c = new THREE.Mesh(crown, leafs[(k + b) % 4]); c.position.set(rnd(-0.5, 0.5), h + b * 0.7 - 0.2, rnd(-0.4, 0.4)); c.scale.setScalar(rnd(0.9, 1.5) * (1 - b * 0.2)); t.add(c); }
+      t.position.set(x, 0, z); t.rotation.y = rnd(0, 6); sc.add(t);
+    }
+    // 倒在後面的朽木
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 9), M(0x6b5236)); log.rotation.set(0, 0.5, Math.PI / 2); log.position.set(-3.2, 0.26, -2.6); sc.add(log);
+    const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 2.2, 9, 1, true, 0, Math.PI), M(0x6f9a3e, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; sc.add(moss);
+    // 石頭
+    const rockG = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.18), rockM = [M(0x8a8a7a), M(0x76786a), M(0x9a9682)];
+    for (let k = 0; k < 14; k++){ const [x, z] = spot(1.9, 7, 0, Math.PI * 2), r = new THREE.Mesh(rockG, rockM[k % 3]), s = rnd(0.12, 0.42); r.scale.set(s * rnd(1, 1.6), s * rnd(0.6, 1), s); r.position.set(x, s * 0.3, z); r.rotation.y = rnd(0, 6); sc.add(r); }
+    // 蕨類：一片片往外彎的葉子
+    const frond = new THREE.ConeGeometry(0.11, 1.1, 4); frond.translate(0, 0.55, 0); frond.scale(1, 1, 0.25);
+    const fernM = [M(0x5f9438), M(0x7aab45)];
+    for (let k = 0; k < 16; k++){
+      const [x, z] = spot(1.8, 6.5, Math.PI * 0.9, Math.PI * 2.1), f = new THREE.Group(), n = 6 + (k % 3);
+      for (let b = 0; b < n; b++){ const l = new THREE.Mesh(frond, fernM[b % 2]); l.rotation.set(0, b / n * Math.PI * 2, 0); l.rotateX(rnd(0.7, 1.1)); f.add(l); }
+      f.position.set(x, 0, z); f.scale.setScalar(rnd(0.5, 1.05)); sc.add(f); sway.push(f);
+    }
+    // 香菇
+    const capG = new THREE.SphereGeometry(0.16, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), stemG = new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8);
+    const capM = [M(0xd8b58a), M(0xc9774f), M(0xeee2c6)], stemM = M(0xf1ead6);
+    for (let k = 0; k < 9; k++){
+      const [x, z] = spot(1.6, 4.5, 0, Math.PI * 2), m = new THREE.Group(), s = rnd(0.6, 1.4);
+      const st = new THREE.Mesh(stemG, stemM); st.position.y = 0.11; m.add(st);
+      const cp = new THREE.Mesh(capG, capM[k % 3]); cp.position.y = 0.2; cp.scale.y = 0.7; m.add(cp);
+      m.position.set(x, 0, z); m.scale.setScalar(s); sc.add(m);
+    }
+    // 一叢叢草、一片片落葉（同一個形狀畫很多次，省效能）
+    const dummy = new THREE.Object3D();
+    const blade = new THREE.ConeGeometry(0.035, 0.38, 3); blade.translate(0, 0.19, 0);
+    const grassI = new THREE.InstancedMesh(blade, M(0x6aa83a), 900);
+    for (let k = 0; k < 900; k++){
+      const [x, z] = spot(1.45, 11, 0, Math.PI * 2);
+      dummy.position.set(x + rnd(-0.08, 0.08), 0, z + rnd(-0.08, 0.08)); dummy.rotation.set(rnd(-0.4, 0.4), rnd(0, 6), rnd(-0.4, 0.4)); dummy.scale.setScalar(rnd(0.6, 1.5)); dummy.updateMatrix();
+      grassI.setMatrixAt(k, dummy.matrix);
+    }
+    sc.add(grassI);
+    const leafG = new THREE.CircleGeometry(0.09, 5); leafG.scale(1, 0.55, 1); leafG.rotateX(-Math.PI / 2);
+    const leafI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness:1, side:THREE.DoubleSide }), 500), lc = [0xb9803e, 0x9a6a33, 0xcfa24e, 0x7d8f3a, 0x8c4f2a].map(L);
+    for (let k = 0; k < 500; k++){
+      const a = rnd(0, 6.28), r = rnd(1.3, 9), x = Math.cos(a) * r, z = Math.sin(a) * r;
+      dummy.position.set(x, 0.006 + k * 0.00001, z); dummy.rotation.set(rnd(-0.15, 0.15), rnd(0, 6), rnd(-0.15, 0.15)); dummy.scale.setScalar(rnd(0.7, 1.6)); dummy.updateMatrix();
+      leafI.setMatrixAt(k, dummy.matrix); leafI.setColorAt(k, lc[k % lc.length]);
+    }
+    sc.add(leafI);
+  })();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(60,40,20,0.45)'], [0.6, 'rgba(60,40,20,0.12)'], [1, 'rgba(60,40,20,0)']]), transparent:true, depthWrite:false }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.004; sc.add(ground);
 
@@ -2450,6 +2531,11 @@ const pupa3d = (function(){
     sc.add(m);
     clumps.push({ m, s, home:new THREE.Vector3(), v:new THREE.Vector3(), spin:new THREE.Vector3(), live:false });
   }
+  // 十連：主土堆四周再隆起九個小土堆，羽化時一起炸開
+  const sideG = new THREE.SphereGeometry(0.42, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), sides = [];
+  [[-2.2, -0.9], [2.3, -1.0], [-1.4, -2.3], [1.3, -2.5], [0, -3.1], [-3.3, -2.2], [3.3, -2.3], [-2.6, 0.6], [2.7, 0.5]].forEach(([x, z]) => {
+    const m = new THREE.Mesh(sideG, soilMat); m.position.set(x, 0, z); m.visible = false; sc.add(m); sides.push(m);
+  });
   function groundY(x, z){
     const R = MR * mound.scale.x, hh = MR * mound.scale.y, r = Math.hypot(x, z);
     return r < R ? hh * Math.sqrt(1 - (r / R) * (r / R)) : 0;
@@ -2763,6 +2849,13 @@ const pupa3d = (function(){
   }
   // 成蟲鑽出地面：土往上噴、塵煙繞一圈散開、衝擊波、光點，越稀有越壯觀
   function emergeFX(){
+    sides.forEach((m, k) => {
+      if (k >= sideN || !m.visible) return;
+      m.visible = false;
+      if (reduce) return;
+      emitGrains(m.position, 40, 1.0, 3.0); emitDust(tmp3.set(m.position.x, 0.25, m.position.z), 0.9);
+      emitSparks(tmp3.set(m.position.x, 0.3, m.position.z), 14, 1.2, 0.9, 0.15);
+    });
     if (reduce) return;
     emitGrains(tmp3.set(0, MR * mound.scale.y * 0.8, -0.1), 240, 1.6, 4.4);
     for (let k = 0; k < 12; k++){
@@ -2874,6 +2967,8 @@ const pupa3d = (function(){
     // 鏡頭震動
     shake *= Math.pow(0.03, dt);
     cam.position.copy(camBase);
+    const ci = reduce ? 0 : Math.pow(Math.max(0, 1 - T / 1.3), 2);   // 開場：鏡頭從高處推近土堆
+    cam.position.y += 1.8 * ci; cam.position.z += 2.6 * ci;
     if (shake > 0.0008 && !reduce){ cam.position.x += rnd(-1, 1) * shake; cam.position.y += rnd(-1, 1) * shake; }
     cam.lookAt(camLook);
   }
@@ -2881,8 +2976,11 @@ const pupa3d = (function(){
 
   let running = false, T = 0, last3 = 0, openT = 0, readyK = 0, burstDone = false;
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-  function begin(){
+  let sideN = 0;
+  function begin(n){
     fitKey = ''; fit();
+    sideN = Math.max(0, Math.min(sides.length, (n || 1) - 1));
+    sides.forEach((m, k) => { m.visible = k < sideN; m.scale.set(0.001, 0.001, 0.001); m.userData.r = rnd(0.85, 1.2); });
     mound.scale.set(0.001, 0.001, 0.001);
     resetClumps();
     fxReset(!reduce);
@@ -2906,6 +3004,13 @@ const pupa3d = (function(){
     if (!reduce || opening) mound.scale.set(1.1 * grow * (1 + 0.15 * flat), MY * grow * (1 - 0.4 * flat), 1.1 * grow * (1 + 0.15 * flat));
     mound.position.x = shaking ? (Math.random() - 0.5) * 0.025 : 0;
     grass.forEach(t => { t.scale.set(grow / mound.scale.x, grow * 0.6 / mound.scale.y, grow / mound.scale.z); });
+    sway.forEach((f, k) => { f.rotation.z = Math.sin(T * 1.1 + k) * 0.05; });
+    sides.forEach((m, k) => {
+      if (k >= sideN) return;
+      const g2 = reduce ? 1 : Math.max(0.001, easeBack(Math.min(1, Math.max(0, (T - 0.25 - k * 0.06) / 0.5))));
+      const jig = shaking && !reduce ? 1 + Math.sin(T * 19 + k * 2) * 0.04 : 1;
+      if (m.visible) m.scale.set(m.userData.r * g2, 0.75 * g2 * jig, m.userData.r * g2);
+    });
     if (!burstDone && opening){
       // 成蟲挖開土：土塊從土堆頂端往上噴
       burstDone = true;
@@ -3188,7 +3293,7 @@ function pull(count){
   gachaEl.classList.remove('ready');
   gachaEl.setAttribute('aria-hidden', 'false');
   crateEl.className = 'crate shake';
-  pupa3d.begin();
+  pupa3d.begin(count);
   // 撥開泥土：手指（滑鼠）拖過土層，輪盤跟著前進；點一下也能挖掉一塊
   const manual = !reduce;
   tipEl.classList.remove('going');

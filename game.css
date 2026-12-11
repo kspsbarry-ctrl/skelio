@@ -2030,15 +2030,6 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   html body .q-opt{ width:100%; min-width:0; padding:8px 10px; font-size:14px; }
   html body .q-quit{ margin-top:6px; padding:5px 14px; font-size:13px; }
 }
-/* 手機橫放的開箱畫面：原本由上到下排（標誌、土堆 340px、候選列、提示），390px 高的螢幕只看得到土堆，
-   挖土提示、進度條、「光圈碰到虛線時點一下」都掉到畫面外。改成左右兩欄：左邊土堆，右邊標誌、候選列、提示 */
-@media (max-height:520px) and (min-aspect-ratio:4/3){
-  html body .gacha > .crate-wrap{ display:grid; grid-template-columns:auto minmax(0, auto); grid-template-rows:auto auto auto; column-gap:clamp(16px, 4vw, 40px); row-gap:10px; align-items:center; justify-items:center; }
-  html body .gacha .crate-logo{ grid-column:2; grid-row:1; height:40px; }
-  html body .gacha .stage3d{ grid-column:1; grid-row:1 / span 3; width:min(300px, calc(100vh - 40px)); height:min(300px, calc(100vh - 40px)); transform:none; margin:0; }
-  html body .gacha .stage3d > .crate{ width:100%; height:100%; }
-  html body .gacha .reel{ grid-column:2; grid-row:2; width:min(380px, 44vw); height:64px; }
-  html body .gacha .gacha-tip{ grid-column:2; grid-row:3; max-width:44vw; }
 }
 /* 手機橫放的抽卡結果卡：直排太高，頂端標題與「再抽一次／收進圖鑑」都在畫面外。單抽改成左右兩欄（左：稀有度＋圖、右：名稱與按鈕），十連改為可捲動 */
 @media (max-height:520px) and (min-aspect-ratio:4/3){
@@ -2068,4 +2059,26 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
 /* 設定選單在手機橫放時超出畫面底部（「重置圖鑑」被切掉）：限制高度並可捲動 */
 @media (max-height:520px){
   html body .setmenu{ max-height:calc(100vh - 90px); max-height:calc(100dvh - 90px); overflow-y:auto; overscroll-behavior:contain; }
+}
+/* 手機橫放的十連結果：五欄兩排的土堆把按鈕擠出畫面，改成一排十堆 */
+@media (max-height:520px) and (min-aspect-ratio:4/3){
+  html body .rc.multi{ width:min(860px, 96vw); padding-left:12px; padding-right:12px; }
+  html body .rc.multi .minis{ grid-template-columns:repeat(10, minmax(0, 1fr)); gap:5px; }
+  html body .rc.multi .mini{ padding:6px 2px; font-size:11px; }
+  html body .rc.multi .rc-sub{ margin-bottom:6px; }
+}
+/* 開箱改成大場景：整個畫面就是一片森林地面，3D 土堆在正中間，直接從土裡挖出標本（不再有紙框、輪盤、標誌） */
+html body .gacha{ background:linear-gradient(to bottom, #bcd8c2 0%, #d6e3c9 18%, #e4e9d0 34%, #e4e9d0 100%); }
+html body .gacha::before, html body .gacha .rays, html body .gacha .g-scape, html body .gacha .crate-logo, html body .gacha .reel{ display:none; }
+html body .gacha > .crate-wrap{ position:absolute; inset:0; display:block; pointer-events:none; }
+html body .gacha .stage3d{ position:absolute; left:50%; top:54%; width:min(96vw, 62vh, 620px); height:min(96vw, 62vh, 620px); margin:0; transform:translate(-50%, -50%); }
+html body .gacha .stage3d > .crate{ width:100%; height:100%; }
+html body .gacha .crate.ready{ pointer-events:auto; }
+html body .gacha .gacha-tip{ position:absolute; left:50%; bottom:max(22px, env(safe-area-inset-bottom)); transform:translateX(-50%); max-width:calc(100vw - 32px); white-space:nowrap; pointer-events:none; }
+html body .gacha .gacha-tip:not(:has(.dig-hand)){ color:#2c4219; background:rgba(253,253,251,.88); box-shadow:0 0 0 1.5px var(--line), 0 6px 18px rgba(44,66,25,.12); }
+html body .gacha .gacha-tip:empty{ display:none; }
+html body .gacha.ready .gacha-tip:not(:has(.dig-hand)){ color:var(--paper); background:var(--ink); }
+@media (max-height:520px) and (min-aspect-ratio:4/3){
+  html body .gacha .stage3d{ top:50%; width:min(70vh, 420px); height:min(70vh, 420px); }
+  html body .gacha .gacha-tip{ bottom:max(8px, env(safe-area-inset-bottom)); }
 }
