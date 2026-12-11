@@ -26,13 +26,13 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261213l">
+<link rel="stylesheet" href="game.css?v=20261213m">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
-<script defer src="lib/three/three.min.js"></script>
-<script defer src="lib/three/GLTFLoader.js"></script>
-<script defer src="lib/three/DRACOLoader.js"></script>
-<script defer src="lib/three/RoomEnvironment.js"></script>
+<script defer src="lib/three/three.min.js?v=r128a"></script>
+<script defer src="lib/three/GLTFLoader.js?v=r128a"></script>
+<script defer src="lib/three/DRACOLoader.js?v=r128a"></script>
+<script defer src="lib/three/RoomEnvironment.js?v=r128a"></script>
 <script defer src="lib/meshopt_decoder.js"></script>
 <script defer src="specimens.js"></script>
 </head>
@@ -86,7 +86,7 @@
   // 畫一隻像素蛹（只有蛹本體）到 out 畫布上；轉角 a、上下 bob、腹部扭動 tw、色階 ramp
   function renderPupa(out, a, bob, tw, ramp){
     const ca = Math.cos(a), sa = Math.sin(a), tilt = 0.18, ct = Math.cos(tilt), st = Math.sin(tilt), cx = W / 2, cy = H * 0.5;
-    const og = out.getContext('2d');
+    const og = out.getContext('2d', { willReadFrequently:true });
     og.setTransform(1 / S, 0, 0, 1 / S, 0, 0); og.clearRect(0, 0, W, H);
     const pts = P.map(p => {
       let x = p.x, y = p.y, z = p.z;
@@ -389,6 +389,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261213m"></script>
+<script defer src="game.js?v=20261213n"></script>
 </body>
 </html>
