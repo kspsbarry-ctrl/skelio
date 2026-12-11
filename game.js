@@ -1166,7 +1166,9 @@ function trimCache(){
 const view = { theta:0.6, phi:1.12, radius:7.6, targetY:0.6, vTheta:0, vPhi:0, zoom:1 };
 const target = new THREE.Vector3();
 function updateCamera(){
-  const r = view.radius * view.zoom;
+  // 寬螢幕電腦：畫面空間多，鏡頭稍微推近一點，標本大一些
+  const wide = innerWidth >= 1200 && innerWidth / innerHeight > 1.3 ? 0.93 : 1;
+  const r = view.radius * view.zoom * wide;
   target.set(0, view.targetY, 0);
   camera.position.set(
     r * Math.sin(view.phi) * Math.sin(view.theta),
@@ -1213,7 +1215,20 @@ function resize(){
       view.radius = 9.2 * Math.max(1, 1.3 / (camera.aspect * left / w));   // 依空白的寬度決定鏡頭距離
     }
   }
-  camera.setViewOffset(w, h, offX, phone ? h * 0.2 : portrait ? h * 0.17 : 0, w, h);
+  // 手機橫拿（矮螢幕）：標本放在「上方工具列」和「左下資料」之間的空白正中間，不要被資料蓋住
+  let offY = phone ? h * 0.2 : portrait ? h * 0.17 : 0;
+  // 直式大螢幕（iPad）：標本放在「上方工具列」和「下方按鈕區」之間的正中間，畫面中段不要空一大塊
+  if (portrait && !phone){
+    const topEl = document.querySelector('.ui .top'), botEl = document.querySelector('.ui .bottom');
+    const a0 = (topEl ? topEl.getBoundingClientRect().bottom : 90) + 40, a1 = botEl ? botEl.getBoundingClientRect().top : h * 0.8;
+    if (a1 - a0 > 200){ offY = h / 2 - (a0 + a1) / 2; view.radius = 13.4 * Math.min(1, Math.max(0.86, 0.95 * 0.62 / camera.aspect * 0.85)); }
+  }
+  if (!portrait && h < 520){
+    const topEl = document.querySelector('.ui .top'), infoBox = document.getElementById('info');
+    const a0 = topEl ? topEl.getBoundingClientRect().bottom : 60, a1 = infoBox ? infoBox.getBoundingClientRect().top : h * 0.62;
+    if (a1 - a0 > 80){ offY = h / 2 - (a0 + a1) / 2 - 8; view.radius *= Math.max(1, 0.62 * h / (a1 - a0)); }
+  }
+  camera.setViewOffset(w, h, offX, offY, w, h);
   camera.updateProjectionMatrix();
   fitPhone();
 }
@@ -1290,7 +1305,9 @@ function spawnShroom(now){
   shroomHalo.material.color.copy(lin(shroomGold ? 0xf2c94c : 0x9be15d));
   shroomOn = true; shroomBorn = now; shroom.visible = true;
   tone(1320, 0, 0.08, 'sine', 0.04); tone(1760, 0.07, 0.12, 'sine', 0.035);
-  if (!save.shrooms && !save.shroomHinted){ save.shroomHinted = 1; persist(); toast('展台上長出了孢子菇，點它就能採收！', 3000); }
+  // 只在看得到展台的時候提示（開著視窗、飼育室、開箱、猜剪影時先不說，下次長出來再提示）
+  const homeQuiet = !pulling && !quiz && !document.body.matches('.modal-open, .room-on, .sumo-on, .cab-on, .quizzing') && !gachaEl.classList.contains('on');
+  if (homeQuiet && !save.shrooms && !save.shroomHinted){ save.shroomHinted = 1; persist(); toast('展台上長出了孢子菇，點它就能採收！', 3000); }
 }
 function despawnShroom(now){
   shroomOn = false;
@@ -1471,10 +1488,12 @@ function renderLabel(i){
   el.innerHTML = '<div class="l-head"><span class="l-no">No.' + esc(has ? (noOf(spec) || '—') : '???') + '</span>'
     + '<span class="l-rar">' + (has ? '★'.repeat(RARITY[rar].stars) + ' ' + rar : '未發現') + '</span></div>'
     + '<div class="l-name">' + esc(has ? (spec.name || spec.code) : '？？？') + '</div>'
-    + '<div class="l-latin">' + esc(has ? (spec.latin || '') : '— 還沒有這隻標本 —') + '</div>'
+    + '<div class="l-latin">' + esc(has ? (spec.latin || '') : (weeklyIndex() === i ? '★ 本週主題，現在比較容易抽到' : '從開箱中獲得')) + '</div>'
+    + (has ? '' : '<dl>' + row('產地', (String(spec.origin || '').split(' ')[0] || '—') + ' ···') + (parseFloat(spec.size) ? row('體長', '約 ' + Math.floor(parseFloat(spec.size) / 10) * 10 + ' 多 mm') : '') + '</dl>')
     + (has ? '<dl>'
       + (lv >= 2 && !spec.origin ? '' : rowL('產地', spec.origin))
       + (lv >= 2 && !spec.size ? '' : rowL('體長', spec.size))
+      + row('持有', '×' + save.owned[keyOf(spec)] + (lv >= MAX_LV ? '　已滿級' : '　再 ' + (MAX_LV - lv) + ' 隻滿級'))
       + (best ? row('最大', best.toFixed(1) + ' mm · ' + sizeTier(spec, best) + ((save.breed.best[keyOf(spec)] || 0) >= (save.big[keyOf(spec)] || 0) ? '（飼育）' : '')) : '')
       + (shinyHas(i) ? row('異色', '✦ ' + SHINY_TINTS.filter((t, n) => shinyMask(i) & (1 << n)).map(t => t[0]).join('、') + '（' + shinyN(i) + '/' + SHINY_TINTS.length + '）') : '')
       + '</dl>' : '')
@@ -1765,6 +1784,7 @@ function goShop(spec){
 const muteBtn = $('mute');
 function syncMute(){
   muteBtn.querySelector('span').textContent = muted ? '音效 關' : '音效 開';
+  muteBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
   // 開：放射狀的花；關：睡著的小幼蟲
   muteBtn.querySelector('.ico').style.setProperty('--i', 'url(assets/icons/icon-' + (muted ? '48' : '36') + '.png)');
 }
@@ -1798,6 +1818,8 @@ function syncPixel(){
   document.addEventListener('click', e => { if (!sm.hidden && !sm.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sm.hidden){ setOpen(false); sb.focus(); } });
   $('reset').addEventListener('click', () => setOpen(false));
+  { const x = document.createElement('button'); x.type = 'button'; x.className = 'sm-x'; x.setAttribute('aria-label', '關閉設定'); x.textContent = '×';
+    x.addEventListener('click', e => { e.stopPropagation(); setOpen(false); sb.focus(); sfx.tap(); }); sm.prepend(x); }
   $('bkBtn').addEventListener('click', () => { setOpen(false); openBk(); });
   $('coachBtn').addEventListener('click', () => { setOpen(false); if (!coachOn) setTimeout(() => runCoach(), 120); });
   $('igLink').addEventListener('click', () => { sfx.tap(); setOpen(false); });
@@ -2430,8 +2452,13 @@ function renderWeekly(){
   const el = $('weekly'), i = weeklyIndex();
   if (!el || i < 0) return;
   const s = specimens[i], d = new Date(), left = (8 - (d.getDay() || 7)) % 7 || 7;
-  el.innerHTML = '<b>本週主題</b>' + esc(owned(i) ? s.name : '？？？') + '<span>機率提高 · 還有 ' + left + ' 天</span>';
-  el.title = '本週主題甲蟲：抽到同稀有度時，有比較高的機率是牠';
+  // 還沒收集：給系列當線索，點一下就切到牠（看剪影和線索）
+  const ser = SERIES.find(x => x.codes.includes(s.code));
+  el.innerHTML = '<b>本週主題</b>' + esc(owned(i) ? s.name : (ser ? ser.name.replace('系列', '') + '・' : '') + '？？？') + '<span>機率提高 · 還有 ' + left + ' 天</span>';
+  el.title = '本週主題甲蟲：抽到同稀有度時，有比較高的機率是牠。點一下看牠';
+  if (!el.dataset.wired){ el.dataset.wired = 1; el.setAttribute('role', 'button'); el.tabIndex = 0;
+    const go = () => { const w = weeklyIndex(); if (w >= 0 && typeof show === 'function'){ sfx.tap(); show(w); } };
+    el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }); }
 }
 function drawIndex(){
   const roll = Math.random();
@@ -4976,7 +5003,7 @@ function flushAch(){
   sfx.up();
   const sum = list.reduce((n, a) => n + a.reward, 0);
   if (list.length === 1) toast('成就解鎖「' + list[0].name + '」· +' + sum + ' 孢子', 3000);
-  else toast('解鎖 ' + list.length + ' 個成就：' + list.slice(0, 3).map(a => '「' + a.name + '」').join('') + (list.length > 3 ? '等' : '') + ' · 共 +' + sum + ' 孢子', 4200);
+  else toast('解鎖 ' + list.length + ' 個成就 · 共 +' + sum + ' 孢子（在「任務」裡看）', 3600);
 }
 function checkAch(){
   ACH.forEach(a => {
