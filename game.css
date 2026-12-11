@@ -1650,7 +1650,7 @@ html body .info-more{ padding-top:6px; padding-bottom:6px; margin-top:-5px; marg
 
 /* ══ 手機直拿：每日簽到之類的提示不要蓋住上面的工具按鈕，改出現在標本櫃上方 ══ */
 @media (max-width:520px){
-  html body .toast{ max-width:calc(100vw - 32px); white-space:normal; text-align:center; letter-spacing:.06em; }
+  html body .toast{ width:max-content; max-width:calc(100vw - 32px); white-space:normal; text-align:center; letter-spacing:.06em; }   /* width:max-content：不然 left:50% 讓它只剩半個螢幕寬，長一點的提示會折成好幾行 */
 }
 
 /* ══ 標本櫃：平常是一個小木櫃圖示，點開變成畫面中間的一大座標本櫃 ══ */
@@ -1996,4 +1996,10 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   html body .dexbar{ flex-direction:column; align-items:center; gap:0; line-height:1.1; }
   html body .dexbar:not(.complete) .lbl{ display:block !important; font-size:11px; letter-spacing:.3em; margin-right:-.3em; color:var(--mute); }
   html body .dexbar .lbl .ico{ display:none; }
+}
+/* 大螢幕：右上角任務、飼育、設定放大一號（原本 13px 在 1440 寬的螢幕上偏小） */
+@media (min-width:1200px) and (min-height:700px){
+  html body .ui .top .tools > .tool{ font-size:15px; padding:8px 15px; }
+  html body .ui .top .tools > .tool .ico{ width:20px; height:20px; }
+  html body .ui .top .tools > .tool small{ font-size:12px; }
 }
