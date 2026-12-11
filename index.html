@@ -810,9 +810,23 @@ $('reset').addEventListener('click', () => {
 });
 
 /* 高細節：大模型另外載入原檔（約 20 MB） */
+// 伺服器上有沒有高細節原檔（.br 或 .gz）：先用 HEAD 問一下，沒有就不顯示按鈕
+const highAvail = {};
+function checkHigh(file){
+  if (!(file in highAvail)){
+    const head = ext => fetch(MODEL_BASE + encodeURIComponent(file) + ext, { method:'HEAD' }).then(r => r.ok, () => false);
+    highAvail[file] = null;
+    head('.br?v=6').then(ok => ok || head('.gz?v=4')).then(ok => {
+      highAvail[file] = ok;
+      if (specimens[active] && specimens[active].model === file) syncDetail();
+    });
+  }
+  return highAvail[file];
+}
 function syncDetail(){
   const slot = cache[active];
-  const packed = !!packedModel[specimens[active].model];
+  const file = specimens[active].model;
+  const packed = !!packedModel[file] && checkHigh(file) === true;
   detailBtn.hidden = !packed || !slot || !slot.entry || !owned(active);
   if (detailBtn.hidden) return;
   const q = slot.entry.quality;
