@@ -7,9 +7,9 @@
 <title>素樞 SKELIO — 生態缸</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Noto+Serif+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="lib/three/three.min.js"></script>
+<script src="lib/three/GLTFLoader.js"></script>
+<script src="lib/three/DRACOLoader.js"></script>
 <style>
   :root{ --stone:#ece7de; --stone-mute:#a8a296; --ink-deep:#0c0b08; --moss:#9aa88d; --amber:#d19a52; }
   *{margin:0; padding:0; box-sizing:border-box;}
@@ -558,7 +558,7 @@ const camAim = new THREE.Vector3(0, -0.35, 0);
 const introFrom = new THREE.Vector3(0, 1.6, 12);
 const gltfLoader = new THREE.GLTFLoader();
 const dracoLoader = new THREE.DRACOLoader();
-dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+dracoLoader.setDecoderPath('lib/draco/');
 gltfLoader.setDRACOLoader(dracoLoader);
 if (window.MeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 const silverMeshNames = ['生態缸底座'];
