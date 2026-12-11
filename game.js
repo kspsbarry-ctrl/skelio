@@ -1114,6 +1114,7 @@ function resize(){
   fitPhone();
 }
 window.addEventListener('resize', resize);
+
 resize();
 
 let dragging = false, lastX = 0, lastY = 0, lastInput = 0;
@@ -1238,6 +1239,25 @@ stage.addEventListener('wheel', e => {
 /* ── 介面 ── */
 const $ = id => document.getElementById(id);
 const infoEl = $('info'), cardsEl = $('cards'), detailBtn = $('detail'), shareBtn = $('share');
+/* ── 標本櫃：平常只是一個小木櫃圖示，點開才是一大塊標本櫃（點標本會關上、讓你看 3D）── */
+const trayEl = $('tray'), cabBtn = $('cabBtn'), cabScrim = document.createElement('div');
+cabScrim.className = 'cab-scrim';
+document.body.append(cabScrim, trayEl);   // 放到 .ui 外面，才能蓋滿整個畫面
+let cabOpen = false, cabBack = null;
+function setCab(on){
+  if (on === cabOpen) return;
+  cabOpen = on;
+  trayEl.classList.toggle('open', on); cabScrim.classList.toggle('on', on);
+  document.body.classList.toggle('cab-on', on);
+  cabBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  if (on){
+    cabBack = document.activeElement;
+    requestAnimationFrame(() => { const c = cardsEl.children[active]; if (c){ c.scrollIntoView({ block:'nearest' }); c.focus({ preventScroll:true }); } });
+  } else if (cabBack && cabBack.focus){ cabBack.focus({ preventScroll:true }); cabBack = null; }
+}
+cabBtn.addEventListener('click', () => { sfx.tap(); setCab(true); });
+$('cabClose').addEventListener('click', () => { sfx.tap(); setCab(false); });
+cabScrim.addEventListener('click', () => setCab(false));
 function fill(el, text){
   el.textContent = text || '';
   el.style.display = text ? '' : 'none';
@@ -1260,6 +1280,9 @@ function nextToast(){
   if (!t){ toasting = false; return; }
   toasting = true;
   hintEl.classList.add('off');
+  // 手機上工具列會換行變兩排：提示放在工具列下面，不要蓋住按鈕
+  const topBar = document.querySelector('.ui .top');
+  el.style.top = (innerWidth <= 520 && topBar && !document.body.classList.contains('modal-open')) ? Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px' : '';
   el.textContent = t[0];
   el.classList.add('on');
   setTimeout(() => { el.classList.remove('on'); setTimeout(nextToast, 350); }, t[1]);
@@ -1339,6 +1362,7 @@ function renderDex(){
   const n = ownedCount();
   $('dexCount').textContent = n + '/' + N;
   $('navCount').textContent = n + ' / ' + N;
+  $('cabCount').textContent = n + '/' + N;
   renderCurator(); renderWeekly();
   $('dexMeter').style.width = (n / N * 100) + '%';
   $('titleBadge').hidden = !save.complete;
@@ -1359,6 +1383,7 @@ function renderDex(){
     card.classList.toggle('gold', has && level(i) >= 4);
     card.classList.toggle('shiny', has && !!save.shiny[k]);
   });
+  $('cabNew').hidden = !specimens.some((spec, i) => owned(i) && !save.seen[keyOf(spec)]);
 }
 function renderNav(){
   [...cardsEl.children].forEach((card, i) => {
@@ -1391,7 +1416,7 @@ specimens.forEach((spec, i) => {
   b.className = 'card'; b.type = 'button';
   b.style.setProperty('--rc', RARITY[rar].color);
   b.innerHTML = '<span class="c-r">' + rar + '</span><i class="ico c-i" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i><span class="c-n"></span><span class="c-x"></span><span class="dot" hidden>NEW</span>';
-  b.addEventListener('click', () => { sfx.tap(); show(i); });
+  b.addEventListener('click', () => { sfx.tap(); show(i); if (cabOpen) setTimeout(() => setCab(false), 180); });
   // 滑鼠移過去，卡片會朝滑鼠傾斜、反一道光，像把標本拿起來看
   if (matchMedia('(hover:hover)').matches && !reduce){
     b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; b.style.setProperty('--tx', (-y * 16).toFixed(1) + 'deg'); b.style.setProperty('--ty', (x * 18).toFixed(1) + 'deg'); b.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(0) + '%'); b.classList.add('tilt'); });
@@ -2259,7 +2284,7 @@ function renderCurator(){
   const c = curLevel();
   el.innerHTML = '館長 <b>Lv.' + c.lv + '</b><i style="--p:' + (c.x / c.need * 100).toFixed(0) + '%"></i>';
   el.title = '館長 Lv.' + c.lv + ' · 經驗 ' + c.x + '/' + c.need + ' · 點一下換標本櫃木材';
-  document.querySelector('.tray').dataset.wood = save.wood || 'walnut';
+  document.querySelector('.tray').dataset.wood = cabBtn.dataset.wood = save.wood || 'walnut';
 }
 function xpFor(results){
   return results.reduce((s, r) => s + (r.stage !== 'adult' ? 2 : r.isNew ? 40 : 8) + (r.record ? 15 : 0) + (r.shiny ? (r.shinyNew ? 30 : 10) : 0), 0);
@@ -3309,9 +3334,9 @@ function flyToDex(results){
   if (!fresh.length || reduce) return;
   fresh.forEach(f => f.card.classList.add('await'));
   fresh.forEach((f, k) => setTimeout(() => {
-    f.card.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
+    if (cabOpen) f.card.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
     setTimeout(() => {
-      const to = f.card.getBoundingClientRect(), a = f.from;
+      const tgt = cabOpen ? f.card : cabBtn, to = tgt.getBoundingClientRect(), a = f.from;
       const fly = document.createElement('div'); fly.className = 'flyer';
       fly.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(specimens[f.i], f.i) + '.png)"></i>';
       fly.style.cssText = 'left:' + (a.left + a.width / 2) + 'px;top:' + (a.top + a.height / 2) + 'px;--rc:' + RARITY[rarityOf(specimens[f.i])].color;
@@ -3326,7 +3351,7 @@ function flyToDex(results){
       anim.onfinish = () => {
         fly.remove();
         f.card.classList.remove('await');
-        f.card.classList.remove('land'); void f.card.offsetWidth; f.card.classList.add('land');
+        tgt.classList.remove('land'); void tgt.offsetWidth; tgt.classList.add('land');
         tone(1047 + k * 80, 0, 0.25, 'triangle', 0.05); tone(1568 + k * 80, 0.07, 0.3, 'sine', 0.035);
         buzz(12);
       };
@@ -3521,12 +3546,18 @@ window.addEventListener('keydown', e => {
   if (achModal.classList.contains('on')){ if (e.key === 'Escape') closeAch(); return; }
   if (bkModal.classList.contains('on')){ if (e.key === 'Escape') closeBk(); return; }
   if (ratesModal.classList.contains('on')){ if (e.key === 'Escape') closeRates(); return; }
+  if (cabOpen){
+    if (e.key === 'Escape' || e.key === 'c' || e.key === 'C'){ e.preventDefault(); setCab(false); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); show((active + (e.key === 'ArrowLeft' ? N - 1 : 1)) % N); const c = cardsEl.children[active]; if (c) c.focus({ preventScroll:true }); }
+    return;
+  }
   if (quiz){
     if (['1', '2', '3'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b) b.click(); }
     if (e.key === 'Escape') endQuiz();
     return;
   }
   if ((e.key === 'q' || e.key === 'Q') && !pulling){ startQuiz(); return; }
+  if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey){ setCab(true); return; }
   if (e.key === ' ' || e.key === 'Enter'){
     if (e.target && e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
     e.preventDefault();
@@ -6969,7 +7000,7 @@ const COACH = [
   { el:'wallet', text:'這是你的<b>孢子錢包</b>。開箱要花孢子，每天簽到、做任務、玩猜剪影都能拿到。' },
   { el:'pull',   text:'點「開箱」撥開泥土，會挖出<b>成蟲、幼蟲或卵</b>。<b>第一抽保證是 SR 以上的成蟲！</b>存夠孢子還能十連抽。' },
   { el:'breedBtn', text:'挖到的卵和幼蟲會放進卵盒，到<b>飼育室</b>把牠養到出土，就會收進圖鑑。' },
-  { el:'cards',  text:'收集到的標本會放進<b>圖鑑</b>。點卡片就能查看，重複抽到會升級、解鎖更多資料。' }
+  { el:'cabBtn', text:'收集到的標本會放進<b>標本櫃</b>。點這個小木櫃打開，點卡片就能查看；重複抽到會升級、解鎖更多資料。' }
 ];
 let coachOn = false;
 function runCoach(done){

@@ -30,7 +30,7 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261211h">
+<link rel="stylesheet" href="game.css?v=20261211k">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -164,21 +164,27 @@
         <button class="pull" id="pull" type="button"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span class="p-t">開 箱</span><small id="pity"></small></button>
         <button class="rates-i" id="ratesBtn" type="button" title="機率說明" aria-label="機率說明">i</button>
       </div>
-      <div class="tray">
+      <button class="cab-btn" id="cabBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tray" title="打開標本櫃（C）">
+        <i class="cab-art" aria-hidden="true"><i class="cab-d"></i><i class="cab-d"></i></i>
+        <span class="cab-t">標本櫃<b id="cabCount"></b></span>
+        <span class="cab-new" id="cabNew" hidden>NEW</span>
+      </button>
+      <div class="tray" id="tray" role="dialog" aria-modal="true" aria-labelledby="cabTitle">
         <div class="dexhead">
           <button class="arrow" id="prev" type="button" aria-label="上一隻">‹</button>
-          <span class="dh-t">標本櫃<b id="navCount"></b></span>
+          <span class="dh-t" id="cabTitle">標本櫃<b id="navCount"></b></span>
           <button class="cur-chip" id="curator" type="button"></button>
           <button class="arrow" id="next" type="button" aria-label="下一隻">›</button>
         </div>
         <div class="cards" id="cards"></div>
+        <button class="cab-close" id="cabClose" type="button" aria-label="關上標本櫃" title="關上（Esc）">✕</button>
       </div>
     </div>
   </div>
 </div>
 
 <div class="status" id="status">LOADING</div>
-<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影</div>
+<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · C 標本櫃</div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="srSay" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -304,6 +310,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261211p"></script>
+<script defer src="game.js?v=20261211r"></script>
 </body>
 </html>

@@ -1645,3 +1645,100 @@ html body .info-more{ padding-top:6px; padding-bottom:6px; margin-top:-5px; marg
   html body .tray .cards::-webkit-scrollbar{ display:none; }
   html body .tray .card{ flex:none; width:54px; height:60px; }
 }
+
+/* ══ 手機直拿：每日簽到之類的提示不要蓋住上面的工具按鈕，改出現在標本櫃上方 ══ */
+@media (max-width:520px){
+  html body .toast{ max-width:calc(100vw - 32px); white-space:normal; text-align:center; letter-spacing:.06em; }
+}
+
+/* ══ 標本櫃：平常是一個小木櫃圖示，點開變成畫面中間的一大座標本櫃 ══ */
+html body .cab-btn{ --wd-hi:#b4804e; --wd:#8a5a32; --wd-lo:#5a3519; --wd-dk:#3b2210;
+  position:relative; align-self:flex-end; display:flex; align-items:center; gap:10px; padding:7px 16px 7px 9px; border:0; cursor:pointer; font:inherit; color:#f6e6c8;
+  border-radius:8px 8px 6px 6px;
+  background:repeating-linear-gradient(91deg, rgba(40,20,6,.10) 0 1.5px, transparent 1.5px 7px), linear-gradient(180deg, var(--wd-hi), var(--wd) 45%, var(--wd-lo));
+  box-shadow:inset 0 1.5px 0 rgba(255,225,180,.45), inset 0 -2px 0 rgba(30,14,4,.4), 0 3px 0 var(--wd-dk), 0 7px 12px rgba(40,24,10,.25);
+  transition:transform .1s, box-shadow .1s, filter .15s; }
+html body .cab-btn:hover{ filter:brightness(1.07); transform:translateY(-1px); }
+html body .cab-btn:active{ transform:translateY(2px); box-shadow:inset 0 1.5px 0 rgba(255,225,180,.45), inset 0 -2px 0 rgba(30,14,4,.4), 0 1px 0 var(--wd-dk), 0 3px 6px rgba(40,24,10,.25); }
+html body .cab-btn:focus-visible{ outline:2px solid #f0cf6a; outline-offset:3px; }
+html body .cab-btn[data-wood="oak"]{ --wd-hi:#dcb27a; --wd:#b98a52; --wd-lo:#8a6232; --wd-dk:#5e4120; }
+html body .cab-btn[data-wood="cherry"]{ --wd-hi:#c3714e; --wd:#97462a; --wd-lo:#682b17; --wd-dk:#43190b; }
+html body .cab-btn[data-wood="ebony"]{ --wd-hi:#5c4a40; --wd:#3a2c25; --wd-lo:#231a15; --wd-dk:#120c09; }
+html body .cab-btn[data-wood="gold"]{ --wd-hi:#f3dc95; --wd:#c99a3e; --wd-lo:#8c6420; --wd-dk:#5a3e10; }
+/* 小木櫃本體：深色框、兩扇玻璃門（裡面隱約有標本）、黃銅門把、櫃腳 */
+html body .cab-art{ position:relative; flex:none; width:34px; height:38px; display:flex; gap:2px; padding:3px 3px 5px; border-radius:3px 3px 2px 2px;
+  background:linear-gradient(180deg, #4a2b14, #2e1a0b); box-shadow:inset 0 0 0 1.5px rgba(255,220,170,.25), 0 1px 0 rgba(255,230,190,.3); }
+html body .cab-art::before{ content:''; position:absolute; left:-3px; right:-3px; top:-3px; height:4px; border-radius:2px; background:linear-gradient(180deg, #e0b07a, #8a5a32); }   /* 櫃頂 */
+html body .cab-art::after{ content:''; position:absolute; left:3px; right:3px; bottom:-3px; height:3px;
+  background:linear-gradient(90deg, #2e1a0b 0 4px, transparent 4px calc(100% - 4px), #2e1a0b calc(100% - 4px)); }   /* 櫃腳 */
+html body .cab-d{ position:relative; flex:1; border-radius:1px;
+  background:
+    radial-gradient(ellipse 3px 4px at 50% 30%, rgba(240,220,170,.55) 90%, transparent),
+    radial-gradient(ellipse 3px 3.5px at 50% 72%, rgba(240,220,170,.4) 90%, transparent),
+    linear-gradient(125deg, rgba(255,255,255,.28) 0 25%, rgba(255,255,255,.06) 32%, transparent 40%), #5b3a1e;
+  box-shadow:inset 0 0 0 1px rgba(255,220,170,.35); }
+html body .cab-d:first-child::after, html body .cab-d:last-child::after{ content:''; position:absolute; top:50%; width:2px; height:5px; margin-top:-2.5px; border-radius:1px; background:#f0cf6a; }
+html body .cab-d:first-child::after{ right:1px; }
+html body .cab-d:last-child::after{ left:1px; }
+html body .cab-t{ display:flex; flex-direction:column; align-items:flex-start; line-height:1.15; font-size:14px; letter-spacing:.28em; text-shadow:0 1px 0 rgba(30,14,4,.5); }
+html body .cab-t b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:12px; letter-spacing:.06em; color:#f0cf6a; }
+html body .cab-new{ position:absolute; top:-8px; right:-6px; padding:2px 6px; border-radius:9px; background:#d9542f; color:#fff; font-size:10px; letter-spacing:.08em;
+  box-shadow:0 0 0 2px #fff8ea; animation:cabNew 1.6s ease-in-out infinite; }
+@keyframes cabNew{ 50%{ transform:scale(1.12); } }
+html body .cab-btn.land{ animation:cabLand .6s cubic-bezier(.3,1.6,.5,1); }
+@keyframes cabLand{ 0%{ transform:scale(1); } 30%{ transform:scale(1.14) rotate(-3deg); } 100%{ transform:scale(1); } }
+
+/* 打開後的大標本櫃 */
+html body .tray{ display:none; }
+html body .tray.open{ display:flex; flex-direction:column; position:fixed; z-index:10; left:50%; top:50%; transform:translate(-50%, -50%);
+  width:min(820px, calc(100vw - 28px)); max-height:min(86vh, 760px); max-height:min(86dvh, 760px); padding:20px 18px 18px;
+  animation:cabOpen .32s cubic-bezier(.2,.9,.3,1.15); }
+@keyframes cabOpen{ from{ opacity:0; transform:translate(-50%, -46%) scale(.94); } }
+html body .tray.open::before{ top:-9px; height:14px; left:-8px; right:-8px; }
+html body .tray.open .dexhead{ margin:0 44px 14px; }
+html body .tray.open .dh-t{ font-size:15px; padding:5px 18px 5px 16px; }
+html body .tray.open .dh-t b{ font-size:17px; }
+html body .tray.open .cards{ display:grid !important; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)) !important; gap:8px !important; padding:10px !important;
+  overflow-x:hidden !important; overflow-y:auto !important; flex:1; min-height:0; scrollbar-width:thin; scrollbar-color:#8a5a32 transparent; }
+html body .tray.open .card{ width:auto !important; height:auto !important; aspect-ratio:5/6; flex:initial !important; padding:10px 6px 9px; justify-content:space-between; }
+html body .tray.open .card .c-i{ width:48px; height:48px; }
+html body .tray.open .card .c-n{ font-size:13px; letter-spacing:.04em; }
+html body .tray.open .card.locked .c-n{ letter-spacing:.2em; }
+html body .tray.open .card .c-r{ font-size:12px; }
+html body .tray.open .card .c-x{ font-size:11px; }
+html body .tray.open .card:hover{ transform:translateY(-3px); }
+/* 關門的鈕：右上角一顆黃銅圓釘 */
+html body .cab-close{ display:none; }
+html body .tray.open .cab-close{ display:grid; place-items:center; position:absolute; top:12px; right:14px; width:32px; height:32px; border:0; border-radius:50%; cursor:pointer;
+  font-size:15px; color:#4a3410; background:radial-gradient(circle at 38% 32%, #fff4c8, #e0bd62 45%, #a47a2c); box-shadow:inset 0 -1px 0 rgba(90,60,10,.5), 0 2px 0 var(--wd-dk), 0 3px 5px rgba(30,14,4,.35);
+  transition:transform .1s, filter .15s; }
+html body .tray.open .cab-close:hover{ filter:brightness(1.08); transform:rotate(90deg); }
+html body .tray.open .cab-close:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+/* 後面的畫面暗下來 */
+html body .cab-scrim{ position:fixed; inset:0; z-index:9; background:rgba(28,20,10,.42); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .25s; }
+html body .cab-scrim.on{ opacity:1; pointer-events:auto; }
+html body.cab-on .hint{ opacity:0; }
+@media (max-width:520px){
+  html body .tray.open{ padding:16px 10px 12px; width:calc(100vw - 16px); max-height:calc(100dvh - 90px); }
+  html body .tray.open .dexhead{ margin:0 36px 10px 0; }
+  html body .tray.open .cards{ grid-template-columns:repeat(4, 1fr) !important; gap:5px !important; padding:6px !important; }
+  html body .tray.open .card{ aspect-ratio:4/5; padding:8px 3px 7px; }
+  html body .tray.open .card .c-i{ width:34px; height:34px; }
+  html body .tray.open .card .c-n{ font-size:11px; letter-spacing:0; }
+  html body .tray.open .dexhead .arrow{ display:none; }
+  html body .tray.open .dexhead{ justify-content:flex-start; gap:8px; }
+  html body .tray.open .dh-t{ font-size:13px; padding:4px 12px; letter-spacing:.2em; }
+  html body .tray.open .dh-t b{ font-size:15px; }
+  html body .tray.open .cab-close{ top:9px; right:8px; }
+}
+@media (max-height:520px){
+  html body .tray.open{ max-height:calc(100dvh - 20px); padding-top:14px; }
+  html body .tray.open .dexhead{ margin-bottom:8px; }
+  html body .tray.open .cards{ grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)) !important; }
+  html body .tray.open .card{ aspect-ratio:auto; height:96px !important; }
+  html body .tray.open .card .c-i{ width:36px; height:36px; }
+  html body .cab-btn{ padding:5px 12px 5px 8px; }
+}
+@media (prefers-reduced-motion: reduce){
+  html body .tray.open, html body .cab-new, html body .cab-btn.land{ animation:none; }
+}
