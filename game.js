@@ -4072,13 +4072,14 @@ function sumoFrame(now, dt){
 }
 // 載入一隻甲蟲的模型放上木頭（同一邊換人時，舊的會拿掉）
 function smLoad(side, f){
-  const id = f.key + '|' + (f.tint || '');
+  const id = f.key + '|' + (f.tint || '') + (f.sil ? '|sil' : '');
   if (smShown[side] === id && arena.F[side]) return Promise.resolve();
   const tok = ++smLoadTok[side];
   smPending++; $('smLoad').hidden = false;
   return loadModel(specimens[f.i]).then(entry => {
     if (tok !== smLoadTok[side] || sumoEl.hidden){ dispose(entry.group); return; }
-    if (f.tint) setShiny(entry.group, f.tint);
+    if (f.sil) setSilhouette(entry.group, true);
+    else if (f.tint) setShiny(entry.group, f.tint);
     arena.mount(side, f.i, entry.group, f.mm);
     smShown[side] = id;
     arena.place(0, true); sumoSnap = true;
@@ -4121,10 +4122,10 @@ function closeSumo(fromPop){
   resize();
 }
 const foeIndex = n => specimens.findIndex(s => s.code === SUMO_STAGES[n].code);
-function plate(el, i, title, pw, sty, r){
+function plate(el, i, title, pw, sty, r, hide){
   const spec = specimens[i], rar = rarityOf(spec);
   el.style.setProperty('--rc', RARITY[rar].color);
-  el.innerHTML = '<span class="pl-tag">' + rar + '</span><b>' + (title ? '<small>' + title + '</small>' : '') + esc(spec.short || spec.name) + (r ? '<small class="pl-mm">' + r.mm.toFixed(1) + 'mm</small>' : '') + '</b>'
+  el.innerHTML = '<span class="pl-tag">' + rar + '</span><b>' + (title ? '<small>' + title + '</small>' : '') + (hide ? '？？？' : esc(spec.short || spec.name)) + (r ? '<small class="pl-mm">' + r.mm.toFixed(1) + 'mm</small>' : '') + '</b>'
     + '<span class="pl-sub"><em class="mv-' + sty + '">擅長' + SUMO_MOVES[sty].name + '</em> · 力 ' + Math.round(pw) + '</span>';
 }
 function sumoShowPick(){
@@ -4146,14 +4147,14 @@ function sumoShowPick(){
     if (w){
       const lock = st.clear < 1, done = st.wk === sumoWeekNo(), spec = specimens[w.i];
       h += '<button type="button" class="sm-st ex wk ' + (lock ? 'lock' : done ? 'done' : 'now') + (sumoStage === 'week' ? ' sel' : '') + '" data-m="week"' + (lock ? ' disabled title="先打贏見習就能挑戰"' : '') + ' aria-pressed="' + (sumoStage === 'week') + '">'
-        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, w.i) + '.png)"></i><b>本週</b><small>' + (lock ? '贏見習解鎖' : esc(spec.short || spec.name)) + '</small>'
+        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, w.i) + '.png)"></i><b>本週</b><small>' + (lock ? '贏見習解鎖' : owned(w.i) ? esc(spec.short || spec.name) : '？？？') + '</small>'
         + (lock ? '' : done ? '<em>✓</em>' : '<em class="rw">+' + w.spores + '</em>') + '</button>';
     }
     const f = parseDare(st.dare);
     if (f){
       const spec = specimens[f.i], done = st.fr && st.fr[f.code];
       h += '<button type="button" class="sm-st ex fr ' + (done ? 'done' : 'now') + (sumoStage === 'friend' ? ' sel' : '') + '" data-m="friend" aria-pressed="' + (sumoStage === 'friend') + '">'
-        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, f.i) + '.png)"></i><b>挑戰書</b><small>' + esc(spec.short || spec.name) + '</small>'
+        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, f.i) + '.png)"></i><b>挑戰書</b><small>' + (owned(f.i) ? esc(spec.short || spec.name) : '？？？') + '</small>'
         + (done ? '<em>✓</em>' : '<em class="rw">+' + f.spores + '</em>') + '</button>';
     }
     return h;
@@ -4175,7 +4176,7 @@ function sumoShowPick(){
   }).join('');
   const g = curFoe(), fi = g.i;
   plate($('smVsMe'), sumoPickI, '', sumoPower(sumoPickI, level(sumoPickI), sumoPickR), sumoStyle(specimens[sumoPickI]), sumoPickR);
-  plate($('smVsFoe'), fi, g.title, g.pow, sumoStyle(specimens[fi]), g.kind === 'stage' ? null : g);
+  plate($('smVsFoe'), fi, g.title, g.pow, sumoStyle(specimens[fi]), g.kind === 'stage' ? null : g, foeHidden(g));
   $('smStart').innerHTML = '開戰<small>' + (g.kind === 'friend' ? '應戰朋友的挑戰書' : '挑戰' + g.title) + '</small>';
   const pk = $('smRoster').querySelector('.sm-pk.on'); if (pk) pk.scrollIntoView({ block:'nearest', inline:'center' });
   smLoad('me', fighterOf(sumoPickI, sumoPickR)); smLoad('foe', foeFighter(g));
@@ -4209,7 +4210,9 @@ function curFoe(){
   const n = sumoStage, g = SUMO_STAGES[n], i = foeIndex(n);
   return { kind:'stage', n, title:g.title, i, mm:specMm(specimens[i]), lv:n + 1, tint:null, pow:foePower(n), honest:g.honest, skill:g.skill, speed:g.speed, spores:g.spores, xp:g.xp, key:'s' + n };
 }
-const foeFighter = g => ({ i:g.i, mm:g.mm, tint:g.tint, key:'foe:' + g.key });
+// 還沒收集到的種類：當成神秘對手，黑色剪影、名字打問號（跟主畫面的「本週主題 ？？？」一致）
+const foeHidden = g => g.kind !== 'stage' && !owned(g.i);
+const foeFighter = g => ({ i:g.i, mm:g.mm, tint:g.tint, sil:foeHidden(g), key:'foe:' + g.key });
 $('smLadder').addEventListener('click', e => { const b = e.target.closest('.sm-st'); if (!b || b.disabled) return; sfx.tap(); sumoStage = b.dataset.m || +b.dataset.n; sumoShowPick(); });
 $('smRoster').addEventListener('click', e => {
   const b = e.target.closest('.sm-pk'); if (!b) return;
@@ -4249,7 +4252,7 @@ function startBout(){
   $('smPick').hidden = true; $('smFight').hidden = false; $('smEnd').hidden = true; $('smTitleSub').textContent = g.kind === 'friend' ? '挑戰書' : g.title + '戰';
   $('smMoves').hidden = true; $('smTiming').hidden = true;
   plate($('smMePl'), me, '', sumo.mePow, sumo.meSty, sumoPickR);
-  plate($('smFoePl'), fi, g.title, sumo.foePow, sumo.foeSty, g.kind === 'stage' ? null : g);
+  plate($('smFoePl'), fi, g.title, sumo.foePow, sumo.foeSty, g.kind === 'stage' ? null : g, foeHidden(g));
   $('smSay').textContent = '兩隻甲蟲爬上木頭……';
   const s = sumo;
   Promise.all([smLoad('me', mf), smLoad('foe', foeFighter(g))]).then(() => {
@@ -4379,7 +4382,7 @@ function endBout(out){
     else if (st.n < SUMO_DAILY){ st.n++; reward = SUMO_REPEAT.spores; xp = SUMO_REPEAT.xp; }
     st.wins = (st.wins || 0) + 1;
     if (s.bred) st.bredWin = 1;
-    const fname = '「' + esc(fspec.short || fspec.name) + '」';
+    const fname = foeHidden(s.g) ? '「？？？」（收集到牠就能看清真面目）' : '「' + esc(fspec.short || fspec.name) + '」';
     html = '<b class="ok">' + (out ? '推下去了！' : '判定勝！') + '</b>'
       + '<span>' + (!first ? '贏了一場練習賽' : k === 'week' ? '打贏本週挑戰者' + fname + '，下週一會換新的挑戰者！' : k === 'friend' ? '打贏朋友的' + fname + '！把戰績傳回去給他看看' : '打贏' + s.g.title + fname + (st.clear >= SUMO_STAGES.length ? '，整個道場都被你踢完了！' : '，下一位對手解鎖！')) + '</span>'
       + (reward ? '<em>+' + reward + ' 孢子 · 館長經驗 +' + xp + '</em>' : '<em>今天的勝場獎勵拿完了</em>');
@@ -4427,7 +4430,7 @@ $('smDare').addEventListener('click', () => {
 $('smShare').addEventListener('click', () => {
   sfx.tap();
   const s = sumo; if (!s) return;
-  const me = specimens[s.me], fo = specimens[s.fi], name = x => x.short || x.name;
+  const me = specimens[s.me], fo = specimens[s.fi], name = x => x === fo && s.g.kind === 'week' && foeHidden(s.g) ? '神秘甲蟲' : x.short || x.name;
   const how = s.won ? (Math.abs(s.pos) >= 100 ? s.round + ' 回合就把' : '判定贏了') : (Math.abs(s.pos) >= 100 ? '被' : '輸給了');
   const txt = s.won ? '我的「' + name(me) + '」' + how + (s.g.kind === 'friend' ? '你的' : s.g.title) + '「' + name(fo) + '」' + (Math.abs(s.pos) >= 100 ? '推下木頭！' : '！')
     : '我的「' + name(me) + '」' + how + (s.g.kind === 'friend' ? '你的' : s.g.title) + '「' + name(fo) + '」' + (Math.abs(s.pos) >= 100 ? '推下木頭了…' : '…');
