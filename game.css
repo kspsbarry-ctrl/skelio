@@ -1626,3 +1626,22 @@ html body .info-more{ padding-top:6px; padding-bottom:6px; margin-top:-5px; marg
 .news-card ul{ margin:0 0 16px; padding:0 0 0 18px; font-size:13px; line-height:1.7; color:#5f675c; }
 .news-card li{ margin-bottom:4px; }
 .news-card li b{ display:inline; margin:0; font-size:inherit; letter-spacing:inherit; color:#2c4219; font-weight:400; }
+
+/* ── 手機橫拿（矮而寬）：標本櫃縮成一排可左右滑，按鈕變小，左邊留給 3D 標本 ── */
+@media (max-height:520px) and (min-aspect-ratio:4/3){
+  html body .ui{ padding:max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  html body .brand{ height:34px; }
+  html body .bottom{ align-items:flex-end; gap:14px; }
+  html body .info{ max-width:min(320px, 42vw); }
+  html body .info .summary, html body .info .lvrow, html body .info .specs{ display:none !important; }
+  html body .info .name{ font-size:24px; margin:4px 0 2px; }
+  html body .weekly{ display:none; }
+  html body .nav{ width:min(380px, 48vw); gap:6px; }
+  html body .pull, html body .pull10{ height:46px; }
+  html body .pull{ font-size:18px; }
+  html body .tray{ padding:6px 6px 5px; }
+  html body .tray .dexhead{ margin-bottom:4px; }
+  html body .tray .cards{ display:flex; overflow-x:auto; scrollbar-width:none; padding:4px; gap:5px; }
+  html body .tray .cards::-webkit-scrollbar{ display:none; }
+  html body .tray .card{ flex:none; width:54px; height:60px; }
+}

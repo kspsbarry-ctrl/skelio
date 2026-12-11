@@ -1099,7 +1099,17 @@ function resize(){
   const phone = portrait && w < 600;
   // 橫式原本 7.6，寬螢幕上木片會壓到左下文字；接近正方形的畫面再拉遠一些
   view.radius = phone ? 15.5 : portrait ? 13.4 : 9.2 * Math.max(1, 1.3 / camera.aspect);
-  camera.setViewOffset(w, h, 0, phone ? h * 0.2 : portrait ? h * 0.17 : 0, w, h);
+  // 橫式但右邊的開箱按鈕和標本櫃伸到畫面中間（小視窗、手機橫拿）：標本改放在左邊空出來的地方
+  let offX = 0;
+  const navEl = !portrait && document.querySelector('.ui .nav');
+  if (navEl){
+    const left = navEl.getBoundingClientRect().left;
+    if (left > 0 && left < w * 0.62){
+      offX = w / 2 - left / 2;                                  // 畫面中心移到「左邊空白」的中間
+      view.radius = 9.2 * Math.max(1, 1.3 / (camera.aspect * left / w));   // 依空白的寬度決定鏡頭距離
+    }
+  }
+  camera.setViewOffset(w, h, offX, phone ? h * 0.2 : portrait ? h * 0.17 : 0, w, h);
   camera.updateProjectionMatrix();
   fitPhone();
 }
