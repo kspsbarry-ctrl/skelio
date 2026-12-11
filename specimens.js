@@ -29,8 +29,11 @@ window.SKELIO.specimens = [
   {
     code: 'BNY',
     name: '婆羅洲南洋大兜蟲',
+    latin: 'Chalcosoma moellenkampi',
     model: '婆羅洲南洋大兜蟲.glb',
     price: 1280,
+    size: '約 110 mm',
+    origin: '婆羅洲（特有種）',
     cameraWaypoint: { yaw: 0.86, pitch: 0.26, radiusRatio: 0.82, heightOffset: 0.08 }
   },
   {
@@ -99,33 +102,30 @@ window.SKELIO.specimens = [
   {
     code: 'REX',
     name: '傑森暴龍',
-    latin: 'Dynastes hercules (T-Rex Form)',
+    latin: 'Megaceras jason',
     model: '傑森暴龍.glb',
     price: 750,
-    size: '132 mm',
-    origin: '哥倫比亞 雲霧林',
+    origin: '南美洲北部',
     summary: '極致粗壯的霸王級頭胸角比例，重現遠古巨獸般的視覺壓迫感。',
     cameraWaypoint: { yaw: 4.56, pitch: 0.24, radiusRatio: 0.72, heightOffset: 0.14 }
   },
   {
     code: 'SAG',
     name: '巨人柱',
-    latin: 'Megasoma elephas',
+    latin: 'Oryctes gigas',
     model: '巨人柱.glb',
     price: 880,
-    size: '112 mm',
-    origin: '墨西哥 韋拉克魯斯',
-    summary: '體表覆蓋細密金黃絨毛，猶如荒漠巨人柱般挺拔厚實的毛象大兜。',
+    origin: '非洲、馬達加斯加',
     cameraWaypoint: { yaw: 5.13, pitch: -0.06, radiusRatio: 0.78, heightOffset: -0.14 }
   },
   {
     code: 'SCP',
     name: '蠍子',
-    latin: 'Heterometrus silenus',
+    latin: 'Pandinus imperator',
     model: '蠍子.glb',
-    price: 3600,
-    size: '118 mm',
-    origin: '越南 季風雨林',
+    price: 1780,
+    size: '15–20 cm',
+    origin: '西非',
     summary: '黝黑發亮的寬厚雙螯與高昂毒針尾節，定格雨林夜行掠食者姿態。',
     cameraWaypoint: { yaw: 5.70, pitch: 0.14, radiusRatio: 0.85, heightOffset: -0.06 }
   }
