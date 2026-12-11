@@ -46,7 +46,9 @@
   *{ margin:0; padding:0; box-sizing:border-box; }
   html, body{ height:100%; overflow:hidden; background:var(--paper); color:var(--ink); }
   body{ font-family:'Huninn', 'Noto Sans TC', sans-serif; -webkit-font-smoothing:antialiased; }
-  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; touch-action:manipulation; }
+  /* 手機長按卡片或拖曳展台時，不要跳出選字或圖片選單 */
+  #stage, .top, .nav, .gacha{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 
   /* 背景：主視覺的蟲形墨漬圖樣，淡淡鋪在底下 */
   body::before{ content:''; position:fixed; inset:-4%; background:url(assets/kv/pattern.jpg) center / 900px auto repeat; opacity:.06; mix-blend-mode:multiply; pointer-events:none; }
@@ -1036,6 +1038,8 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 gachaEl.addEventListener('click', () => { if (openCrate) openCrate(); });
 window.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter'){
+    // 按住不放的連發不算：不然開箱一好就會被自動打開
+    if (e.repeat){ if (!(e.target && e.target.tagName === 'BUTTON' && e.target.id !== 'pull')) e.preventDefault(); return; }
     // 焦點在按鈕上時，空白鍵／Enter 交給那顆按鈕（例如選卡片），不搶去開箱
     if (e.target && e.target.tagName === 'BUTTON' && e.target.id !== 'pull' && !openCrate) return;
     e.preventDefault();
