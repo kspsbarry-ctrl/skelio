@@ -2030,7 +2030,6 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   html body .q-opt{ width:100%; min-width:0; padding:8px 10px; font-size:14px; }
   html body .q-quit{ margin-top:6px; padding:5px 14px; font-size:13px; }
 }
-}
 /* 手機橫放的抽卡結果卡：直排太高，頂端標題與「再抽一次／收進圖鑑」都在畫面外。單抽改成左右兩欄（左：稀有度＋圖、右：名稱與按鈕），十連改為可捲動 */
 @media (max-height:520px) and (min-aspect-ratio:4/3){
   html body .rc{ max-height:calc(100vh - 12px); max-height:calc(100dvh - 12px); overflow-y:auto; padding:30px 18px 26px; }
@@ -2087,3 +2086,6 @@ html body .gacha .crate.open .tring{ opacity:0; }
 @media (min-width:900px) and (min-height:600px){
   html body .gacha .stage3d{ width:min(72vh, 58vw, 780px); height:min(72vh, 58vw, 780px); }
 }
+/* 結果卡的 NEW 印章不要壓到右上角的編號 */
+html body .rc:not(.multi) > .rc-new{ top:118px; right:20px; }
+@media (max-height:520px) and (min-aspect-ratio:4/3){ html body .rc:not(.multi) > .rc-new{ top:66px; right:14px; } }
