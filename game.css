@@ -2020,3 +2020,13 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   html body .ui .top .tools > .tool small:empty{ display:none; }
   html body .ui .top .tools > .tool.gear{ padding:5px 7px !important; }
 }
+/* 手機橫放：猜剪影的題目框原本置中、幾乎蓋住整個剪影；改放右側、選項直排，剪影留在左邊空出來的地方 */
+@media (max-height:520px) and (min-aspect-ratio:4/3){
+  html body .quiz{ left:auto; right:max(12px, env(safe-area-inset-right)); bottom:max(10px, env(safe-area-inset-bottom)); width:min(340px, 42vw); transform:translateY(24px); padding:10px 12px; }
+  html body .quiz.on{ transform:none; }
+  html body .q-title{ font-size:18px; }
+  html body .q-sub{ font-size:12px; margin:2px 0 6px; }
+  html body .q-opts{ flex-direction:column; gap:6px; }
+  html body .q-opt{ width:100%; min-width:0; padding:8px 10px; font-size:14px; }
+  html body .q-quit{ margin-top:6px; padding:5px 14px; font-size:13px; }
+}
