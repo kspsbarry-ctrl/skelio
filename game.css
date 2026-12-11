@@ -2308,3 +2308,82 @@ html body .tray .card.locked .c-i{ color:var(--ser, #7a5a3c); opacity:.75; }
 .earn-pop li em{ font-style:normal; color:var(--ink); font-size:13px; }
 .earn-pop small{ display:block; margin-top:7px; color:var(--mute); font-size:11px; }
 html.pixel .earn-pop{ border-radius:0; box-shadow:inset 0 0 0 2px rgba(44,66,25,.25), 0 4px 0 rgba(44,66,25,.15); }
+/* 購買視窗：價格和詢問按鈕大一點，另外的詢問管道排成一排小按鈕 */
+html body .buy-card .bc-p{ font-size:22px; }
+html body .buy-card .bc-row .btn.go{ min-height:46px; padding:0 22px; font-size:15px; }
+html body .buy-card .bc-more{ display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 6px; }
+html body .buy-card .bc-more .btn{ padding:6px 12px; font-size:12.5px; }
+/* 分享圖卡預覽 */
+html body .share-card{ position:relative; width:min(420px, 92vw); text-align:center; }
+html body .share-card img{ display:block; width:100%; max-height:62vh; object-fit:contain; margin:12px 0 4px; border-radius:10px; box-shadow:0 0 0 1.5px var(--line); }
+html body .share-card .sh-x{ position:absolute; top:10px; right:12px; width:32px; height:32px; border:0; background:transparent; font-size:22px; color:var(--mute); cursor:pointer; }
+/* 存檔備份：兩顆按鈕做成真正的按鈕樣子；顯示上次備份時間 */
+html body .bk-row{ display:flex; gap:10px; flex-wrap:wrap; }
+html body .bk-row .btn{ min-height:44px; padding:0 20px; font-size:14px; flex:1 1 140px; justify-content:center; box-shadow:0 0 0 1.5px var(--line), 0 3px 0 rgba(44,66,25,.15); }
+html body .bk-row .btn.go{ box-shadow:0 3px 0 #3f7d1e; }
+html body .bk-last{ margin:-2px 0 10px; padding:6px 10px; font-size:12.5px; color:var(--mute); background:var(--pale); border-radius:8px; }
+html body .bk-last.old{ color:#9a4630; background:#f8e8dc; }
+/* 飼育室右上角按鈕：電腦上大一點 */
+@media (min-width:761px){ html body .br-top .btn{ min-height:40px; padding:7px 16px; font-size:14px; } html body .br-top .mini-btn{ width:40px; height:40px; } }
+/* 有卵可以放時，空的飼育瓶卡片輕輕發光，告訴新手先點這裡 */
+html body .bs-card.empty.can{ animation:bsCan 1.6s ease-in-out infinite; }
+@keyframes bsCan{ 50%{ box-shadow:inset 0 1px 0 #fff, 0 0 0 3px #9be15d, 0 3px 0 #a87c52, 0 0 14px 2px rgba(155,225,93,.6); } }
+@media (prefers-reduced-motion: reduce){ html body .bs-card.empty.can{ animation:none; box-shadow:inset 0 1px 0 #fff, 0 0 0 3px #9be15d, 0 3px 0 #a87c52; } }
+/* 相撲：最近三回合的出招紀錄、出招倒數條、電腦上字大一點 */
+.sm-log{ display:flex; gap:6px; justify-content:center; flex-wrap:wrap; font-size:11px; color:var(--mute); min-height:16px; }
+.sm-log span{ display:inline-flex; gap:3px; align-items:center; padding:1px 6px; border-radius:6px; background:rgba(253,253,251,.8); }
+.sm-log span.w{ box-shadow:inset 0 0 0 1.5px rgba(63,125,30,.45); }
+.sm-log span.l{ opacity:.7; }
+.sm-log b{ font-weight:700; }
+.sm-cd{ height:4px; margin:0 2px 8px; background:rgba(44,66,25,.1); overflow:hidden; border-radius:2px; }
+.sm-cd[hidden]{ display:none; }
+.sm-cd i{ display:block; height:100%; width:100%; background:var(--lime); transform-origin:left; }
+.sm-cd.go i{ animation:smCd 12s linear forwards; }
+@keyframes smCd{ 0%{ transform:scaleX(1); } 75%{ background:var(--lime); } 100%{ transform:scaleX(0); background:#e0915a; } }
+@media (min-width:1200px) and (min-height:700px){
+  html body .sm-say{ font-size:15.5px; }
+  html body .sm-round{ font-size:13.5px; }
+  html body .sm-plate b{ font-size:16px; }
+  html body .sm-plate small{ font-size:12.5px; }
+  html body .sm-mv{ min-height:64px; font-size:22px; }
+  html body .sm-dock{ width:min(780px, 100%); }
+}
+/* 標本櫃：系列進度＋排列按鈕（只在打開的大櫃子裡顯示） */
+html body .tray:not(.open) .cab-bar{ display:none; }
+html body .tray.open .cab-bar{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:-4px 6px 10px; }
+html body .cab-ser{ display:flex; gap:6px; flex-wrap:wrap; }
+html body .cab-ser span{ padding:2px 8px; font-size:11.5px; color:#f6e6c8; background:rgba(30,14,4,.35); border-radius:4px; letter-spacing:.04em; }
+html body .cab-ser span.full{ background:#c9a227; color:#3a2808; }
+html body .cab-ser b{ font-weight:700; }
+html body .cab-sort{ display:flex; gap:3px; }
+html body .cab-sort button{ padding:3px 9px; border:0; border-radius:4px; font:inherit; font-size:11.5px; color:#f6e6c8; background:rgba(30,14,4,.3); cursor:var(--cur-tap, pointer); }
+html body .cab-sort button[aria-pressed="true"]{ background:#f0cf6a; color:#3a2808; }
+html body .tray.open .c-empty{ order:9999; }
+@media (max-width:520px){ html body .cab-sort button{ padding:3px 6px; font-size:11px; } }
+/* 成就進度條、簽到日曆 */
+html body .ach .ach-bar{ display:block; height:4px; margin-top:4px; background:rgba(142,150,153,.2); border-radius:2px; overflow:hidden; }
+html body .ach .ach-bar i{ display:block; height:100%; background:var(--lime); }
+html body .daily-cal{ display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; margin-top:8px; }
+html body .daily-cal span{ display:flex; flex-direction:column; align-items:center; padding:5px 2px; background:var(--pale); border-radius:8px; color:var(--mute); line-height:1.2; }
+html body .daily-cal span small{ font-size:10px; letter-spacing:0; }
+html body .daily-cal span b{ font-size:12px; font-weight:700; color:var(--ink); }
+html body .daily-cal span.on{ background:#e6f3d2; box-shadow:inset 0 0 0 1.5px #9be15d; }
+html body .daily-cal span.big b{ color:#9a6b12; }
+html.pixel body .daily-cal span{ border-radius:0; }
+/* 設定選單：音量滑桿 */
+html body .setmenu .vol-row{ display:flex; align-items:center; gap:10px; padding:6px 10px; font-size:13px; color:var(--ink); }
+html body .setmenu .vol-row span{ flex:none; letter-spacing:.2em; }
+html body .setmenu .vol-row input{ flex:1; min-width:90px; accent-color:#5a9a2a; }
+
+/* 54. 統一的鍵盤焦點框：用鍵盤（Tab）移動時，每個可按的東西都有同一種深綠外框 */
+html body :is(button, a[href], [tabindex]:not([tabindex="-1"]), input, select, textarea, summary, [role=button]):focus-visible{
+  outline:3px solid #2c4219 !important; outline-offset:3px; box-shadow:0 0 0 6px rgba(244,236,214,.85);
+}
+html body input[type=range]:focus-visible{ outline-offset:5px; }
+/* 55. 減少動態：系統開了「減少動態效果」時，所有 CSS 動畫只跑一瞬間，不再循環閃動 */
+@media (prefers-reduced-motion: reduce){
+  html body *, html body *::before, html body *::after{
+    animation-duration:.01ms !important; animation-iteration-count:1 !important;
+    transition-duration:.01ms !important; scroll-behavior:auto !important;
+  }
+}

@@ -93,6 +93,10 @@ const MULTI = 10;                              // 十連抽一次抽幾隻（花
 /* ── 購買實體標本：填入商店或 IG 連結（例如 https://www.instagram.com/你的帳號/）
    留空的話，按鈕會複製一段詢問訊息，讓玩家貼到私訊。 ── */
 const SHOP_URL = 'https://www.instagram.com/skelio_atelier_tw/';
+// 其他詢問管道（有填才會出現按鈕）：LINE 官方帳號網址（例如 https://lin.ee/xxxx）、Email
+const SHOP_LINE = '';
+const SHOP_EMAIL = '';
+// 實體標本照片：在 specimens.js 該標本加上 photo:'assets/photos/xxx.jpg'，購買視窗就會放實物照片（沒有的話用 3D 畫面）
 // 設定選單裡的「素樞 IG」和購買按鈕用同一個網址
 if (document.getElementById('igLink') && /instagram\.com/.test(SHOP_URL)) document.getElementById('igLink').href = SHOP_URL;
 // 羽化時機：光圈縮到虛線圈時點下去；越準越容易出現異色個體
@@ -162,6 +166,14 @@ function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floo
 let muted = false;
 try { muted = localStorage.getItem('skelio.mute') === '1'; } catch (e){}
 let actx = null;
+// 總音量：所有音效、配樂、環境音都先接到這一個音量節點，設定選單的滑桿調它
+let masterVol = 0.8, masterGain = null;
+try { const v = parseFloat(localStorage.getItem('skelio.vol')); if (v >= 0 && v <= 1) masterVol = v; } catch (e){}
+function audioOut(){
+  if (!masterGain || masterGain.context !== actx){ masterGain = actx.createGain(); masterGain.gain.value = masterVol; masterGain.connect(actx.destination); }
+  return masterGain;
+}
+function setVolume(v){ masterVol = v; if (masterGain) masterGain.gain.setTargetAtTime(v, masterGain.context.currentTime, 0.03); try { localStorage.setItem('skelio.vol', String(v)); } catch (e){} }
 function tone(freq, at, dur, type, vol){
   if (muted) return;
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e){ return; }
@@ -173,7 +185,7 @@ function tone(freq, at, dur, type, vol){
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(actx.destination);
+  o.connect(g); g.connect(audioOut());
   o.start(t); o.stop(t + dur + 0.03);
 }
 const sfx = {
@@ -216,7 +228,7 @@ const ambient = {
     const lfo = actx.createOscillator(), lg = actx.createGain();
     lfo.frequency.value = 0.07; lg.gain.value = 0.02;
     lfo.connect(lg); lg.connect(g.gain);
-    src.connect(filter); filter.connect(g); g.connect(actx.destination);
+    src.connect(filter); filter.connect(g); g.connect(audioOut());
     src.start(); lfo.start();
     this.nodes = { src, lfo, g };
     const chirp = () => { if (!this.on) return; chirpOnce(); this.timer = setTimeout(chirp, 3500 + Math.random() * 7000); };
@@ -264,7 +276,7 @@ const bgm = {
     const dl = actx.createDelay(1), fb = actx.createGain(), wet = actx.createGain();
     dl.delayTime.value = 0.36; fb.gain.value = 0.28; wet.gain.value = 0.22;
     this.verb = actx.createGain(); this.verb.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.bus);
-    this.bus.connect(lp); lp.connect(comp); comp.connect(actx.destination);
+    this.bus.connect(lp); lp.connect(comp); comp.connect(audioOut());
     if (!this.noise){ const n = actx.sampleRate * 0.5, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = Math.random() * 2 - 1; this.noise = b; }
     this.next = actx.currentTime + 0.15; this.step = 0; this.bar = 0; this.phrase = null;
     this.iv = setInterval(() => this.pump(), 90);
@@ -386,7 +398,7 @@ function chirpOnce(){
     g.gain.setValueAtTime(0.0001, s);
     g.gain.exponentialRampToValueAtTime(0.016, s + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, s + 0.1);
-    o.connect(g); g.connect(actx.destination);
+    o.connect(g); g.connect(audioOut());
     o.start(s); o.stop(s + 0.12);
   }
 }
@@ -1482,6 +1494,13 @@ function nextToast(){
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   el.addEventListener('dblclick', () => { pos = { x:0, y:0 }; apply(); try { localStorage.removeItem(KEY); } catch (err){} sfx.tap(); });
   el.title = '拖動可以移位置，點兩下回到原位';
+  // 鍵盤也能移：選到便利貼後用方向鍵移動（按住 Shift 一次移多一點），Enter 回原位
+  el.tabIndex = 0; el.removeAttribute('aria-hidden'); el.setAttribute('role', 'note'); el.setAttribute('aria-label', '標本便利貼（方向鍵移動，Enter 回到原位）');
+  el.addEventListener('keydown', e => {
+    const st = e.shiftKey ? 40 : 10, d = { ArrowLeft:[-st, 0], ArrowRight:[st, 0], ArrowUp:[0, -st], ArrowDown:[0, st] }[e.key];
+    if (d){ e.preventDefault(); e.stopPropagation(); pos.x += d[0]; pos.y += d[1]; apply(); clamp(); try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (err){} }
+    else if (e.key === 'Enter'){ e.preventDefault(); pos = { x:0, y:0 }; apply(); try { localStorage.removeItem(KEY); } catch (err){} sfx.tap(); }
+  });
   window.addEventListener('resize', () => requestAnimationFrame(clamp));
 }
 function renderLabel(i){
@@ -1593,7 +1612,21 @@ function renderDex(){
     card.classList.toggle('shiny', has && !!save.shiny[k]);
   });
   $('cabNew').hidden = !specimens.some((spec, i) => owned(i) && !save.seen[keyOf(spec)]);
+  sortCab();
 }
+// 標本櫃排列：用 CSS order 排（卡片在 DOM 裡的順序不變，點選和鍵盤切換照舊）
+function sortCab(){
+  const mode = save.cabSort || 'no', RK = { SSR:0, SR:1, R:2 }, SI = { stag:0, rhino:1, odd:2 };
+  [...cardsEl.children].slice(0, N).forEach((card, i) => {
+    const spec = specimens[i], ser = SERIES.find(x => x.codes.includes(spec.code));
+    const o = mode === 'rar' ? RK[rarityOf(spec)] * 100 + i : mode === 'ser' ? (ser ? SI[ser.id] : 3) * 100 + i : mode === 'own' ? (owned(i) ? 0 : 100) + i : i;
+    card.style.order = o;
+  });
+  document.querySelectorAll('#cabBar [data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === mode ? 'true' : 'false'));
+  const sl = $('cabSer');
+  if (sl) sl.innerHTML = SERIES.map(x => { const idx = seriesIdx(x), got = idx.filter(owned).length; return idx.length ? '<span class="' + (got === idx.length ? 'full' : '') + '">' + esc(x.name.replace('系列', '')) + ' <b>' + got + '/' + idx.length + '</b></span>' : ''; }).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('#cabBar [data-sort]'); if (!b) return; e.stopPropagation(); sfx.tap(); save.cabSort = b.dataset.sort; persist(); sortCab(); requestAnimationFrame(fillCab); });
 function renderNav(){
   [...cardsEl.children].slice(0, N).forEach((card, i) => {
     card.classList.toggle('on', i === active);
@@ -1717,11 +1750,25 @@ shareBtn.addEventListener('click', () => {
     if (navigator.canShare && navigator.canShare({ files:[fileObj] })){
       return navigator.share({ files:[fileObj], title:'素樞 SKELIO', text:'我在素樞標本室收集到了「' + spec.name + '」！ #素樞SKELIO ' + url.href }).catch(() => {});
     }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    return copyLink().then(() => toast('圖卡已下載，連結也複製好了'));
+    // 電腦（不能直接分享檔案）：先給看圖卡長什麼樣子，再選下載或複製連結
+    return new Promise(done => {
+      const href = URL.createObjectURL(blob), m = document.createElement('div'), prev = document.activeElement;
+      m.className = 'modal sure-modal share-modal on';
+      m.innerHTML = '<div class="sheet sure-card share-card" role="dialog" aria-modal="true" aria-label="分享圖卡"><b>分享圖卡</b><img src="' + href + '" alt="' + esc(spec.name) + ' 的分享圖卡">'
+        + '<div class="sure-btns"><button class="btn" type="button" data-s="link">複製連結</button><button class="btn go" type="button" data-s="dl">下載圖卡</button></div><button type="button" class="sh-x" data-s="x" aria-label="關閉">×</button></div>';
+      document.body.appendChild(m); document.body.classList.add('modal-open');
+      const end = () => { m.remove(); document.body.classList.remove('modal-open'); document.removeEventListener('keydown', key, true); setTimeout(() => URL.revokeObjectURL(href), 4000); if (prev && prev.focus) prev.focus({ preventScroll:true }); done(); };
+      const key = e => { if (e.key === 'Escape'){ e.stopPropagation(); end(); } };
+      document.addEventListener('keydown', key, true);
+      m.addEventListener('click', e => {
+        const b = e.target.closest('[data-s]');
+        if (e.target === m || (b && b.dataset.s === 'x')){ sfx.tap(); end(); return; }
+        if (!b) return; sfx.tap();
+        if (b.dataset.s === 'link') copyLink().then(() => toast('連結已複製', 2000));
+        if (b.dataset.s === 'dl'){ const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('圖卡已下載', 2000); }
+      });
+      m.querySelector('[data-s="dl"]').focus({ preventScroll:true });
+    });
   }).catch(err => {
     console.error('圖卡製作失敗', err);
     copyLink().then(() => toast('已複製連結'));
@@ -1760,25 +1807,33 @@ buyModal.addEventListener('click', e => {
   const a = e.target.closest('[data-b]');
   if (e.target === buyModal || (a && a.dataset.b === 'no')){ sfx.tap(); closeBuy(); return; }
   if (a && a.dataset.b === 'go'){ closeBuy(); goShop(specimens[active]); }
+  if (a && /^(line|mail|copy)$/.test(a.dataset.b)){
+    const spec = specimens[active], msg = shopMsg(spec); sfx.tap();
+    if (a.dataset.b === 'line' && SHOP_LINE){ window.open(SHOP_LINE, '_blank', 'noopener'); bumpTask('ig'); }
+    else if (a.dataset.b === 'mail' && SHOP_EMAIL){ location.href = 'mailto:' + SHOP_EMAIL + '?subject=' + encodeURIComponent('詢問素樞實體標本：' + spec.name) + '&body=' + encodeURIComponent(msg); bumpTask('ig'); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast('已複製詢問訊息', 2400), () => prompt('複製詢問訊息', msg)); else prompt('複製詢問訊息', msg);
+  }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && buyModal.classList.contains('on')) closeBuy(); });
 $('buy').addEventListener('click', () => {
-  const spec = specimens[active], ph = snap3D();
+  const spec = specimens[active], real = typeof spec.photo === 'string' && spec.photo, ph = real || snap3D();
   sfx.tap();
   const rows = [['編號', noOf(spec) ? 'No.' + noOf(spec) : ''], ['體長', spec.size], ['產地', spec.origin], ['學名', spec.latin]].filter(r => r[1]);
   buyModal.innerHTML = '<div class="sheet buy-card" role="dialog" aria-modal="true" aria-label="實體標本">'
     + '<div class="m-head"><b>實體標本</b><button class="btn" type="button" data-b="no">關閉</button></div>'
-    + (ph ? '<figure class="bc-ph"><img src="' + ph + '" alt="' + esc(spec.name) + ' 的 3D 模型"><figcaption>3D 模型 · 實體標本以實物為準</figcaption></figure>' : '')
+    + (ph ? '<figure class="bc-ph"><img src="' + ph + '" alt="' + esc(spec.name) + ' 的 3D 模型"><figcaption>' + (real ? '實體標本照片' : '3D 模型 · 實體標本以實物為準') + '</figcaption></figure>' : '')
     + '<h3 class="bc-n">' + esc(spec.name) + '</h3>'
     + '<dl class="bc-d">' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>'
     + '<p class="bc-note">每一件都是真的甲蟲標本。數量不多，詢問時會告訴你現貨與實際尺寸。<br>按下按鈕會先幫你複製好詢問訊息，到 IG 私訊貼上就能問。</p>'
+    + '<div class="bc-more">' + (SHOP_LINE ? '<button class="btn" type="button" data-b="line">用 LINE 詢問</button>' : '') + (SHOP_EMAIL ? '<button class="btn" type="button" data-b="mail">寫 Email</button>' : '') + '<button class="btn" type="button" data-b="copy">只複製詢問訊息</button></div>'
     + '<div class="bc-row">' + (typeof spec.price === 'number' ? '<b class="bc-p">NT$ ' + spec.price.toLocaleString('en-US') + '</b>' : '<span></span>') + '<button class="btn go" type="button" data-b="go">到素樞 IG 詢問</button></div>'
     + '</div>';
   buyModal.inert = false; buyModal.classList.add('on'); buyModal.setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
   setTimeout(() => { const g = buyModal.querySelector('[data-b="go"]'); if (g) g.focus({ preventScroll:true }); }, 60);
 });
+function shopMsg(spec){ return '您好，我想詢問素樞實體標本：' + spec.name + (noOf(spec) ? '（No.' + noOf(spec) + '）' : '') + (typeof spec.price === 'number' ? '　NT$ ' + spec.price : ''); }
 function goShop(spec){
-  const msg = '您好，我想詢問素樞實體標本：' + spec.name + (noOf(spec) ? '（No.' + noOf(spec) + '）' : '') + (typeof spec.price === 'number' ? '　NT$ ' + spec.price : '');
+  const msg = shopMsg(spec);
   if (SHOP_URL){
     const u = new URL(SHOP_URL, location.href);
     const isIG = /instagram.com$/.test(u.hostname);
@@ -1838,6 +1893,10 @@ function syncPixel(){
   $('igLink').addEventListener('click', () => { sfx.tap(); setOpen(false); });
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.on); syncPixel(); sfx.tap(); });
+{ const vs = $('volSlider'); vs.value = Math.round(masterVol * 100);
+  vs.addEventListener('input', () => setVolume(vs.value / 100));
+  vs.addEventListener('change', () => sfx.tap());
+  vs.addEventListener('click', e => e.stopPropagation()); }
 syncPixel();
 /* 確認對話框：和遊戲同樣的紙卡樣式（取代瀏覽器灰色的 confirm），回傳 Promise<true/false> */
 function askSure(title, text, okLabel, danger){
@@ -3078,7 +3137,7 @@ const pupa3d = (function(){
   const grainGeo = new THREE.BufferGeometry();
   grainGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
   grainGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
-  const grains = new THREE.Points(grainGeo, new THREE.PointsMaterial({ size:0.05, map:dotTex, vertexColors:true, alphaTest:0.4 }));
+  const grains = new THREE.Points(grainGeo, solidCutout(new THREE.PointsMaterial({ size:0.05, map:dotTex, vertexColors:true, alphaTest:0.4 })));
   grains.frustumCulled = false; sc.add(grains);
   const GRAIN_COLS = [0x6b4a2b, 0x4a321c, 0x8a6644, 0xa38059, 0x3a2614].map(lin3);
   let gi = 0;
@@ -4160,7 +4219,7 @@ function startQuiz(){
   quizEl.classList.add('on');
   quizEl.setAttribute('aria-hidden', 'false');
   qSub.className = 'q-sub';
-  qSub.textContent = '答對 +' + QUIZ_REWARD + ' 孢子 · 今天還能玩 ' + quizLeft() + ' 次';
+  qSub.textContent = '答對 +' + QUIZ_REWARD + ' 孢子 · 今天還能玩 ' + quizLeft() + ' 次' + ((save.quizStreak || 0) >= 2 ? ' · 已連續答對 ' + save.quizStreak + ' 題' : '');
   qOpts.innerHTML = '';
   choices.forEach((ci, n) => {
     const b = document.createElement('button');
@@ -4171,6 +4230,7 @@ function startQuiz(){
     qOpts.appendChild(b);
   });
   view.zoom = 1; view.vTheta = 0.03;   // 讓剪影轉一下，增加辨識難度與趣味
+  view.theta = Math.random() * Math.PI * 2; view.phi = 0.7 + Math.random() * 0.65;   // 每題換一個角度看剪影（有時從上面、有時從側面）
   show(q, { force:true, quiz:true });
 }
 function answerQuiz(ci, btn){
@@ -4184,12 +4244,16 @@ function answerQuiz(ci, btn){
   if (!ok) [...qOpts.children].forEach(b => { if (b.textContent.slice(1) === (ans.name || ans.code)) b.classList.add('right'); });
   if (ok){
     save.quizRight++;
+    save.quizStreak = (save.quizStreak || 0) + 1;
+    // 連續答對 3 題以上：每題多給一點（最多 +30）
+    const bonus = save.quizStreak >= 3 ? Math.min(30, (save.quizStreak - 2) * 10) : 0;
     qSub.className = 'q-sub ok';
-    qSub.textContent = '答對了！+' + QUIZ_REWARD + ' 孢子';
+    qSub.textContent = '答對了！+' + QUIZ_REWARD + ' 孢子' + (bonus ? ' · 連續 ' + save.quizStreak + ' 題 +' + bonus : save.quizStreak >= 2 ? ' · 連續 ' + save.quizStreak + ' 題' : '');
     sfx.open('SR');
     fx.burst = 1;
-    addSpores(QUIZ_REWARD, btn);
+    addSpores(QUIZ_REWARD + bonus, btn);
   } else {
+    save.quizStreak = 0;
     qSub.className = 'q-sub bad';
     qSub.textContent = '可惜，答案是「' + (ans.name || ans.code) + '」';
     sfx.wrong();
@@ -4451,6 +4515,7 @@ const arena = (function(){
       }
       d = Math.min(40, Math.max(4, d * (0.5 + 0.5 * m)));
     }
+    if (!portrait && w >= 900) d *= 0.8;   // 電腦橫式：畫面寬、兩隻甲蟲顯得太小，鏡頭再推近一點
     camD += (d - camD) * (snap ? 1 : Math.min(1, dt * 2.5));
     // 開場：鏡頭從側後方高處繞過來、推近
     let e = introT < 0 ? 0 : Math.max(0, 1 - (performance.now() - introT) / 1700);
@@ -4787,6 +4852,9 @@ function sumoDraw(){
   $('smMeter').style.setProperty('--p', p.toFixed(3));
   $('smRound').textContent = sumo.phase === 'end' ? '共 ' + sumo.round + ' 回合' : '第 ' + Math.min(sumo.round + 1, SUMO_ROUNDS) + ' / ' + SUMO_ROUNDS + ' 回合';
   $('smPips').innerHTML = Array.from({ length:SUMO_ROUNDS }, (x, k) => '<i class="' + (k < sumo.round ? 'done' : k === sumo.round ? 'now' : '') + '"></i>').join('');
+  // 最近 3 回合的出招紀錄：你 vs 對手，贏的那邊亮起來
+  let lg = $('smLog'); if (!lg){ lg = document.createElement('div'); lg.id = 'smLog'; lg.className = 'sm-log'; $('smPips').after(lg); }
+  lg.innerHTML = (sumo.log || []).slice(-3).map(r => '<span class="' + (r[2] ? 'w' : 'l') + '"><b class="mv-' + r[0] + '">' + SUMO_MOVES[r[0]].name + '</b>vs<b class="mv-' + r[1] + '">' + SUMO_MOVES[r[1]].name + '</b></span>').join('');
 }
 function nextRound(){
   const s = sumo;
@@ -4806,11 +4874,16 @@ function nextRound(){
   $('smMoves').hidden = false; $('smTiming').hidden = true;
   [...$('smMoves').children].forEach(b => { b.disabled = false; b.classList.remove('chosen'); b.classList.toggle('sig', b.dataset.mv === s.meSty); b.classList.toggle('tip', tut && b.dataset.mv === ctr); });
   sumoDraw();
+  // 出招倒數：12 秒內沒選，就自動出拿手招（第一場教學不倒數）
+  let cd = $('smCd'); if (!cd){ cd = document.createElement('div'); cd.id = 'smCd'; cd.className = 'sm-cd'; cd.innerHTML = '<i></i>'; $('smMoves').before(cd); }
+  clearTimeout(s.cdT); cd.hidden = tut; cd.classList.remove('go'); void cd.offsetWidth;
+  if (!tut){ cd.classList.add('go'); const r = s.round; s.cdT = setTimeout(() => { if (sumo === s && s.phase === 'move' && s.round === r) sumoPickMove(s.meSty || 'push'); }, 12000); }
 }
 function sumoPickMove(mv){
   const s = sumo;
   if (!s || s.phase !== 'move') return;
   s.myMove = mv; s.phase = 'timing'; sfx.tap();
+  clearTimeout(s.cdT); if ($('smCd')) $('smCd').hidden = true;
   arena.pose('me', mv);
   [...$('smMoves').children].forEach(b => { b.disabled = true; b.classList.remove('tip'); b.classList.toggle('chosen', b.dataset.mv === mv); });
   $('smTiming').hidden = false;
@@ -4845,6 +4918,7 @@ function sumoStrike(){
   arena.pose('me', null); arena.pose('foe', null);
   arena.clash({ move:s.myMove, win:push >= 0 }, { move:s.foeMove, win:push < 0 }, () => {
     s.pos = Math.max(-100, Math.min(100, s.pos + push));
+    (s.log = s.log || []).push([s.myMove, s.foeMove, push >= 0]);
     arena.place(s.pos);
     tone(rel > 0 ? 330 : 220, 0, 0.14, 'square', 0.045); tone(110, 0, 0.18, 'triangle', 0.06); buzz(rel !== 0 ? 22 : 10);
     const pop = $('smPop');
@@ -5148,7 +5222,7 @@ function openAch(){
     li.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + a.icon + '.png)"></i><div><b></b><small></small></div><span class="rw"></span>';
     li.querySelector('b').textContent = a.name;
     const pg = !save.ach[a.id] && ACH_PROG[a.id] ? ACH_PROG[a.id]() : null;
-    li.querySelector('small').innerHTML = esc(a.desc) + (pg ? '　<span class="pg">目前 ' + Math.min(pg[0], pg[1]) + '/' + pg[1] + '</span>' : '');
+    li.querySelector('small').innerHTML = esc(a.desc) + (pg ? '　<span class="pg">目前 ' + Math.min(pg[0], pg[1]) + '/' + pg[1] + '</span><i class="ach-bar"><i style="width:' + Math.round(Math.min(1, pg[0] / pg[1]) * 100) + '%"></i></i>' : '');
     li.querySelector('.rw').textContent = save.ach[a.id] ? '已領取' : '+' + a.reward;
     if (save.ach[a.id]) li.classList.add('ach-old');
     list.appendChild(li);
@@ -5198,7 +5272,9 @@ function openAch(){
   // 一長串統計拆成幾格，掃一眼就看得到
   const stat = (k, v, u) => '<span class="st-c"><b>' + v + '</b><small>' + (u || '') + '</small><em>' + k + '</em></span>';
   $('achSub').innerHTML = '<div class="st-grid">' + stat('成就', ACH.filter(a => save.ach[a.id]).length, '/' + ACH.length) + stat('連續簽到', save.streak, '天')
-    + stat('今日孢子菇', shroomsToday(), '/' + SHROOM_DAILY) + stat('猜剪影答對', save.quizRight, '次') + stat('累計開箱', save.pulls, '次') + '</div>';
+    + stat('今日孢子菇', shroomsToday(), '/' + SHROOM_DAILY) + stat('猜剪影答對', save.quizRight, '次') + stat('累計開箱', save.pulls, '次') + '</div>'
+    // 簽到日曆：連續 7 天的獎勵，已經簽到的天數亮起來
+    + '<div class="daily-cal" aria-label="連續簽到獎勵">' + Array.from({ length:7 }, (x, k) => { const on = k < Math.min(save.streak || 0, 7); return '<span class="' + (on ? 'on' : '') + (k === 6 ? ' big' : '') + '"><small>第 ' + (k + 1) + ' 天</small><b>+' + (DAILY_BASE + DAILY_STEP * k) + '</b></span>'; }).join('') + '</div>';
   achModal.classList.add('on');
   document.body.classList.add('modal-open');
   achModal.setAttribute('aria-hidden', 'false');
@@ -5275,6 +5351,7 @@ $('bkExport').addEventListener('click', () => {
   save.bkAt = Date.now();
   persist();
   hideBkNag();
+  if ($('bkLast')){ $('bkLast').textContent = bkLastText(); $('bkLast').classList.remove('old'); }
   const t = $('bkText'), code = bkEncode();
   t.hidden = false; $('bkApplyRow').hidden = true; t.readOnly = true; t.value = code;
   t.focus(); t.select();
@@ -5316,7 +5393,12 @@ function goTask(id){
 $('taskList').addEventListener('click', e => { const li = e.target.closest('li[data-go]'); if (li) goTask(li.dataset.go); });
 $('taskList').addEventListener('keydown', e => { const li = e.target.closest('li[data-go]'); if (li && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); goTask(li.dataset.go); } });
 const bkModal = $('bkModal');
-function openBk(){ sfx.tap(); $('bkText').hidden = true; $('bkApplyRow').hidden = true; bkModal.classList.add('on'); document.body.classList.add('modal-open'); bkModal.setAttribute('aria-hidden', 'false'); }
+function bkLastText(){
+  if (!save.bkAt) return '還沒有備份過' + ((save.pulls || 0) >= 5 ? '，建議現在備份一次' : '');
+  const d = Math.floor((Date.now() - save.bkAt) / 864e5);
+  return '上次備份：' + (d <= 0 ? '今天' : d + ' 天前') + (d >= 7 ? '，該再備份一次了' : '');
+}
+function openBk(){ const l = $('bkLast'); if (l){ l.textContent = bkLastText(); l.classList.toggle('old', !save.bkAt || Date.now() - save.bkAt > 7 * 864e5); } sfx.tap(); $('bkText').hidden = true; $('bkApplyRow').hidden = true; bkModal.classList.add('on'); document.body.classList.add('modal-open'); bkModal.setAttribute('aria-hidden', 'false'); }
 function closeBk(){ document.body.classList.remove('modal-open'); bkModal.classList.remove('on'); bkModal.setAttribute('aria-hidden', 'true'); }
 $('bkClose').addEventListener('click', () => { sfx.tap(); closeBk(); });
 bkModal.addEventListener('click', e => { if (e.target === bkModal) closeBk(); });
@@ -6744,7 +6826,7 @@ const makeBreedRoom = function(){
     g.fillStyle = '#7a5418'; g.fillRect(8, 54, 176, 4);
     g.fillStyle = '#3a2808'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 96, 33);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false, transparent:true })); s.scale.set(0.66, 0.22, 1); s.renderOrder = 9; return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false, transparent:true })); s.scale.set(0.56, 0.19, 1); s.renderOrder = 9; return s;
   }
   function addGear(k, g, pos, hit, tagY, look){
     g.position.copy(pos); gearRoot.add(g);
@@ -6952,7 +7034,7 @@ const makeBreedRoom = function(){
     const n = Math.floor(actx.sampleRate * 0.22), bf = actx.createBuffer(1, n, actx.sampleRate), d = bf.getChannelData(0);
     for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 2);
     const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = bf; f.type = 'highpass'; f.frequency.value = 2500; g.gain.value = 0.08;
-    s.connect(f); f.connect(g); g.connect(actx.destination); s.start();
+    s.connect(f); f.connect(g); g.connect(audioOut()); s.start();
   }
   function sprayStep(){
     if (busy !== 'mist') return;
@@ -6971,7 +7053,8 @@ const makeBreedRoom = function(){
     Object.keys(G).forEach(k => {
       const it = G[k];
       if (it.pop < 1){ it.pop = Math.min(1, it.pop + dt * 1.6); const e = it.pop, s = e < 0.6 ? e / 0.6 * 1.15 : 1.15 - 0.15 * (e - 0.6) / 0.4; if (k !== 'thermo' && k !== 'lamp') it.g.scale.setScalar(Math.max(0.01, s)); }
-      it.tag.visible = !it.owned && on && (mode === 'shelf' || (mode === 'gear' && gearSel === k)) && !busy;
+      // 價錢牌只掛在「現在買得起」的東西上（選中時一定顯示），架上不會滿滿都是牌子
+      it.tag.visible = !it.owned && on && ((mode === 'shelf' && save.spores >= BREED_TOOLS[k].cost) || (mode === 'gear' && gearSel === k)) && !busy;
       if (it.tag.visible) it.tag.position.y += Math.sin(T * 2 + it.home.x) * 0.0006;
     });
     // 收音機：撥盤跟著換台，開著的時候輕輕跟著節拍跳
@@ -7175,7 +7258,7 @@ const makeBreedRoom = function(){
     if (!show) return;
     const NEED = { out:'出土了！', pest:'有蟎或霉', food:'木屑快吃完', temp:'溫度不對' };
     const cards = save.breed.boxes.map((b, n) => {
-      if (!b) return { n, cls:'empty', t:'飼育瓶 ' + (n + 1), s:save.breed.eggs.length || freeAdopt() ? '可以放卵' : '空瓶', p:0, need:'' };
+      if (!b) return { n, cls:'empty' + (save.breed.eggs.length || freeAdopt() ? ' can' : ''), t:'飼育瓶 ' + (n + 1), s:save.breed.eggs.length || freeAdopt() ? '可以放卵' : '空瓶', p:0, need:'' };
       const st = STAGES[b.si], spec = specByCode(b.code), need = boxNeed(b);
       return { n, cls:need ? 'need' : '', t:spec ? (spec.short || spec.name) : '飼育瓶 ' + (n + 1), s:st.short, p:st.id === 'out' ? 1 : Math.min(1, (b.si + (b.prog || 0)) / (STAGES.length - 1)), need:NEED[need] || '' };
     });
@@ -7183,7 +7266,7 @@ const makeBreedRoom = function(){
     if (key === stripKey) return;
     stripKey = key;
     strip.innerHTML = cards.map(c => '<button type="button" class="bs-card ' + c.cls + '" data-n="' + c.n + '"><b>' + esc(c.t) + '</b><small>' + esc(c.s) + '</small>'
-      + '<i class="bs-bar"><i style="width:' + (c.p * 100).toFixed(0) + '%"></i></i><em>' + esc(c.need || (c.cls === 'empty' ? '點一下開始' : '長得很好')) + '</em></button>').join('');
+      + '<i class="bs-bar"><i style="width:' + (c.p * 100).toFixed(0) + '%"></i></i><em>' + esc(c.need || (c.cls.startsWith('empty') ? '點一下開始' : '長得很好')) + '</em></button>').join('');
   }
   strip.addEventListener('click', e => { const c = e.target.closest('.bs-card'); if (!c || busy) return; sfx.tap(); focus(+c.dataset.n); });
   const hints = [['點我加溫', -0.8, 0.56], ['點我降溫', 0.8, 0.6]].map(([t, dx, y]) => { const d = document.createElement('span'); d.className = 'br-hint'; d.textContent = t; d.dataset.dx = dx; d.dataset.y = y; el.appendChild(d); return d; });
@@ -7680,7 +7763,7 @@ const makeBreedRoom = function(){
   function daylight(){
     const d = new Date(), fh = new URLSearchParams(location.search).get('hour'), h = fh != null ? +fh : d.getHours() + d.getMinutes() / 60;
     const day = h >= 7 && h < 17.5 ? 1 : h >= 5.5 && h < 7 ? (h - 5.5) / 1.5 : h >= 17.5 && h < 19 ? 1 - (h - 17.5) / 1.5 : 0;
-    hemi.intensity = 0.16 + 0.59 * day; sun.intensity = 1.15 * day; moonL.intensity = 0.75 * (1 - day);
+    hemi.intensity = 0.3 + 0.45 * day; sun.intensity = 1.15 * day; moonL.intensity = 0.9 * (1 - day);   // 晚上也留一點環境光，架上的東西看得清楚
     spot.intensity = 0.5 + 5.2 * (1 - day); lamp.intensity = 1.2 * (1 - day);
     lastDay = day;
     sc.environment = day > 0.3 ? envTex : null;   // 夜晚不要環境反光，暗處才會真的暗
@@ -7943,12 +8026,19 @@ function maybeNews(){
   save.newsSeen = NEWS_VER; persist();
   const m = document.createElement('div'), prev = document.activeElement;
   m.className = 'modal sure-modal news-modal on';
-  m.innerHTML = '<div class="sheet sure-card news-card" role="dialog" aria-modal="true" aria-labelledby="newsT"><b id="newsT">標本室更新了</b><ul>' + NEWS.map(t => '<li>' + t + '</li>').join('') + '</ul><div class="sure-btns"><button class="btn go" type="button" data-s="1">知道了</button></div></div>';
+  // 每一則後面接「去看看」，直接帶到那個功能；標題下標更新日期
+  const GO = [['sumo', '去相撲'], ['sumo', '去相撲'], ['sumo', '去相撲'], ['ach', '看成就'], ['cab', '打開櫃子']];
+  const dt = NEWS_VER.slice(0, 4) + '.' + NEWS_VER.slice(4, 6) + '.' + NEWS_VER.slice(6, 8);
+  m.innerHTML = '<div class="sheet sure-card news-card" role="dialog" aria-modal="true" aria-labelledby="newsT"><b id="newsT">標本室更新了</b><small class="news-date">' + dt + ' 更新</small><ul>' + NEWS.map((t, n) => '<li>' + t + (GO[n] ? ' <button type="button" class="news-go" data-go="' + GO[n][0] + '">' + GO[n][1] + ' ›</button>' : '') + '</li>').join('') + '</ul><div class="sure-btns"><button class="btn go" type="button" data-s="1">知道了</button></div></div>';
   document.body.appendChild(m); document.body.classList.add('modal-open'); sfx.up();
   const end = () => { m.remove(); document.body.classList.remove('modal-open'); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus({ preventScroll:true }); };
   const key = e => { if (e.key === 'Escape'){ e.stopPropagation(); end(); } };
   document.addEventListener('keydown', key, true);
-  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-s]')){ sfx.tap(); end(); } });
+  m.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]');
+    if (g){ sfx.tap(); end(); const id = { sumo:'sumoBtn', ach:'achBtn', cab:'cabBtn' }[g.dataset.go]; setTimeout(() => { const b = $(id); if (b) b.click(); }, 250); return; }
+    if (e.target === m || e.target.closest('[data-s]')){ sfx.tap(); end(); }
+  });
   m.querySelector('[data-s]').focus({ preventScroll:true });
 }
 function maybeBkNag(){
@@ -8225,8 +8315,7 @@ function tick(now){
   ring2Mat.opacity = Math.min(1, fxHex * 0.65 * pulse + fx.burst * 0.6);
   glowMat.opacity = Math.min(0.9, 0.1 + 0.35 * fxLevel + fx.burst * 0.5);
   pMat.opacity = Math.min(1, 0.06 + 0.3 * fxLevel + fx.burst * 0.6);
-  ring.rotation.z += dt * 0.25;
-  ring2.rotation.z -= dt * (0.15 + fx.burst * 3);
+  if (!reduce){ ring.rotation.z += dt * 0.25; ring2.rotation.z -= dt * (0.15 + fx.burst * 3); }
   if (!reduce){
     const speedUp = 1 + fx.burst * 6;
     for (let k = 0; k < P; k++){
