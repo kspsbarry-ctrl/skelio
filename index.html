@@ -30,7 +30,7 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261211n">
+<link rel="stylesheet" href="game.css?v=20261211o">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -127,8 +127,6 @@
     </div>
     <div class="wallet" id="wallet" title="孢子：開箱用的貨幣。每日簽到、任務、猜剪影、採孢子菇都能獲得。"><i class="ico" style="--i:url(assets/icons/icon-33.png)"></i><b id="spores">0</b><em id="sporeFly"></em></div>
     <div class="tools">
-      <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
-      <button class="tool" id="sumoBtn" type="button" title="甲蟲相撲（S）：讓收集到的甲蟲上場比力氣" aria-label="甲蟲相撲"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i><span>相撲</span><small id="sumoLeft"></small></button>
       <button class="tool" id="achBtn" type="button" title="每日任務與成就" aria-label="每日任務與成就"><i class="ico" style="--i:url(assets/icons/icon-27.png)"></i><span>任務</span><small id="achCount"></small></button>
       <button class="tool" id="breedBtn" type="button" title="飼育箱：從卵養到出土" aria-label="飼育箱"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>飼育</span><small id="breedCount"></small></button>
       <button class="tool gear" id="setBtn" type="button" title="設定" aria-label="設定" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>設定</span></button>
@@ -165,11 +163,15 @@
         <button class="pull" id="pull" type="button"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span class="p-t">開 箱</span><small id="pity"></small></button>
         <button class="rates-i" id="ratesBtn" type="button" title="機率說明" aria-label="機率說明">i</button>
       </div>
-      <button class="cab-btn" id="cabBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tray" title="打開標本櫃（C）">
-        <i class="cab-art" aria-hidden="true"><i class="cab-d"></i><i class="cab-d"></i></i>
-        <span class="cab-t">標本櫃<b id="cabCount"></b></span>
-        <span class="cab-new" id="cabNew" hidden>NEW</span>
-      </button>
+      <div class="tools navfoot">
+        <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
+        <button class="tool" id="sumoBtn" type="button" title="甲蟲相撲（S）：讓收集到的甲蟲上場比力氣" aria-label="甲蟲相撲"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i><span>相撲</span><small id="sumoLeft"></small></button>
+        <button class="cab-btn" id="cabBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tray" title="打開標本櫃（C）">
+          <i class="cab-art" aria-hidden="true"><i class="cab-d"></i><i class="cab-d"></i></i>
+          <span class="cab-t">標本櫃<b id="cabCount"></b></span>
+          <span class="cab-new" id="cabNew" hidden>NEW</span>
+        </button>
+      </div>
       <div class="tray" id="tray" role="dialog" aria-modal="true" aria-labelledby="cabTitle">
         <div class="dexhead">
           <button class="arrow" id="prev" type="button" aria-label="上一隻">‹</button>

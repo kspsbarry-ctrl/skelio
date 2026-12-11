@@ -1872,3 +1872,21 @@ html body.cab-on .hint{ opacity:0; }
 }
 .sumo[hidden]{ display:none; }
 body.sumo-on .toast{ top:auto; bottom:24px; }
+
+/* ══ 右下角一列：猜剪影、相撲兩塊木牌，接著小木櫃（高度對齊） ══ */
+html body .navfoot{ align-self:flex-end; align-items:stretch; justify-content:flex-end; gap:8px; width:auto; margin:0; order:initial; }
+html body .navfoot > .tool{ position:relative; flex-direction:column; justify-content:center; gap:3px; padding:6px 14px; min-width:66px; }
+html body .navfoot > .tool span{ display:inline !important; font-size:13px !important; letter-spacing:.14em; }
+html body .navfoot > .tool .ico{ width:22px; height:22px; }
+html body .navfoot > .tool small{ position:absolute; top:4px; right:5px; margin:0; height:auto; min-width:16px; padding:0 4px; font-size:11px; line-height:16px; border-radius:8px; text-align:center; }
+html body .navfoot > .tool small:empty{ display:none; }
+html body .navfoot > .cab-btn{ align-self:stretch; }
+@media (max-width:520px){
+  html body .navfoot{ gap:6px; }
+  html body .navfoot > .tool{ min-width:58px; padding:5px 10px; }
+  html body .navfoot > .tool span{ font-size:12px !important; letter-spacing:.06em; }
+}
+@media (max-height:520px){
+  html body .navfoot > .tool{ flex-direction:row; padding:5px 10px; }
+  html body .navfoot > .tool small{ position:static; }
+}
