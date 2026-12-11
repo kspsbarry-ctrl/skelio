@@ -2,7 +2,7 @@
 // 網頁本身（index.html、game.js、game.css、specimens.js）每次都先上網拿最新的，沒網路才用存著的，所以改版會馬上生效。
 // 模型網址都帶 ?v=版本號，換了版本號就會抓新的；圖片、圖示、lib/ 的程式先給存著的、同時在背景更新。
 // 高細節的 .br / .gz 檔很大，不存。要整批清掉舊存檔，把下面的 CACHE 換一個名字（例如 skelio-v2）。
-const CACHE = 'skelio-v1';
+const CACHE = 'skelio-v2';   // v2：木片材質、three.js 改放自己網站
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {

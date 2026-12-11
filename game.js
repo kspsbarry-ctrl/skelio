@@ -612,7 +612,7 @@ const backdrop = (function(){
   // 放在原本浮水印的位置，畫在地面之上、小島之下
   const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), solidCutout(new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false })));
   new THREE.TextureLoader().load('assets/kv/beetle-grey-px.png', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; emb.material.map = null; emb.material.alphaMap = null;
-    const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cg = cv.getContext('2d'); cg.drawImage(im, 0, 0);
+    const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cg = cv.getContext('2d', { willReadFrequently:true }); cg.drawImage(im, 0, 0);
     const d = cg.getImageData(0, 0, cv.width, cv.height); for (let k = 0; k < d.data.length; k += 4){ const v = d.data[k + 3] > 100 ? 255 : 0; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } cg.putImageData(d, 0, 0);
     const ct = new THREE.CanvasTexture(cv); ct.magFilter = ct.minFilter = THREE.NearestFilter; ct.generateMipmaps = false;
     emb.material.alphaMap = ct; emb.material.needsUpdate = true; emb.visible = true; });
@@ -1587,6 +1587,9 @@ function renderDex(){
     const dot = card.querySelector('.dot');
     dot.hidden = !(has && !save.seen[k]);
     card.classList.toggle('gold', has && level(i) >= 4);
+    // 還沒收集的卡片：剪影顏色依系列不同（鍬形蟲綠、兜蟲琥珀、奇珍紫）
+    const ser = SERIES.find(x => x.codes.includes(spec.code));
+    card.style.setProperty('--ser', ser ? { stag:'#8fae68', rhino:'#c49a5a', odd:'#a08cc0' }[ser.id] || '' : '');
     card.classList.toggle('shiny', has && !!save.shiny[k]);
   });
   $('cabNew').hidden = !specimens.some((spec, i) => owned(i) && !save.seen[keyOf(spec)]);
@@ -2401,6 +2404,7 @@ function show(i, opts){
   if (i === active && !opts.force) return;
   if (highCtrl){ highCtrl.abort(); highCtrl = null; }
   active = i;
+  if (!opts.quiz && Math.abs(view.zoom - 1) > 0.02) partFocus = { theta:view.theta, phi:1.12, zoom:1, back:true };   // 換下一隻時，放大的鏡頭慢慢回到原本距離
   const spec = specimens[i];
   if (owned(i) && !save.seen[keyOf(spec)]){ save.seen[keyOf(spec)] = true; persist(); }
   if (owned(i) && !opts.quiz) bumpTask('view', keyOf(spec));
@@ -2491,6 +2495,15 @@ let pulling = false, openCrate = null;
 let ringT0 = 0, ringOn = false;
 function ringPhase(){ return ((performance.now() - ringT0) / RING_MS) % 1; }
 const RING_HIT = 0.75;   // 縮到 1 倍的位置：2.2 - 1.6 × 0.75 = 1
+// 像素畫面用的圓圈：在小畫布上逐格畫出像素圓（實線＝縮小的光圈、虛線＝目標），放大時不柔化
+const PX_RING = (function(){
+  const make = (dash, thick) => { const n = 48, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#fff';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ const dx = x + 0.5 - n / 2, dy = y + 0.5 - n / 2, r = Math.hypot(dx, dy);
+      if (r <= n / 2 - 0.5 && r > n / 2 - 0.5 - thick && (!dash || Math.floor((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2) * 24) % 2 === 0)) g.fillRect(x, y, 1, 1); }
+    return 'url(' + c.toDataURL() + ')'; };
+  try { document.documentElement.style.setProperty('--px-ring', make(false, 2)); document.documentElement.style.setProperty('--px-ring-dash', make(true, 2)); document.documentElement.style.setProperty('--px-ring-band', make(false, 5)); } catch (e){}
+  return true;
+})();
 function ringStart(){
   ringT0 = performance.now(); ringOn = true;
   const sh = $('tShrink'), goal = $('tGoal');
@@ -2511,8 +2524,8 @@ function ringJudge(){
 function showJudge(j){
   const el = $('judge');
   el.className = 'judge' + (j === 'perfect' ? ' perfect' : '');
-  el.textContent = j === 'perfect' ? '完美羽化！' : j === 'good' ? '不錯！' : '';
-  if (j === 'miss') return;
+  el.textContent = j === 'perfect' ? '完美羽化！' : j === 'good' ? '不錯！' : '差一點…';
+  if (j === 'miss'){ el.classList.add('miss'); void el.offsetWidth; el.classList.add('go'); tone(330, 0, 0.16, 'triangle', 0.035); return; }
   void el.offsetWidth; el.classList.add('go');
   if (j === 'perfect'){ [1047, 1319, 1568, 2093].forEach((fq, k) => tone(fq, k * 0.05, 0.35, 'sine', 0.05)); buzz([20, 40, 30]); }
   else tone(988, 0, 0.18, 'sine', 0.05);
@@ -3390,7 +3403,7 @@ function pupaSkin(name){
 function buzz(p){ if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); }
 /* 開箱前的土層：3D 土塊蓋住蛹室，手指撥到的土塊會飛出去，撥開的比例就是進度 */
 const soil = (function(){
-  const NEED = 0.6;   // 撥掉六成土塊就算挖開，剩下的會自己炸開
+  const NEED = 0.45;   // 撥掉四成半土塊就算挖開（原本六成要撥很久），剩下的會自己炸開
   let on = false, onProg = null, last = null, lastBuzz = 0, auto = 0, autoT = 0;
   function progress(){ return Math.min(1, Math.max(pupa3d.coverFrac() / NEED, auto)); }
   function report(){
@@ -3432,7 +3445,7 @@ const soil = (function(){
     const dx = e.clientX - last.x, dy = e.clientY - last.y, d = Math.hypot(dx, dy);
     if (d < 4) return;
     const steps = Math.ceil(d / 14), from = last;
-    for (let k = 1; k <= steps && on; k++) pupa3d.digAt(from.x + dx * k / steps, from.y + dy * k / steps, 22, dx / steps, dy / steps);
+    for (let k = 1; k <= steps && on; k++) pupa3d.digAt(from.x + dx * k / steps, from.y + dy * k / steps, 28, dx / steps, dy / steps);
     if (!last) return;
     // 挖過六成後，一直在已經挖空的地方刷也要有進度：不然剩下零星土塊找不到，又因為手指一直在動、自動鬆落不會開始，就卡在「快挖開了」
     const p0 = progress();
@@ -3842,9 +3855,12 @@ function showResult(results, best){
   }
   html += '<div class="rc-state' + (stateNew ? ' new' : '') + (multi ? ' wait' : '') + '" id="rcState">' + state.split(' · ').map(x => '<span>' + esc(x) + '</span>').join('<i aria-hidden="true">·</i>') + '</div>'
     + '<div class="rc-btns">' + (multi ? '<button class="btn go" id="rcFlipAll" type="button">全部翻開</button>' : '')
+    + (!multi && best.isNew && best.stage === 'adult' ? '<button class="btn" id="rcShare" type="button">分享</button>' : '')
     + '<button class="btn" id="rcAgain" type="button"' + (multi ? ' hidden' : '') + '>' + (multi ? '再十連' : '再抽一次') + '</button><button class="btn' + (multi ? '' : ' go') + '" id="rcKeep" type="button">' + (multi || best.stage === 'adult' ? '收進圖鑑' : '收下') + '</button></div>';
   rcEl.innerHTML = html;
   flipRest = null;
+  // 抽到新種：結果卡上直接分享（先收進圖鑑、回到首頁，再做分享圖卡）
+  if ($('rcShare')) $('rcShare').addEventListener('click', () => { $('rcKeep').click(); setTimeout(() => $('share').click(), reduce ? 300 : 1800); });
   if (!multi && best.isNew){
     // 新種：先是一團黑色剪影，翻過來之後才「上色」，接著蓋上 NEW 印章
     rcEl.classList.add('fresh');
@@ -4087,6 +4103,20 @@ function addSpores(n, from){
   if (save.spores >= PULL_COST) $('quizBtn').classList.remove('glow');
 }
 
+/* ── 點孢子錢包：說明孢子可以從哪裡拿到 ── */
+{
+  const w = $('wallet'), pop = document.createElement('div');
+  pop.className = 'earn-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '怎麼拿到孢子');
+  pop.innerHTML = '<b>怎麼拿到孢子</b><ul><li><em>每日簽到</em>連續越多天越多</li><li><em>每日任務</em>做完還有寶箱</li><li><em>猜剪影</em>答對 +' + QUIZ_REWARD + '，每天 ' + QUIZ_DAILY + ' 次</li><li><em>孢子菇</em>展台邊長出來時點一下</li><li><em>委託</em>交出多的卵和成蟲</li><li><em>相撲</em>打贏有獎勵</li></ul><small>開箱一次 ' + PULL_COST + ' 孢子</small>';
+  document.body.appendChild(pop);
+  w.setAttribute('role', 'button'); w.tabIndex = 0; w.style.cursor = 'pointer';
+  const place = () => { const r = w.getBoundingClientRect(); pop.style.top = Math.round(r.bottom + 10) + 'px'; pop.style.left = Math.round(Math.min(innerWidth - pop.offsetWidth - 10, Math.max(10, r.left + r.width / 2 - pop.offsetWidth / 2))) + 'px'; };
+  const toggle = on => { pop.hidden = !on; if (on) place(); };
+  w.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); toggle(pop.hidden); });
+  w.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(pop.hidden); } });
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) toggle(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+}
 /* ── 每日簽到：連續天數越多，獎勵越多 ── */
 function dailyCheckIn(){
   const today = dayStr(0);
@@ -7998,6 +8028,7 @@ const PART_TEXT = {
 const PART_POS = { jaw:{ u:0.44, y:0.3, s:0 }, head:{ u:0.3, y:0.55, s:0 }, pronotum:{ u:0.14, y:0.8, s:0 }, elytra:{ u:-0.2, y:0.85, s:0 }, leg:{ u:0.05, y:0.15, s:0.45 } };
 const PART_KEYS = ['jaw', 'head', 'pronotum', 'elytra', 'leg'];
 const partsEl = $('parts'), ptipEl = $('partTip');
+let shroomShy = 1;
 let partFocus = null, partOpen = '', partsFor = -1;
 function partInfo(spec){
   if (!spec || spec.parts === false) return null;
@@ -8056,6 +8087,11 @@ function closePart(quiet){
 }
 partsEl.addEventListener('click', e => { const b = e.target.closest('.pt'); if (b) openPart(b.dataset.k); });
 $('ptClose').addEventListener('click', () => { sfx.tap(); closePart(); });
+// Esc、或在展台空白處點一下（不是拖曳），也能關掉部位說明
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && partOpen && !document.body.classList.contains('modal-open')) closePart(); });
+{ let d0 = null;
+  stage.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => { if (partOpen && d0 && Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) < 6) closePart(); d0 = null; }); }
 function tickParts(now, dt){
   if (partFocus && !dragging){
     const k = 1 - Math.exp(-dt * 4);
@@ -8066,7 +8102,7 @@ function tickParts(now, dt){
     if (partFocus.back && Math.abs(view.zoom - 1) < 0.01) partFocus = null;
   }
   if (partOpen) lastInput = now;
-  const show = !!current && current.userData.dims && owned(active) && !quiz && !pulling && appear >= 1 && !revealSpin && partInfo(specimens[active]);
+  const show = !!current && current.userData.dims && owned(active) && !quiz && !pulling && appear >= 1 && !revealSpin && partInfo(specimens[active]) && !document.body.matches('.modal-open, .cab-on, .room-on, .sumo-on');
   partsEl.classList.toggle('off', !show);
   if (!show){ if (partOpen) closePart(true); return; }
   if (partsFor !== active || partsEl.dataset.lv !== String(level(active))){ buildParts(); partsEl.dataset.lv = level(active); }
@@ -8078,16 +8114,37 @@ function tickParts(now, dt){
     b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
     b.classList.toggle('back', out.dot(toCam) < 0);
     if (b.dataset.k === partOpen){
+      // 說明框放在標本外側：點在標本右半邊就往右放、左半邊就往左放，不要蓋住正在講的部位
       const tw = ptipEl.offsetWidth, th = ptipEl.offsetHeight;
-      const tx = Math.min(W - tw - 10, Math.max(10, x + 18)), ty = Math.min(H - th - 10, Math.max(70, y - th - 14));
+      _pv.copy(mid).project(camera); const cx = (_pv.x + 1) / 2 * W;
+      let tx, ty;
+      if (W < 600){ tx = (W - tw) / 2; const tb = document.querySelector('.ui .top'); ty = (tb ? tb.getBoundingClientRect().bottom : 70) + 8; }
+      else { tx = x >= cx ? Math.max(x + 40, cx + W * 0.12) : Math.min(x - tw - 40, cx - W * 0.12 - tw); ty = y - th / 2; }
+      tx = Math.min(W - tw - 10, Math.max(10, tx)); ty = Math.min(H - th - 10, Math.max(70, ty));
       ptipEl.style.transform = 'translate(' + tx.toFixed(0) + 'px,' + ty.toFixed(0) + 'px)';
     }
   });
   // 打光慢慢亮起來
   const want = save.lamp ? 0.85 : 0;
   headLight.intensity += (want - headLight.intensity) * Math.min(1, dt * 6);
+  // 打光時光源在鏡頭旁慢慢繞小圈，殼上的反光會跟著移動，比較像拿著燈在看標本
+  if (save.lamp && !reduce){ const t = now / 1000 * 0.5; headLight.position.set(0.6 + Math.sin(t) * 0.35, 0.8 + Math.cos(t * 0.7) * 0.2, Math.cos(t) * 0.3); }
   renderer.toneMappingExposure = 1.05 + headLight.intensity * 0.12;
 }
+// 鏡頭被放大、或轉到很高很低的角度時，右邊出現「回到原本視角」的小按鈕；展台上點兩下也可以
+const viewResetBtn = document.createElement('button');
+viewResetBtn.type = 'button'; viewResetBtn.className = 'view-reset'; viewResetBtn.hidden = true;
+viewResetBtn.setAttribute('aria-label', '回到原本視角'); viewResetBtn.title = '回到原本視角（點兩下展台也可以）';
+viewResetBtn.innerHTML = '<i aria-hidden="true">⟲</i><span>原本視角</span>';
+document.body.appendChild(viewResetBtn);
+function resetView(){ if (partOpen) closePart(true); partFocus = { theta:view.theta, phi:1.12, zoom:1, back:true }; sfx.tap(); }
+viewResetBtn.addEventListener('click', resetView);
+stage.addEventListener('dblclick', resetView);
+setInterval(() => {
+  const off = (Math.abs(view.zoom - 1) > 0.06 || Math.abs(view.phi - 1.12) > 0.3) && !partOpen && !quiz && !pulling && !document.body.matches('.modal-open, .cab-on, .room-on, .sumo-on, .quizzing');
+  if (viewResetBtn.hidden === off) viewResetBtn.hidden = !off;
+  document.body.classList.toggle('zoomed', view.zoom < 0.85);   // 推近時，本週主題和便利貼淡一點，不要壓到標本
+}, 300);
 function syncLamp(){ $('lamp').setAttribute('aria-pressed', save.lamp ? 'true' : 'false'); }
 $('lamp').addEventListener('click', () => { save.lamp = save.lamp ? 0 : 1; persist(); syncLamp(); sfx.tap(); toast(save.lamp ? '打光開啟：深色標本的細節更清楚' : '打光關閉', 1400); });
 syncLamp();
@@ -8186,7 +8243,9 @@ function tick(now){
       const age = (now - shroomBorn) / 1000, g = Math.min(1, age / 0.6);
       const grow = reduce ? 1 : 1 + 2.70158 * Math.pow(g - 1, 3) + 1.70158 * Math.pow(g - 1, 2);
       const fade = age > SHROOM_LIFE ? Math.max(0, 1 - (age - SHROOM_LIFE) / 1.5) : 1;
-      shroom.scale.setScalar(Math.max(0.001, 2.1 * grow * fade));
+      // 看部位特寫、或鏡頭推很近時，孢子菇縮小讓開，不要擋住標本
+      shroomShy += ((partOpen || view.zoom < 0.8 ? 0 : 1) - shroomShy) * Math.min(1, 0.016 * 8);
+      shroom.scale.setScalar(Math.max(0.001, 2.1 * grow * fade * shroomShy));
       tickShroom(now);
       shroomHalo.material.opacity = 0.3 + 0.2 * Math.sin(now / 300);
       if (fade <= 0) despawnShroom(now);
