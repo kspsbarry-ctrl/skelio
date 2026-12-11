@@ -22,17 +22,20 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 3D 程式庫和模型解壓程式在別的網域，先把連線建好，手機開頁少等幾個來回 -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <!-- 字體：Huninn 粉圓（中文、英文、數字、粗體都由它來）。原本另載的 M PLUS Rounded 1c 只用來補 ✓ 這類符號，
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261213e">
+<link rel="stylesheet" href="game.css?v=20261212a">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
-<!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
-<script defer src="lib/three/three.min.js"></script>
-<script defer src="lib/three/GLTFLoader.js"></script>
-<script defer src="lib/three/DRACOLoader.js"></script>
-<script defer src="lib/three/RoomEnvironment.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script defer src="lib/meshopt_decoder.js"></script>
 <script defer src="specimens.js"></script>
 </head>
@@ -57,93 +60,58 @@
   if (!cv || !cv.getContext) return;
   const g = cv.getContext('2d'), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   bt.classList.add('cv');
-  const W = 150, H = 210;
+  const W = 150, H = 210, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr);
   // 零件：[x, y, z, 半徑, 顏色, 群組]；y 往上，頭在上，腹面朝 +z
-  const P = [], C = { body:['#fbe6b6', '#e2ad62', '#9c6128'], pad:['#f6d79c', '#d39548', '#8a5420'], leg:['#e2b26e', '#a86a2c', '#5e3410'], dot:['#7a4a1c', '#5c3412', '#3e220a'], seam:['#d9a560', '#a8692c', '#6e3f16'] };
+  const P = [], C = { body:['#fbe6b6', '#e2ad62', '#9c6128'], pad:['#f2d39a', '#cf9550', '#8a5420'], leg:['#f0cf94', '#c98b48', '#7d4b1c'], dot:['#7a4a1c', '#5c3412', '#3e220a'], seam:['#f0cf94', '#cf9550', '#b0773a'] };
   const add = (x, y, z, r, c, grp) => P.push({ x, y, z, r, c, grp });
   for (let k = 0; k < 7; k++){ const r = 29 * (1 - k * 0.095), y = -4 - k * 9.5, z = k * k * 0.9; add(0, y, z, r, 'body', 'abd'); add(0, y - 4.7, z + 0.4, r * 0.93, 'seam', 'abd');   // 腹部一節一節（節和節之間顏色深一點）
-    if (k < 6) [-1, 1].forEach(s => add(s * r * 0.9, y, z + r * 0.3, 2.8, 'dot', 'abd')); }   // 氣孔
+    if (k < 6) [-1, 1].forEach(s => add(s * r * 0.9, y, z + r * 0.3, 1.8, 'dot', 'abd')); }   // 氣孔
   add(0, 14, 0, 30, 'body'); add(0, 24, -4, 26, 'body');            // 胸
-  add(0, 44, 7, 17, 'body', 'head');                                         // 頭
+  add(0, 44, 7, 17, 'body');                                         // 頭
   for (let k = 0; k < 9; k++){ const t = k / 8; add(0, 52 + t * 34, 10 + Math.sin(t * 2.2) * 9, 7 - t * 4.6, 'leg'); }   // 頭角往上彎
   for (let k = 0; k < 4; k++){ const t = k / 3; add(0, 30 + t * 6, -14 - t * 8, 6 - t * 3, 'leg'); }                    // 胸角
   [-1, 1].forEach(s => {
     for (let k = 0; k < 8; k++){ const t = k / 7; add(s * (15 - t * 6), 16 - t * 34, 19 + Math.sin(t * 3) * 3, 8.5 - t * 3, 'pad'); }   // 翅芽
     for (let p = 0; p < 3; p++) for (let k = 0; k < 5; k++){ const t = k / 4; add(s * (6 + p * 2.5 - t * 2), 30 - p * 9 - t * 13, 24 + p, 3 - t * 0.8, 'leg'); }   // 折在胸前的腳
   });
-  // 細節：複眼、口器、尾端的小鉤
-  [-1, 1].forEach(s => { add(s * 9, 44, 19, 4, 'pad'); add(s * 4, 36, 22, 2.6, 'leg'); });
-  add(0, -71, 7, 5, 'seam', 'abd'); add(0, -77, 7, 2.6, 'leg', 'abd');
-  // 像素風：先畫在 1/3 大小的小畫布，再把顏色壓成幾階（用 2×2 網點過渡）、外面描一圈深綠框，跟遊戲裡的 3D 像素畫面同一種感覺
-  const S = 3, w = W / S, h = H / S;
-  cv.width = w; cv.height = h; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-  const buf = document.createElement('canvas'); buf.width = w; buf.height = h; const bg = buf.getContext('2d');
-  const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  const RAMP = ['#fff4d6', '#f7dda6', '#eab86e', '#d0924b', '#aa6b2d', '#7d471b', '#51300f'].map(hex);
-  const lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, RL = RAMP.map(lum), INK = hex('#2b3d1f'), BAY = [0.125, 0.625, 0.875, 0.375];
-  const crumbs = Array.from({ length:22 }, (_, k) => ({ a:k * 2.4 + Math.random(), d:30 + Math.random() * 26, big:Math.random() < .35, s:Math.random() < .5 ? '#8a6a44' : '#6e5232' }));
-  const spores = Array.from({ length:12 }, () => ({ x:Math.random() * w, y:Math.random() * h, v:2 + Math.random() * 3, p:Math.random() * 6 }));
-  // 畫一隻像素蛹（只有蛹本體）到 out 畫布上；轉角 a、上下 bob、腹部扭動 tw、色階 ramp
-  function renderPupa(out, a, bob, tw, ramp){
-    const ca = Math.cos(a), sa = Math.sin(a), tilt = 0.18, ct = Math.cos(tilt), st = Math.sin(tilt), cx = W / 2, cy = H * 0.5;
-    const og = out.getContext('2d');
-    og.setTransform(1 / S, 0, 0, 1 / S, 0, 0); og.clearRect(0, 0, W, H);
+  const crumbs = Array.from({ length:26 }, (_, k) => ({ a:k * 2.4 + Math.random(), d:30 + Math.random() * 26, r:1.2 + Math.random() * 2.2, s:Math.random() < .5 ? '#8a6a44' : '#6e5232' }));
+  const spores = Array.from({ length:14 }, () => ({ x:Math.random() * W, y:Math.random() * H, v:6 + Math.random() * 10, r:1 + Math.random() * 1.6, p:Math.random() * 6 }));
+  let t0 = performance.now(), last = t0;
+  function frame(now){
+    if (bt.classList.contains('off')) return;
+    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    g.clearRect(0, 0, W, H);
+    const a = still ? 0.6 : t * 0.9, ca = Math.cos(a), sa = Math.sin(a), tilt = 0.18, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const cx = W / 2, cy = H * 0.52, bob = still ? 0 : Math.sin(t * 1.6) * 2;
+    // 偶爾扭一下腹部（真的蛹被打擾時就會這樣）
+    const tw = still ? 0 : Math.pow(Math.max(0, Math.sin(t * 0.9)), 10) * Math.sin(t * 14) * 0.22;
+    // 地上的影子和木屑
+    g.fillStyle = 'rgba(60,45,25,.16)'; g.beginPath(); g.ellipse(cx, cy + 88, 38, 8, 0, 0, Math.PI * 2); g.fill();
+    crumbs.forEach(c => { const x = Math.cos(c.a + a * 0.15) * c.d, z = Math.sin(c.a + a * 0.15) * c.d * 0.22; g.fillStyle = c.s; g.globalAlpha = 0.55 + z / 40; g.beginPath(); g.arc(cx + x, cy + 88 + z, c.r, 0, Math.PI * 2); g.fill(); });
+    g.globalAlpha = 1;
+    // 飄起來的孢子
+    spores.forEach(s => { if (!still){ s.y -= s.v * dt; s.x += Math.sin(t + s.p) * 0.15; } if (s.y < -4){ s.y = H + 4; s.x = Math.random() * W; }
+      g.fillStyle = 'rgba(127,168,60,' + (0.25 + 0.25 * Math.sin(t * 2 + s.p)) + ')'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, Math.PI * 2); g.fill(); });
     const pts = P.map(p => {
       let x = p.x, y = p.y, z = p.z;
       if (p.grp === 'abd'){ const k = Math.max(0, -y - 6) / 70, b = tw * k; x += Math.sin(b) * -y * 0.6; }
       const rx = x * ca + z * sa, rz = -x * sa + z * ca;
       const ry = y * ct - rz * st, rz2 = y * st + rz * ct, f = 260 / (260 - rz2);
-      return { sx:cx + rx * f, sy:cy - (ry + bob) * f, z:rz2, r:p.r * f, c:C[p.c], dot:p.c === 'dot', line:p.grp === 'head' };
+      return { sx:cx + rx * f, sy:cy - (ry + bob) * f, z:rz2, r:p.r * f, c:C[p.c], dot:p.c === 'dot' };
     }).sort((u, v) => u.z - v.z);
     pts.forEach(p => {
       if (p.dot && p.z < 4) return;
-      const gr = og.createRadialGradient(p.sx - p.r * 0.35, p.sy - p.r * 0.4, p.r * 0.1, p.sx, p.sy, p.r);
+      const gr = g.createRadialGradient(p.sx - p.r * 0.35, p.sy - p.r * 0.4, p.r * 0.1, p.sx, p.sy, p.r);
       gr.addColorStop(0, p.c[0]); gr.addColorStop(0.62, p.c[1]); gr.addColorStop(1, p.c[2]);
-      og.fillStyle = gr; og.beginPath(); og.arc(p.sx, p.sy, Math.max(p.r, S * 0.7), 0, Math.PI * 2); og.fill();
-      if (p.line && p.r > S * 1.2){ og.strokeStyle = '#6a3c14'; og.lineWidth = S; og.stroke(); }   // 頭的內描邊，跟胸分開
+      g.fillStyle = gr; g.beginPath(); g.arc(p.sx, p.sy, p.r, 0, Math.PI * 2); g.fill();
     });
-    // 壓色 + 網點 + 描邊
-    const im = og.getImageData(0, 0, w, h), d = im.data, solid = new Uint8Array(w * h);
-    for (let i = 0; i < w * h; i++) solid[i] = d[i * 4 + 3] > 110 ? 1 : 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-      const i = y * w + x, o = i * 4;
-      if (!solid[i]){
-        const edge = (x > 0 && solid[i - 1]) || (x < w - 1 && solid[i + 1]) || (y > 0 && solid[i - w]) || (y < h - 1 && solid[i + w]);
-        if (edge){ d[o] = INK[0]; d[o + 1] = INK[1]; d[o + 2] = INK[2]; d[o + 3] = 255; } else d[o + 3] = 0;
-        continue;
-      }
-      const L = lum([d[o], d[o + 1], d[o + 2]]);
-      let k = 0; while (k < RL.length - 2 && L < RL[k + 1]) k++;
-      const f = Math.max(0, Math.min(1, ((RL[k] - L) / (RL[k] - RL[k + 1]) - 0.3) * 2.5)), c = ramp[f > BAY[(y & 1) * 2 + (x & 1)] ? k + 1 : k];   /* 只在兩階中間的窄帶打網點 */
-      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
-    }
-    og.putImageData(im, 0, 0);
-  }
-  // 給遊戲用：畫一張靜止的像素蛹（例如圖鑑全收集的金色蛹）
-  window.SKELIO_PUPA = (cvs, rampHex, a) => { cvs.width = w; cvs.height = h; renderPupa(cvs, a == null ? 0.5 : a, 0, 0, rampHex ? rampHex.map(hex) : RAMP); };
-  let t0 = performance.now(), last = t0;
-  function frame(now){
-    if (bt.classList.contains('off')) return;
-    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const a = still ? 0.6 : t * 0.9, cx = W / 2, cy = H * 0.5, bob = still ? 0 : Math.round(Math.sin(t * 1.6) * 1.2) * S;   // 上下浮動一次跳一整格像素
-    const tw = still ? 0 : Math.pow(Math.max(0, Math.sin(t * 0.9)), 10) * Math.sin(t * 14) * 0.22;
-    renderPupa(buf, a, bob, tw, RAMP);
-    // 畫到畫面上：影子（網點）、木屑、孢子都是一格一格的像素
-    g.clearRect(0, 0, w, h);
-    const gx = Math.round(w / 2), gy = Math.round((cy + 86) / S);
-    g.fillStyle = 'rgba(60,45,25,.28)';
-    for (let y = -3; y <= 3; y++) for (let x = -14; x <= 14; x++) if ((x * x) / 196 + (y * y) / 9 <= 1 && ((x + y) & 1)) g.fillRect(gx + x, gy + y, 1, 1);
-    crumbs.forEach(c => { const x = Math.cos(c.a + a * 0.15) * c.d, z = Math.sin(c.a + a * 0.15) * c.d * 0.22; g.fillStyle = c.s; g.globalAlpha = 0.6 + z / 40;
-      g.fillRect(Math.round((cx + x) / S), Math.round((cy + 86 + z) / S), c.big ? 2 : 1, 1); });
-    g.globalAlpha = 1;
-    spores.forEach(s => { if (!still){ s.y -= s.v * dt; s.x += Math.sin(t + s.p) * 0.05; } if (s.y < -2){ s.y = h + 2; s.x = Math.random() * w; }
-      g.fillStyle = 'rgba(127,168,60,' + (0.35 + 0.3 * Math.sin(t * 2 + s.p)).toFixed(2) + ')'; g.fillRect(Math.round(s.x), Math.round(s.y), 1, 1); });
-    g.drawImage(buf, 0, 0);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();
 </script>
+<img class="emblem" src="assets/kv/beetle-grey-px.png" alt="" aria-hidden="true">
 <div id="stage"></div>
 <div class="label" id="label" aria-hidden="true"></div>
 <div class="parts" id="parts" aria-label="標本部位"></div>
@@ -159,6 +127,7 @@
     </div>
     <div class="wallet" id="wallet" title="孢子：開箱用的貨幣。每日簽到、任務、猜剪影、採孢子菇都能獲得。"><i class="ico" style="--i:url(assets/icons/icon-33.png)"></i><b id="spores">0</b><em id="sporeFly"></em></div>
     <div class="tools">
+      <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
       <button class="tool" id="achBtn" type="button" title="每日任務與成就" aria-label="每日任務與成就"><i class="ico" style="--i:url(assets/icons/icon-27.png)"></i><span>任務</span><small id="achCount"></small></button>
       <button class="tool" id="breedBtn" type="button" title="飼育箱：從卵養到出土" aria-label="飼育箱"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>飼育</span><small id="breedCount"></small></button>
       <button class="tool gear" id="setBtn" type="button" title="設定" aria-label="設定" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>設定</span></button>
@@ -195,31 +164,21 @@
         <button class="pull" id="pull" type="button"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span class="p-t">開 箱</span><small id="pity"></small></button>
         <button class="rates-i" id="ratesBtn" type="button" title="機率說明" aria-label="機率說明">i</button>
       </div>
-      <div class="tools navfoot">
-        <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
-        <button class="tool" id="sumoBtn" type="button" title="甲蟲相撲（S）：讓收集到的甲蟲上場比力氣" aria-label="甲蟲相撲"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i><span>相撲</span><small id="sumoLeft"></small></button>
-        <button class="cab-btn" id="cabBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tray" title="打開標本櫃（C）">
-          <i class="cab-art" aria-hidden="true"><i class="cab-d"></i><i class="cab-d"></i></i>
-          <span class="cab-t">標本櫃<b id="cabCount"></b></span>
-          <span class="cab-new" id="cabNew" hidden>NEW</span>
-        </button>
-      </div>
-      <div class="tray" id="tray" role="dialog" aria-modal="true" aria-labelledby="cabTitle">
+      <div class="tray">
         <div class="dexhead">
           <button class="arrow" id="prev" type="button" aria-label="上一隻">‹</button>
-          <span class="dh-t" id="cabTitle">標本櫃<b id="navCount"></b></span>
+          <span class="dh-t">標本櫃<b id="navCount"></b></span>
           <button class="cur-chip" id="curator" type="button"></button>
           <button class="arrow" id="next" type="button" aria-label="下一隻">›</button>
         </div>
         <div class="cards" id="cards"></div>
-        <button class="cab-close" id="cabClose" type="button" aria-label="關上標本櫃" title="關上（Esc）">✕</button>
       </div>
     </div>
   </div>
 </div>
 
 <div class="status" id="status">LOADING</div>
-<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · S 相撲 · C 標本櫃</div>
+<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影</div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="srSay" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -228,50 +187,6 @@
   <div class="q-sub" id="qSub"></div>
   <div class="q-opts" id="qOpts"></div>
   <button class="btn q-quit" id="qQuit" type="button">離開</button>
-</div>
-
-<div class="sumo" id="sumo" role="dialog" aria-modal="true" aria-labelledby="smTitle" aria-hidden="true" hidden>
-  <div class="sm-tap" id="smTap"></div>
-  <div class="sm-topbar" id="smTopBar">
-    <button class="sm-back" id="smQuit" type="button" aria-label="離開">‹<span>離開</span></button>
-    <b class="sm-title" id="smTitle"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i>甲蟲相撲 <span id="smTitleSub">道場</span></b>
-    <span class="sm-wallet" id="smWallet"></span>
-  </div>
-  <div class="sm-load" id="smLoad" hidden><i></i>甲蟲上場中…</div>
-  <div class="sm-pick" id="smPick">
-    <div class="sm-ladder" id="smLadder"></div>
-    <div class="sm-vs" id="smVs"><div class="sm-plate me" id="smVsMe"></div><b class="sm-vsx">VS</b><div class="sm-plate foe" id="smVsFoe"></div></div>
-    <div class="sm-dock" id="smDockPick">
-      <div class="sm-label">選一隻甲蟲上場<small id="smDaily"></small></div>
-      <div class="sm-roster" id="smRoster"></div>
-      <div class="sm-go"><button class="btn go" id="smStart" type="button">開戰</button><button class="btn sm-dare" id="smDare" type="button" title="把你選的這隻做成連結傳給朋友，他打開就能跟牠對戰">下挑戰書<small>傳給朋友</small></button></div>
-      <p class="sm-rule">招式互相剋制：<b class="mv-lift">挑</b> 剋 <b class="mv-pinch">夾</b>、<b class="mv-pinch">夾</b> 剋 <b class="mv-push">推</b>、<b class="mv-push">推</b> 剋 <b class="mv-lift">挑</b>。看對手的架勢出招，抓準時機發力，把牠推下木頭！</p>
-    </div>
-  </div>
-  <div class="sm-fight" id="smFight" hidden>
-    <div class="sm-hud" id="smHud">
-      <div class="sm-plate me" id="smMePl"></div>
-      <div class="sm-mid"><span class="sm-round" id="smRound"></span><span class="sm-pips" id="smPips"></span><div class="sm-meter" aria-hidden="true"><i id="smMeter"></i></div></div>
-      <div class="sm-plate foe" id="smFoePl"></div>
-    </div>
-    <div class="sm-pop" id="smPop" aria-hidden="true"></div>
-    <div class="sm-dock" id="smDockFight">
-      <p class="sm-say" id="smSay" aria-live="polite"></p>
-      <div class="sm-moves" id="smMoves" hidden>
-        <button type="button" class="sm-mv mv-lift" data-mv="lift"><kbd>1</kbd><b>挑</b><small>剋 夾</small></button>
-        <button type="button" class="sm-mv mv-pinch" data-mv="pinch"><kbd>2</kbd><b>夾</b><small>剋 推</small></button>
-        <button type="button" class="sm-mv mv-push" data-mv="push"><kbd>3</kbd><b>推</b><small>剋 挑</small></button>
-      </div>
-      <div class="sm-timing" id="smTiming" hidden>
-        <div class="sm-track"><i class="sm-zone"></i><i class="sm-perfect"></i><i class="sm-cur" id="smCur"></i></div>
-        <small>指針到中間時點畫面任何地方（或按空白鍵）發力！</small>
-      </div>
-    </div>
-    <div class="sm-end" id="smEnd" hidden>
-      <div class="sm-res" id="smRes"></div>
-      <div class="sm-endbtns"><button class="btn go" id="smAgain" type="button">再來一場</button><button class="btn" id="smShare" type="button">分享戰績</button><button class="btn" id="smBack" type="button">回道場</button></div>
-    </div>
-  </div>
 </div>
 
 <div class="modal" id="ratesModal" aria-hidden="true">
@@ -382,13 +297,13 @@
 
 <div class="modal" id="doneModal" aria-hidden="true">
   <div class="sheet done-sheet" role="dialog" aria-label="圖鑑完成">
-    <div class="done-ring" id="doneRing"><svg class="done-pupa" viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg><canvas class="done-pupa px-pupa" id="donePupa" aria-hidden="true"></canvas></div>
+    <div class="done-ring" id="doneRing"><svg class="done-pupa" viewBox="0 0 160 230" aria-hidden="true"><use href="#pupaArt"/></svg></div>
     <b class="done-title">圖鑑完成！</b>
     <p class="m-sub" id="doneText"></p>
     <button class="btn go" id="doneClose" type="button">太棒了</button>
   </div>
 </div>
 
-<script defer src="game.js?v=20261213g"></script>
+<script defer src="game.js?v=20261212a"></script>
 </body>
 </html>

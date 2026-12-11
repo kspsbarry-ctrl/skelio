@@ -543,100 +543,12 @@ function slabLayer(y, mat){
   scene.add(m);
 }
 // 側面：同一張圖疊幾層深色，做出木片的厚度
-// 鏤空（alphaTest）過關的像素一律輸出不透明：不然邊緣會帶著 0.6 之類的透明度寫進畫布，合成時變成白點、藍點
-function solidCutout(m){ m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n\tdiffuseColor.a = 1.0;'); }; return m; }
-const slabSide = solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, color:0x3a5220, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide }));
+const slabSide = new THREE.MeshBasicMaterial({ map:ringTex, color:0x3a5220, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide });
 for (let k = 1; k <= 9; k++) slabLayer(-SLAB_T * k / 9, slabSide);
-slabLayer(0, solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMapped:false })));
+slabLayer(0, new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMapped:false }));
 
 // 模型底下的柔和陰影（落在木片上）
 flatDisc(3.4, new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(30,45,15,0.45)'], [1, 'rgba(30,45,15,0)']]), transparent:true, depthWrite:false }), 0.01);
-
-/* ── 背景：跟開箱同一片森林的遠景。天空圓頂、淡入地平線的草地、遠方一圈霧中樹影。
-   不開全場的霧（不然標本也會變淡），樹影的顏色直接先混好天空色 ── */
-function bakeGroup(root){
-  root.updateMatrixWorld(true);
-  const buckets = new Map(), out = new THREE.Group();
-  root.traverse(o => {
-    if (!o.isMesh) return;
-    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); g.applyMatrix4(o.matrixWorld);
-    if (!buckets.has(o.material)) buckets.set(o.material, []);
-    buckets.get(o.material).push(g);
-  });
-  buckets.forEach((gs, m) => {
-    let n = 0; gs.forEach(g => { n += g.attributes.position.count; });
-    const pos = new Float32Array(n * 3); let k = 0;
-    gs.forEach(g => { pos.set(g.attributes.position.array, k * 3); k += g.attributes.position.count; g.dispose(); });
-    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    out.add(new THREE.Mesh(bg, m));
-  });
-  return out;
-}
-const backdrop = (function(){
-  const g = new THREE.Group(), HZ = new THREE.Color(0xe4e9d0);
-  const C = h => new THREE.Color(h);
-  // 天空
-  const sky = new THREE.SphereGeometry(70, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), sp = sky.attributes.position, sc = [];
-  const top = C(0xb2d2bb), mid = C(0xd4e3c9), c = new THREE.Color();
-  for (let k = 0; k < sp.count; k++){ const h = Math.max(0, sp.getY(k) / 70); if (h < 0.1) c.copy(HZ).lerp(mid, h / 0.1); else c.copy(mid).lerp(top, Math.min(1, (h - 0.1) / 0.6)); sc.push(c.r, c.g, c.b); }
-  sky.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
-  const skyM = new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide, depthWrite:false, toneMapped:false }));
-  skyM.renderOrder = -10; g.add(skyM);
-  // 地面：木片周圍是柔和的草地，越遠越淡，最後融進地平線
-  const gr = new THREE.CircleGeometry(68, 64, 0, Math.PI * 2); gr.rotateX(-Math.PI / 2);
-  const gp = gr.attributes.position, gc = [], near = C(0xbfd29c), far = C(0xd3dfb8);
-  for (let k = 0; k < gp.count; k++){ const r = Math.hypot(gp.getX(k), gp.getZ(k)); if (r < 18) c.copy(near).lerp(far, r / 18); else c.copy(far).lerp(HZ, Math.min(1, (r - 18) / 30)); gc.push(c.r, c.g, c.b); }
-  gr.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-  const ground = new THREE.Mesh(gr, new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:false }));
-  ground.position.y = -SLAB_T - 0.03; g.add(ground);
-  // 遠方的樹影：兩圈，越遠越淡
-  const trees = new THREE.Group();
-  const crown = new THREE.IcosahedronGeometry(1, 1), cp = crown.attributes.position;
-  for (let k = 0; k < cp.count; k++){ const x = cp.getX(k), y = cp.getY(k), z = cp.getZ(k), n = 1 + 0.12 * Math.sin(x * 5.3 + z * 3.1) * Math.cos(y * 4.7 - x * 2.3); cp.setXYZ(k, x * n, y * n, z * n); }
-  const trunkG = new THREE.CylinderGeometry(0.35, 0.55, 1, 6);
-  [[42, 0.6, 40], [56, 0.76, 52]].forEach(([R, fog, n]) => {
-    const mk = h => new THREE.MeshBasicMaterial({ color:C(h).lerp(HZ, fog), toneMapped:false });
-    const leaf = [mk(0x5f8a45), mk(0x77a055), mk(0x4f7a3a)], bark = mk(0x6e5a40);
-    for (let k = 0; k < n; k++){
-      const a = k / n * Math.PI * 2 + Math.sin(k * 7.1) * 0.08, r = R + Math.sin(k * 3.3) * 3, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const h = 1.6 + (Math.sin(k * 5.7) + 1) * 1.2, s = 3 + (Math.cos(k * 2.9) + 1) * 1.3;   // 樹幹短、樹冠大，遠看是一整排林線
-      const t = new THREE.Mesh(trunkG, bark); t.scale.set(1, h, 1); t.position.set(x, h / 2 - SLAB_T, z); trees.add(t);
-      for (let b = 0; b < 3; b++){
-        const cm = new THREE.Mesh(crown, leaf[(k + b) % 3]); cm.scale.setScalar(s * (1 - b * 0.22));
-        cm.position.set(x + Math.sin(k + b * 2) * s * 0.55, h + s * 0.5 + b * s * 0.6 - SLAB_T, z + Math.cos(k * 1.3 + b) * s * 0.4); trees.add(cm);
-      }
-    }
-  });
-  g.add(bakeGroup(trees));
-  // 原本那隻展翅的大蟲：用跟草地同一種材質（一樣會被像素化、打網點），顏色深一點，像印在背景上的圖案。
-  // 放在原本浮水印的位置，畫在地面之上、小島之下
-  const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), solidCutout(new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false })));
-  new THREE.TextureLoader().load('assets/kv/beetle-grey-px.png', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; emb.material.map = null; emb.material.alphaMap = null;
-    const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cg = cv.getContext('2d'); cg.drawImage(im, 0, 0);
-    const d = cg.getImageData(0, 0, cv.width, cv.height); for (let k = 0; k < d.data.length; k += 4){ const v = d.data[k + 3] > 100 ? 255 : 0; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } cg.putImageData(d, 0, 0);
-    const ct = new THREE.CanvasTexture(cv); ct.magFilter = ct.minFilter = THREE.NearestFilter; ct.generateMipmaps = false;
-    emb.material.alphaMap = ct; emb.material.needsUpdate = true; emb.visible = true; });
-  emb.visible = false; emb.renderOrder = -8; emb.frustumCulled = false; ground.renderOrder = -9;
-  g.add(emb); g.userData.emb = emb;
-  scene.add(g);
-  return g;
-})();
-const _ea = new THREE.Vector3(), _eb = new THREE.Vector3();
-function placeEmblem(){
-  const e = backdrop.userData.emb; if (!e.visible) return;
-  e.material.visible = !quiz;   // 猜剪影時藏起來，背景的大蟲剪影會跟題目搞混
-  const W = innerWidth, H = innerHeight, phone = W / H < 0.9;
-  const ny = 1 - 2 * (phone ? 0.24 : 0.47), hw = Math.min(phone ? 0.92 : 0.78, 760 / W, 0.72 * H * 174 / 137 / W);   // 橫放手機不要比畫面高   // 跟原本浮水印一樣的位置、大小
-  camera.updateMatrixWorld();
-  _ea.set(0, 0, 0).project(camera); const nx = isFinite(_ea.x) ? Math.max(-0.6, Math.min(0.6, _ea.x)) : 0;   // 左右對齊小島（橫放手機的小島在左半邊）
-  _ea.set(nx - hw, ny, 0.5).unproject(camera); _eb.set(nx + hw, ny, 0.5).unproject(camera);
-  const w = _ea.distanceTo(_eb);
-  e.position.copy(_ea).add(_eb).multiplyScalar(0.5); e.quaternion.copy(camera.quaternion);
-  const br = reduce ? 0 : Math.sin(performance.now() / 1000 * 0.9);   // 很慢地一張一合，像在呼吸
-  e.scale.set(w * (1 + br * 0.03), w * 137 / 174 * (1 - br * 0.01), 1);
-  e.material.color.copy(EMB_BASE).lerp(fx.color, 0.14);   // 帶一點目前標本稀有度的顏色
-}
-const EMB_BASE = new THREE.Color(0xadc28c);
 
 /* ── 稀有度光效：木片周圍的地面光暈、光圈、上升光點 ── */
 const fx = { color:new THREE.Color(RARITY.R.color), burst:0, level:0.4, hex:0 };
@@ -804,7 +716,6 @@ function makeOne(o){
 const shroomBody = new THREE.Group(); shroom.add(shroomBody);
 let shroomParts = [], shroomSpores = null, shroomKind = '';
 const SHROOM_KINDS = ['single', 'cluster', 'parasol', 'family', 'cluster', 'single'];
-let myceliumMat = null, leafMat3 = null, bladeGeo3 = null;
 function buildShroom(gold){
   shroomBody.traverse(o => { if (o.geometry && !Object.values(bodyGeo).includes(o.geometry)) o.geometry.dispose(); });
   while (shroomBody.children.length) shroomBody.remove(shroomBody.children[0]);
@@ -847,20 +758,6 @@ function buildShroom(gold){
     m.scale.set(s * rnd(1, 1.6), s * (moss ? 0.5 : 0.8), s * rnd(1, 1.6));
     m.position.set(Math.cos(a) * d, s * 0.2, Math.sin(a) * d); m.rotation.y = rnd(0, 6);
     shroomBody.add(m);
-  }
-  // 根部往外爬的白色菌絲、一片落葉、幾根小草
-  const hyM = myceliumMat || (myceliumMat = new THREE.MeshStandardMaterial({ color:lin(0xf3efe2), roughness:0.9 }));
-  for (let k = 0; k < 9; k++){
-    const a = k / 9 * 6.28 + rnd(-0.3, 0.3), L = rnd(0.12, 0.22), pts = [];
-    for (let t = 0; t <= 4; t++){ const u = t / 4; pts.push(new THREE.Vector3(Math.cos(a + Math.sin(u * 5 + k) * 0.25) * (0.03 + L * u), 0.004, Math.sin(a + Math.sin(u * 5 + k) * 0.25) * (0.03 + L * u))); }
-    shroomBody.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.0028 * (1 - k % 3 * 0.2), 4), hyM));
-  }
-  const lf = new THREE.Mesh(new THREE.CircleGeometry(0.05, 7), leafMat3 || (leafMat3 = new THREE.MeshStandardMaterial({ color:lin(0xb9803e), roughness:1, side:THREE.DoubleSide })));
-  lf.scale.set(1, 0.5, 1); lf.rotation.set(-Math.PI / 2 + 0.15, 0, rnd(0, 6)); lf.position.set(rnd(-0.18, -0.12), 0.006, rnd(0.04, 0.14)); shroomBody.add(lf);
-  for (let k = 0; k < 6; k++){
-    const b = new THREE.Mesh(bladeGeo3 || (bladeGeo3 = new THREE.ConeGeometry(0.004, 0.09, 3).translate(0, 0.045, 0)), mossMat);
-    const a = rnd(0, 6.28), d = rnd(0.12, 0.19); b.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); b.rotation.set(rnd(-0.4, 0.4), 0, rnd(-0.4, 0.4)); b.scale.y = rnd(0.7, 1.4);
-    shroomBody.add(b);
   }
   // 從傘底慢慢飄出來的孢子
   const N = 26, sp = new Float32Array(N * 3);
@@ -973,7 +870,7 @@ const packedModel = { '巨扁.glb':21, '婆羅洲南洋大兜蟲.glb':20, '龍�
 const gltfLoader = new THREE.GLTFLoader();
 if (THREE.DRACOLoader){
   const draco = new THREE.DRACOLoader();
-  draco.setDecoderPath('lib/draco/');
+  draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
   gltfLoader.setDRACOLoader(draco);
   draco.preload();   // 解壓程式跟第一隻模型同時下載，不用等模型下載完才開始抓
 }
@@ -1177,14 +1074,13 @@ function updateCamera(){
 }
 // 手機直式：如果標本比畫面寬，把鏡頭拉遠到放得下（左右各留一點邊）
 // 手機直式：把標本放進「上方工具列」和「下方資訊」之間的空白，盡量放大
-const PHONE_CY = 0.58;   // 標本在「上方工具列～下方資訊」之間的位置（0 = 最上、1 = 最下）；再往下（0.64）小手機上展台底部會壓到下方文字
 function fitPhone(){
   if (!(camera.aspect < 0.9 && window.innerWidth < 600)) return;
   const w = window.innerWidth, h = window.innerHeight;
   const topEl = document.querySelector('.ui .top'), infoBox = document.getElementById('info');
-  const a0 = (topEl ? topEl.getBoundingClientRect().bottom : 90) + 44;   // 多留 44px：展台上的椰子樹比標本高，不留的話樹梢會蓋到上方的圖鑑數字
+  const a0 = (topEl ? topEl.getBoundingClientRect().bottom : 90) + 6;
   const a1 = Math.max(a0 + 180, (infoBox ? infoBox.getBoundingClientRect().top : h * 0.55) - 10);
-  camera.setViewOffset(w, h, 0, h / 2 - (a0 + (a1 - a0) * PHONE_CY), w, h);
+  camera.setViewOffset(w, h, 0, h / 2 - (a0 + (a1 - a0) * 0.58), w, h);
   camera.updateProjectionMatrix();
   if (!current || !current.userData.dims) return;
   const d = current.userData.dims, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -1203,22 +1099,11 @@ function resize(){
   const phone = portrait && w < 600;
   // 橫式原本 7.6，寬螢幕上木片會壓到左下文字；接近正方形的畫面再拉遠一些
   view.radius = phone ? 15.5 : portrait ? 13.4 : 9.2 * Math.max(1, 1.3 / camera.aspect);
-  // 橫式但右邊的開箱按鈕和標本櫃伸到畫面中間（小視窗、手機橫拿）：標本改放在左邊空出來的地方
-  let offX = 0;
-  const navEl = !portrait && document.querySelector('.ui .nav');
-  if (navEl){
-    const left = navEl.getBoundingClientRect().left;
-    if (left > 0 && left < w * 0.62){
-      offX = w / 2 - left / 2;                                  // 畫面中心移到「左邊空白」的中間
-      view.radius = 9.2 * Math.max(1, 1.3 / (camera.aspect * left / w));   // 依空白的寬度決定鏡頭距離
-    }
-  }
-  camera.setViewOffset(w, h, offX, phone ? h * 0.2 : portrait ? h * 0.17 : 0, w, h);
+  camera.setViewOffset(w, h, 0, phone ? h * 0.2 : portrait ? h * 0.17 : 0, w, h);
   camera.updateProjectionMatrix();
   fitPhone();
 }
 window.addEventListener('resize', resize);
-
 resize();
 
 let dragging = false, lastX = 0, lastY = 0, lastInput = 0;
@@ -1233,25 +1118,7 @@ function touched(){
   hintEl.classList.add('off');
 }
 const clampPhi = p => Math.min(1.5, Math.max(0.35, p));
-// 兩指縮放（手機）：記住每根手指，兩根手指時用距離變化來推近拉遠，這時不旋轉
-const fingers = new Map(); let pinch = null, pinchUsed = 0;
-function fingerGap(){ const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
-function dropFinger(e){ fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; if (!fingers.size) setTimeout(() => { pinchUsed = 0; }, 0); }
-// 手指放在 3D 畫面或標本身上的部位圓點都算（圓點不在畫布裡，所以在整個視窗上聽）
-addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'touch' || !e.target.closest || !e.target.closest('#stage, #parts')) return;
-  fingers.set(e.pointerId, { x:e.clientX, y:e.clientY });
-  if (fingers.size === 2){ pinch = { d:fingerGap(), z:view.zoom }; pinchUsed = 1; partFocus = null; dragging = false; }
-}, true);
-addEventListener('pointermove', e => {
-  if (!fingers.has(e.pointerId)) return;
-  fingers.set(e.pointerId, { x:e.clientX, y:e.clientY });
-  if (pinch && fingers.size >= 2){ view.zoom = Math.min(1.6, Math.max(0.45, pinch.z * pinch.d / fingerGap())); view.vTheta = view.vPhi = 0; touched(); }
-}, true);
-addEventListener('pointerup', dropFinger, true);
-addEventListener('pointercancel', dropFinger, true);
 stage.addEventListener('pointerdown', e => {
-  if (pinchUsed) return;
   dragging = true; lastX = e.clientX; lastY = e.clientY;
   view.vTheta = view.vPhi = 0;
   stage.classList.add('dragging');
@@ -1259,7 +1126,7 @@ stage.addEventListener('pointerdown', e => {
   touched();
 });
 stage.addEventListener('pointermove', e => {
-  if (!dragging || pinchUsed) return;
+  if (!dragging) return;
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   lastX = e.clientX; lastY = e.clientY;
   view.vTheta = -dx * 0.006;
@@ -1314,7 +1181,7 @@ function pickShroom(){
 }
 stage.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
 stage.addEventListener('pointerup', e => {
-  if (pinchUsed || Math.hypot(e.clientX - downX, e.clientY - downY) >= 8) return;   // 剛剛是兩指縮放，不算點擊
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 8) return;
   if (overShroom(e)) pickShroom(); else petBeetle(e);
 });
 /* ── 點一下展台上的標本：牠會跳一下、轉頭、抖一抖；連點會被惹毛 ── */
@@ -1361,25 +1228,6 @@ stage.addEventListener('wheel', e => {
 /* ── 介面 ── */
 const $ = id => document.getElementById(id);
 const infoEl = $('info'), cardsEl = $('cards'), detailBtn = $('detail'), shareBtn = $('share');
-/* ── 標本櫃：平常只是一個小木櫃圖示，點開才是一大塊標本櫃（點標本會關上、讓你看 3D）── */
-const trayEl = $('tray'), cabBtn = $('cabBtn'), cabScrim = document.createElement('div');
-cabScrim.className = 'cab-scrim';
-document.body.append(cabScrim, trayEl);   // 放到 .ui 外面，才能蓋滿整個畫面
-let cabOpen = false, cabBack = null;
-function setCab(on){
-  if (on === cabOpen) return;
-  cabOpen = on;
-  trayEl.classList.toggle('open', on); cabScrim.classList.toggle('on', on);
-  document.body.classList.toggle('cab-on', on);
-  cabBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
-  if (on){
-    cabBack = document.activeElement;
-    requestAnimationFrame(() => { const c = cardsEl.children[active]; if (c){ c.scrollIntoView({ block:'nearest' }); c.focus({ preventScroll:true }); } });
-  } else if (cabBack && cabBack.focus){ cabBack.focus({ preventScroll:true }); cabBack = null; }
-}
-cabBtn.addEventListener('click', () => { sfx.tap(); setCab(true); });
-$('cabClose').addEventListener('click', () => { sfx.tap(); setCab(false); });
-cabScrim.addEventListener('click', () => setCab(false));
 function fill(el, text){
   el.textContent = text || '';
   el.style.display = text ? '' : 'none';
@@ -1402,22 +1250,50 @@ function nextToast(){
   if (!t){ toasting = false; return; }
   toasting = true;
   hintEl.classList.add('off');
-  // 手機上工具列會換行變兩排：提示放在工具列下面，不要蓋住按鈕
-  const topBar = document.querySelector('.ui .top');
-  el.style.top = (innerWidth <= 520 && topBar && !document.body.classList.contains('modal-open') && !document.body.classList.contains('sumo-on')) ? Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px' : '';
-  // 相撲頁：放在道場列／對戰資訊下面，不要蓋住
-  if (document.body.classList.contains('sumo-on')){
-    let y = $('smTopBar').getBoundingClientRect().bottom;
-    ['smLadder', 'smHud'].forEach(id => { const e = $(id); if (e.offsetParent !== null) y = Math.max(y, e.getBoundingClientRect().bottom); });
-    el.style.top = Math.round(y + 12) + 'px';
-  }
-  // 有指定 top 時把 bottom 釘成 auto：不然中途打開視窗（.modal-open 會設 bottom）時，提示會被上下拉長成一大條
-  el.style.bottom = el.style.top ? 'auto' : '';
   el.textContent = t[0];
   el.classList.add('on');
   setTimeout(() => { el.classList.remove('on'); setTimeout(nextToast, 350); }, t[1]);
 }
 
+/* 首頁的標本便利貼可以拖到喜歡的位置：記在這台裝置上，點兩下回到原位；不會被拖出畫面 */
+{
+  const el = $('label'), KEY = 'skelio.labelPos';
+  let pos = { x:0, y:0 };
+  try { pos = Object.assign(pos, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e){}
+  const apply = () => { el.style.setProperty('--lx', pos.x + 'px'); el.style.setProperty('--ly', pos.y + 'px'); };
+  // 視窗變小時把便利貼推回畫面裡
+  const clamp = () => {
+    if (el.offsetParent === null) return;
+    const r = el.getBoundingClientRect(), m = 6;
+    let dx = 0, dy = 0;
+    if (r.left < m) dx = m - r.left; else if (r.right > innerWidth - m) dx = innerWidth - m - r.right;
+    if (r.top < 60) dy = 60 - r.top; else if (r.bottom > innerHeight - m) dy = innerHeight - m - r.bottom;
+    if (dx || dy){ pos.x += dx; pos.y += dy; apply(); }
+  };
+  apply(); requestAnimationFrame(clamp);
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.stopPropagation(); e.preventDefault();
+    drag = { id:e.pointerId, sx:e.clientX, sy:e.clientY, ox:pos.x, oy:pos.y, moved:false };
+    el.classList.add('dragging'); try { el.setPointerCapture(e.pointerId); } catch (err){}
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    pos.x = drag.ox + e.clientX - drag.sx; pos.y = drag.oy + e.clientY - drag.sy;
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
+    apply(); clamp();
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = drag.moved; drag = null; el.classList.remove('dragging');
+    if (moved){ try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (err){} sfx.tap(); }
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('dblclick', () => { pos = { x:0, y:0 }; apply(); try { localStorage.removeItem(KEY); } catch (err){} sfx.tap(); });
+  el.title = '拖動可以移位置，點兩下回到原位';
+  window.addEventListener('resize', () => requestAnimationFrame(clamp));
+}
 function renderLabel(i){
   const spec = specimens[i], rar = rarityOf(spec), has = owned(i), lv = level(i);
   const el = $('label');
@@ -1492,7 +1368,6 @@ function renderDex(){
   const n = ownedCount();
   $('dexCount').textContent = n + '/' + N;
   $('navCount').textContent = n + ' / ' + N;
-  $('cabCount').textContent = n + '/' + N;
   renderCurator(); renderWeekly();
   $('dexMeter').style.width = (n / N * 100) + '%';
   $('titleBadge').hidden = !save.complete;
@@ -1513,7 +1388,6 @@ function renderDex(){
     card.classList.toggle('gold', has && level(i) >= 4);
     card.classList.toggle('shiny', has && !!save.shiny[k]);
   });
-  $('cabNew').hidden = !specimens.some((spec, i) => owned(i) && !save.seen[keyOf(spec)]);
 }
 function renderNav(){
   [...cardsEl.children].forEach((card, i) => {
@@ -1546,7 +1420,7 @@ specimens.forEach((spec, i) => {
   b.className = 'card'; b.type = 'button';
   b.style.setProperty('--rc', RARITY[rar].color);
   b.innerHTML = '<span class="c-r">' + rar + '</span><i class="ico c-i" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i><span class="c-n"></span><span class="c-x"></span><span class="dot" hidden>NEW</span>';
-  b.addEventListener('click', () => { sfx.tap(); show(i); if (cabOpen) setTimeout(() => setCab(false), 180); });
+  b.addEventListener('click', () => { sfx.tap(); show(i); });
   // 滑鼠移過去，卡片會朝滑鼠傾斜、反一道光，像把標本拿起來看
   if (matchMedia('(hover:hover)').matches && !reduce){
     b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; b.style.setProperty('--tx', (-y * 16).toFixed(1) + 'deg'); b.style.setProperty('--ty', (x * 18).toFixed(1) + 'deg'); b.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(0) + '%'); b.classList.add('tilt'); });
@@ -1567,8 +1441,8 @@ function makeCard(){
   const src = renderer.domElement, snap = document.createElement('canvas');
   if (PIXEL.on){ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); resize(); }
   snap.width = src.width; snap.height = src.height;
-  backdrop.visible = false; renderer.render(scene, camera);   // 圖卡自己有底圖，只拍標本和小島
-  snap.getContext('2d').drawImage(src, 0, 0); backdrop.visible = true;
+  renderer.render(scene, camera);
+  snap.getContext('2d').drawImage(src, 0, 0);
   if (PIXEL.on){ renderer.setPixelRatio(pixelRatioFor(1.75)); resize(); }
   const portrait = camera.aspect < 0.9;
   return Promise.all([loadImg('assets/kv/logo.png'), loadImg('assets/kv/beetle-grey.png'), loadImg('assets/kv/qr-site.png').catch(() => null),
@@ -1653,16 +1527,10 @@ shareBtn.addEventListener('click', () => {
 // 購買前先看一張實體標本卡：這隻甲蟲的 3D 建模（拍下目前畫面中間一塊）、體長、產地、價格，再決定要不要去 IG 詢問
 function snap3D(){
   try {
-    backdrop.visible = false; renderer.render(scene, camera); backdrop.visible = true;   // 卡片上是紙色底，不要拍到背景草地
+    renderer.render(scene, camera);
     const src = renderer.domElement, portrait = camera.aspect < 0.9;
     const sw = Math.min(src.width, src.height * 0.85), sh = sw * 0.72;
-    // 以標本實際在畫面上的位置裁切（橫放手機的標本在左半邊，置中裁會只拍到一角）
-    let cx = src.width / 2, cy = src.height / 2 - (portrait ? src.height * 0.1 : 0);
-    if (current){
-      const box = new THREE.Box3().setFromObject(current);
-      if (!box.isEmpty()){ const v = box.getCenter(new THREE.Vector3()).project(camera); if (isFinite(v.x) && isFinite(v.y)){ cx = (v.x + 1) / 2 * src.width; cy = (1 - v.y) / 2 * src.height; } }
-    }
-    const sx = Math.max(0, Math.min(src.width - sw, cx - sw / 2)), sy = Math.max(0, Math.min(src.height - sh, cy - sh / 2));
+    const sx = (src.width - sw) / 2, sy = Math.max(0, (src.height - sh) / 2 - (portrait ? src.height * 0.1 : 0));
     const c = document.createElement('canvas'); c.width = 720; c.height = Math.round(720 * sh / sw);
     const g = c.getContext('2d'); g.fillStyle = getComputedStyle(document.body).backgroundColor || '#f6f7f1'; if (/rgba\(0, 0, 0, 0\)|transparent/.test(g.fillStyle)) g.fillStyle = '#f6f7f1';
     g.fillRect(0, 0, c.width, c.height); g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
@@ -1746,7 +1614,7 @@ function syncPixel(){
 // 設定選單：點齒輪開關，點外面或按 Esc 關掉
 {
   const sb = $('setBtn'), sm = $('setMenu');
-  const setOpen = on => { sm.hidden = !on; sb.setAttribute('aria-expanded', on); sb.classList.toggle('on', on); document.body.classList.toggle('menu-open', on); };
+  const setOpen = on => { sm.hidden = !on; sb.setAttribute('aria-expanded', on); sb.classList.toggle('on', on); };
   sb.addEventListener('click', e => { e.stopPropagation(); setOpen(sm.hidden); sfx.tap(); });
   document.addEventListener('click', e => { if (!sm.hidden && !sm.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sm.hidden){ setOpen(false); sb.focus(); } });
@@ -1834,7 +1702,6 @@ const diorama = (function(){
   const mats = {};
   const mat = (c, o) => { const k = c + JSON.stringify(o || {}); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({ color:lin(c), roughness:0.95, flatShading:true }, o || {}))); };
   const leafMat = c => mat(c, { side:THREE.DoubleSide, roughness:0.8 });
-  const dk = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
   function jitter(g, amt, seed){
     const p = g.attributes.position;
     for (let k = 0; k < p.count; k++){
@@ -1871,52 +1738,23 @@ const diorama = (function(){
       f.rotation.x = (lean || 0.9) + rnd(-0.25, 0.25);   // 正的角度：葉尖往外、往下垂 f.scale.setScalar(rnd(0.75, 1.1));
       pivot.add(f); g.add(swayIt(pivot, 0.04, rnd(1.2, 1.8)));
     }
-    // 中間冒出兩三支還捲著的新芽（蕨類的招牌）
-    for (let k = 0; k < 2 + (Math.random() < 0.5 ? 1 : 0); k++){
-      const fh = new THREE.Group(), stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.3, 5), mat(dk(col, 1.15))); stem.position.y = 0.15; fh.add(stem);
-      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.013, 5, 10, Math.PI * 1.6), mat(dk(col, 1.15))); curl.position.set(0.03, 0.31, 0); curl.rotation.y = Math.PI / 2; fh.add(curl);
-      fh.rotation.set(rnd(-0.3, 0.3), k * 2.1, rnd(-0.3, 0.3)); g.add(fh);
-    }
     g.scale.setScalar(size);
     return g;
   }
   function rock(s, col){
-    const m = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(1, 2), 0.16, rnd(0, 9)), mat(col));
+    const m = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(1, 1), 0.2, rnd(0, 9)), mat(col));
     m.scale.set(s * rnd(0.9, 1.3), s * rnd(0.5, 0.8), s * rnd(0.8, 1.1)); m.rotation.y = rnd(0, 6);
-    // 旁邊黏一顆小一點的石頭、一兩顆碎石，看起來像自然散落的石堆
-    const b = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(0.5, 1), 0.2, rnd(0, 9)), mat(dk(col, 0.86)));
-    b.position.set(rnd(0.6, 0.9), -0.35, rnd(-0.5, 0.5)); b.rotation.set(rnd(0, 3), rnd(0, 3), 0); m.add(b);
-    for (let k = 0; k < 2; k++){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), mat(col)); c.position.set(rnd(-1.2, -0.8), -0.7, rnd(-0.6, 0.6)); c.rotation.set(rnd(0, 3), rnd(0, 3), 0); m.add(c); }
     return m;
   }
   function moss(s, col){
     const m = new THREE.Mesh(jitter(new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0.18, rnd(0, 9)), mat(col));
-    m.scale.set(s, s * 0.45, s * rnd(0.7, 1));
-    // 苔蘚上冒出細細的孢子體：一根細柄頂著小蒴
-    for (let k = 0; k < 7; k++){
-      const a = rnd(0, 6.28), r = rnd(0, 0.6), sp = new THREE.Group();
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.22, 4), mat(0xb08a3a)); st.position.y = 0.11; sp.add(st);
-      const cp = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), mat(0x8a5a2a)); cp.scale.y = 1.6; cp.position.y = 0.23; sp.add(cp);
-      sp.position.set(Math.cos(a) * r, Math.sqrt(1 - r * r) * 0.95, Math.sin(a) * r); sp.scale.set(1 / s, 1 / (s * 0.45), 1 / s).multiplyScalar(s * 0.9); sp.rotation.set(rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3));
-      m.add(sp);
-    }
-    return m;
+    m.scale.set(s, s * 0.45, s * rnd(0.7, 1)); return m;
   }
   // 倒木：躺著的空心樹幹，切口看得到年輪
   function log(len, r, bark, wood){
     const g = new THREE.Group();
     const body = new THREE.Mesh(jitter(new THREE.CylinderGeometry(r, r * 1.08, len, 12, 6, true), 0.07, rnd(0, 9)), mat(bark, { side:THREE.DoubleSide }));
     body.rotation.z = Math.PI / 2; g.add(body);
-    // 樹皮上一條條隆起的紋路
-    for (let k = 0; k < 7; k++){
-      const a = k / 7 * Math.PI * 2 + rnd(-0.2, 0.2), rib = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.07, r * 0.09, len * rnd(0.55, 0.9), 4), mat(dk(bark, 0.8)));
-      rib.rotation.z = Math.PI / 2; rib.position.set(rnd(-0.1, 0.1) * len, Math.cos(a) * r * 1.01, Math.sin(a) * r * 1.01); g.add(rib);
-    }
-    // 斷掉的枝幹殘根
-    const stub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.22, r * 0.32, r * 0.9, 7), mat(bark)); stub.position.set(len * rnd(-0.25, 0.15), r * 1.25, r * 0.2); stub.rotation.set(0.35, 0, -0.5); g.add(stub);
-    const stubTop = new THREE.Mesh(new THREE.CircleGeometry(r * 0.21, 7), mat(wood)); stubTop.position.set(0, r * 0.451, 0); stubTop.rotation.x = -Math.PI / 2; stub.add(stubTop);
-    // 頂上長了一片苔
-    const mo = new THREE.Mesh(jitter(new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0.15, rnd(0, 9)), mat(0x6a8f38)); mo.scale.set(len * 0.22, r * 0.25, r * 0.7); mo.position.set(len * rnd(0, 0.25), r * 0.9, 0); g.add(mo);
     [-1, 1].forEach(sd => {
       const cap = new THREE.Mesh(new THREE.RingGeometry(r * 0.45, r * 0.98, 12), mat(wood, { side:THREE.DoubleSide }));
       cap.rotation.y = Math.PI / 2; cap.position.x = sd * len / 2; g.add(cap);
@@ -2033,13 +1871,6 @@ const diorama = (function(){
     const b = new THREE.Mesh(jitter(new THREE.CylinderGeometry(r, r * 1.25, h, 12, 3), 0.06, rnd(0, 9)), mat(bark)); b.position.y = h / 2; g.add(b);
     const top = new THREE.Mesh(new THREE.CircleGeometry(r * 0.96, 12), mat(wood)); top.rotation.x = -Math.PI / 2; top.position.y = h + 0.002; g.add(top);
     const core = new THREE.Mesh(new THREE.RingGeometry(r * 0.3, r * 0.36, 12), mat(bark)); core.rotation.x = -Math.PI / 2; core.position.y = h + 0.004; g.add(core);
-    // 年輪多畫幾圈、邊緣一圈樹皮
-    [0.55, 0.72, 0.86].forEach(f => { const rg = new THREE.Mesh(new THREE.RingGeometry(r * f, r * (f + 0.025), 16), mat(bark)); rg.rotation.x = -Math.PI / 2; rg.position.y = h + 0.003; g.add(rg); });
-    // 往四周抓地的樹根
-    for (let k = 0; k < 5; k++){
-      const a = k / 5 * Math.PI * 2 + rnd(-0.3, 0.3), root = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, r * 1.3, 6), mat(bark));
-      const pv = new THREE.Group(); pv.rotation.y = -a; root.rotation.z = -1.25; root.position.set(r * 1.05, r * 0.12, 0); pv.add(root); g.add(pv);
-    }
     return g;
   }
   const put = (g, o, off, r, y, rotY) => { const [x, z] = at(off, r); o.position.set(x, y || 0, z); if (rotY !== undefined) o.rotation.y = rotY; g.add(o); return o; };
@@ -2457,7 +2288,7 @@ function renderCurator(){
   const c = curLevel();
   el.innerHTML = '館長 <b>Lv.' + c.lv + '</b><i style="--p:' + (c.x / c.need * 100).toFixed(0) + '%"></i>';
   el.title = '館長 Lv.' + c.lv + ' · 經驗 ' + c.x + '/' + c.need + ' · 點一下換標本櫃木材';
-  document.querySelector('.tray').dataset.wood = cabBtn.dataset.wood = save.wood || 'walnut';
+  document.querySelector('.tray').dataset.wood = save.wood || 'walnut';
 }
 function xpFor(results){
   return results.reduce((s, r) => s + (r.stage !== 'adult' ? 2 : r.isNew ? 40 : 8) + (r.record ? 15 : 0) + (r.shiny ? (r.shinyNew ? 30 : 10) : 0), 0);
@@ -2514,7 +2345,7 @@ const pupa3d = (function(){
   gachaEl.insertBefore(canvas, gachaEl.querySelector('.crate-wrap'));
   r3.setPixelRatio(pixelRatioFor(1.5));
   const render3 = pixelPass(r3);
-  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 600);
+  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
   let fitKey = '';
   function fit(){
     const W = canvas.clientWidth, H = canvas.clientHeight;
@@ -2536,120 +2367,9 @@ const pupa3d = (function(){
   const rim = new THREE.DirectionalLight(0xe8ffd0, 0.85); rim.position.set(-4, 3, -3); sc.add(rim);
   const glowLight = new THREE.PointLight(0xffffff, 0, 6); glowLight.position.set(0, 0.45, 1.2); sc.add(glowLight);
 
-  // 大場景：一整片森林地面延伸到遠方，霧氣把遠處融進天空；蛹埋在正中間的土堆裡
-  const SKY = 0xe4e9d0;
-  sc.fog = new THREE.Fog(SKY, 10, 28);
-  const sun = new THREE.DirectionalLight(0xfff2d0, 0.55); sun.position.set(-5, 8, 2); sc.add(sun);
-  const floorTex = (function(){
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = '#5e4a2e'; g.fillRect(0, 0, 256, 256);
-    for (let k = 0; k < 70; k++){   // 青苔與落葉堆成的斑塊
-      g.fillStyle = ['rgba(104,140,62,.35)', 'rgba(86,66,40,.35)', 'rgba(140,120,70,.3)', 'rgba(70,96,44,.3)'][k % 4];
-      g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 26, 6 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill();
-    }
-    for (let k = 0; k < 1400; k++){ g.fillStyle = Math.random() < 0.55 ? 'rgba(40,28,14,.4)' : 'rgba(230,220,170,.22)'; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(92, 92); return t;
-  })();
-  const occ = new THREE.Mesh(new THREE.CircleGeometry(260, 64), new THREE.MeshStandardMaterial({ map:floorTex, roughness:1 }));
-  // 天空：一個大圓頂，下緣跟霧同色，地平線才不會有一條硬邊
-  (function(){
-    const g = new THREE.SphereGeometry(180, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position, col = [];
-    const top = new THREE.Color(0xa9cdb4).convertSRGBToLinear(), mid = new THREE.Color(0xd2e2c6).convertSRGBToLinear(), low = new THREE.Color(SKY).convertSRGBToLinear(), c = new THREE.Color();
-    for (let k = 0; k < p.count; k++){ const h = p.getY(k) / 180; if (h < 0.12) c.copy(low).lerp(mid, h / 0.12); else c.copy(mid).lerp(top, Math.min(1, (h - 0.12) / 0.6)); col.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide, fog:false, depthWrite:false, toneMapped:false })));
-  })();
-  occ.rotation.x = -Math.PI / 2; occ.position.y = -0.003; sc.add(occ);
-  const sway = [];
-  const scn = new THREE.Group();
-  (function scenery(){
-    const L = h => new THREE.Color(h).convertSRGBToLinear();
-    const M = (h, o) => new THREE.MeshStandardMaterial(Object.assign({ color:L(h), roughness:0.95, flatShading:true }, o || {}));
-    // 鏡頭到土堆之間留空，不擋住視線
-    const clear = (x, z) => z > -0.6 && Math.abs(x) < 1.7 + Math.max(0, z) * 0.45;
-    const spot = (r0, r1, a0, a1) => { for (let t = 0; t < 30; t++){ const a = rnd(a0, a1), r = rnd(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!clear(x, z)) return [x, z]; } return [Math.cos(a0) * r1, Math.sin(a0) * r1]; };
-    const lumpy = (g, amt) => { const p = g.attributes.position; for (let k = 0; k < p.count; k++){ const x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = 1 + amt * Math.sin(x * 5.3 + z * 3.1) * Math.cos(y * 4.7 - x * 2.3); p.setXYZ(k, x * n, y * n, z * n); } g.computeVertexNormals(); return g; };
-    // 遠方的樹：樹幹＋幾團樹冠，圍在後方
-    const bark = M(0x5e4630), leafs = [M(0x4f7d34), M(0x6a9a3f), M(0x3f6a2c), M(0x86ad52)];
-    const crown = lumpy(new THREE.IcosahedronGeometry(1, 1), 0.12);
-    for (let k = 0; k < 26; k++){
-      const [x, z] = spot(12, 24, Math.PI * 1.02, Math.PI * 1.98), t = new THREE.Group(), h = rnd(3, 5.5);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, h, 7), bark); trunk.position.y = h / 2; t.add(trunk);
-      for (let b = 0; b < 4; b++){ const rt = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 5), bark), pv = new THREE.Group(); rt.rotation.z = -1.2; rt.position.set(0.3, 0.08, 0); pv.add(rt); pv.rotation.y = b * 1.57 + rnd(-0.3, 0.3); t.add(pv); }
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.2, 5), bark); br.position.set(0.35, h * 0.62, 0); br.rotation.z = -0.9; t.add(br);
-      const bc = new THREE.Mesh(crown, leafs[(k + 2) % 4]); bc.position.set(0.85, h * 0.62 + 0.45, 0); bc.scale.setScalar(0.6); t.add(bc);
-      for (let b = 0; b < 3; b++){ const c = new THREE.Mesh(crown, leafs[(k + b) % 4]); c.position.set(rnd(-0.5, 0.5), h + b * 0.7 - 0.2, rnd(-0.4, 0.4)); c.scale.setScalar(rnd(0.9, 1.5) * (1 - b * 0.2)); t.add(c); }
-      t.position.set(x, 0, z); t.rotation.y = rnd(0, 6); scn.add(t);
-    }
-    // 倒在後面的朽木
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 9), M(0x6b5236)); log.rotation.set(0, 0.5, Math.PI / 2); log.position.set(-3.2, 0.26, -2.6); scn.add(log);
-    const moss = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.5, 9, 1, true, Math.PI * 0.5, Math.PI * 0.6), M(0x46662a, { side:THREE.DoubleSide })); moss.rotation.copy(log.rotation); moss.position.copy(log.position); moss.position.y += 0.02; scn.add(moss);
-    // 石頭
-    const rockG = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.18), rockM = [M(0x8a8a7a), M(0x76786a), M(0x9a9682)];
-    const capRock = M(0x6f9a3c), capG2 = new THREE.SphereGeometry(0.8, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-    for (let k = 0; k < 14; k++){
-      const [x, z] = spot(1.9, 7, 0, Math.PI * 2), r = new THREE.Mesh(rockG, rockM[k % 3]), s = rnd(0.12, 0.42); r.scale.set(s * rnd(1, 1.6), s * rnd(0.6, 1), s); r.position.set(x, s * 0.3, z); r.rotation.y = rnd(0, 6); scn.add(r);
-      if (k % 2 === 0){ const c = new THREE.Mesh(capG2, capRock); c.position.y = 0.62; c.scale.set(0.9, 0.4, 0.9); r.add(c); }   // 半數石頭頂上長苔
-      for (let b = 0; b < 2; b++){ const pb = new THREE.Mesh(rockG, rockM[(k + b + 1) % 3]), ps = s * rnd(0.2, 0.35); pb.scale.set(ps, ps * 0.7, ps); pb.position.set(x + rnd(-1, 1) * s * 1.6, ps * 0.3, z + rnd(-1, 1) * s * 1.6); scn.add(pb); }
-    }
-    // 蕨類：一片片往外彎的葉子
-    const frond = new THREE.ConeGeometry(0.11, 1.1, 4); frond.translate(0, 0.55, 0); frond.scale(1, 1, 0.25);
-    const fernM = [M(0x5f9438), M(0x7aab45)];
-    for (let k = 0; k < 16; k++){
-      const [x, z] = spot(1.8, 6.5, Math.PI * 0.9, Math.PI * 2.1), f = new THREE.Group(), n = 6 + (k % 3);
-      for (let b = 0; b < n; b++){ const l = new THREE.Mesh(frond, fernM[b % 2]); l.rotation.set(0, b / n * Math.PI * 2, 0); l.rotateX(rnd(0.7, 1.1)); f.add(l); }
-      f.position.set(x, 0, z); f.scale.setScalar(rnd(0.5, 1.05)); scn.add(f);
-    }
-    // 香菇
-    const capG = new THREE.SphereGeometry(0.16, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), stemG = new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8);
-    const capM = [M(0xd8b58a), M(0xc9774f), M(0xeee2c6)], stemM = M(0xf1ead6);
-    for (let k = 0; k < 9; k++){
-      const [x, z] = spot(1.6, 4.5, 0, Math.PI * 2), m = new THREE.Group(), s = rnd(0.6, 1.4);
-      const st = new THREE.Mesh(stemG, stemM); st.position.y = 0.11; m.add(st);
-      const cp = new THREE.Mesh(capG, capM[k % 3]); cp.position.y = 0.2; cp.scale.y = 0.7; m.add(cp);
-      m.position.set(x, 0, z); m.scale.setScalar(s); scn.add(m);
-    }
-    // 一叢叢草、一片片落葉（同一個形狀畫很多次，省效能）
-    const dummy = new THREE.Object3D();
-    const blade = new THREE.ConeGeometry(0.035, 0.38, 3); blade.translate(0, 0.19, 0);
-    const grassI = new THREE.InstancedMesh(blade, M(0x6aa83a), 900);
-    for (let k = 0; k < 900; k++){
-      const [x, z] = spot(1.45, 11, 0, Math.PI * 2);
-      dummy.position.set(x + rnd(-0.08, 0.08), 0, z + rnd(-0.08, 0.08)); dummy.rotation.set(rnd(-0.4, 0.4), rnd(0, 6), rnd(-0.4, 0.4)); dummy.scale.setScalar(rnd(0.6, 1.5)); dummy.updateMatrix();
-      grassI.setMatrixAt(k, dummy.matrix);
-    }
-    scn.add(grassI);
-    const leafG = new THREE.CircleGeometry(0.09, 5); leafG.scale(1, 0.55, 1); leafG.rotateX(-Math.PI / 2);
-    const leafI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness:1, side:THREE.DoubleSide }), 500), lc = [0x9a6a33, 0x7e5428, 0xa8833c, 0x667a30, 0x744022].map(L);
-    for (let k = 0; k < 500; k++){
-      const [x, z] = spot(1.3, 9, 0, Math.PI * 2);
-      dummy.position.set(x, 0.006 + k * 0.00001, z); dummy.rotation.set(rnd(-0.15, 0.15), rnd(0, 6), rnd(-0.15, 0.15)); dummy.scale.setScalar(rnd(0.7, 1.6)); dummy.updateMatrix();
-      leafI.setMatrixAt(k, dummy.matrix); leafI.setColorAt(k, lc[k % lc.length]);
-    }
-    scn.add(leafI);
-  })();
-  // 靜態造景全部依材質合併成幾個網格：原本四百多次繪製，合併後只剩十幾次（手機才跑得動）
-  (function bake(){
-    scn.updateMatrixWorld(true);
-    const buckets = new Map(), inst = [];
-    scn.traverse(o => {
-      if (o.isInstancedMesh){ inst.push(o); return; }
-      if (!o.isMesh) return;
-      const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); g.applyMatrix4(o.matrixWorld);
-      if (!g.attributes.normal) g.computeVertexNormals();
-      if (!buckets.has(o.material)) buckets.set(o.material, []);
-      buckets.get(o.material).push(g);
-    });
-    buckets.forEach((gs, m) => {
-      let n = 0; gs.forEach(g => { n += g.attributes.position.count; });
-      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
-      gs.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; g.dispose(); });
-      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-      sc.add(new THREE.Mesh(bg, m));
-    });
-    inst.forEach(o => { o.parent.remove(o); sc.add(o); });
-  })();
+  // 地面：只寫入深度，讓還在地底的蛹看不見
+  const occ = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ colorWrite:false }));
+  occ.rotation.x = -Math.PI / 2; occ.renderOrder = -1; sc.add(occ);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(60,40,20,0.45)'], [0.6, 'rgba(60,40,20,0.12)'], [1, 'rgba(60,40,20,0)']]), transparent:true, depthWrite:false }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.004; sc.add(ground);
 
@@ -2719,11 +2439,6 @@ const pupa3d = (function(){
     sc.add(m);
     clumps.push({ m, s, home:new THREE.Vector3(), v:new THREE.Vector3(), spin:new THREE.Vector3(), live:false });
   }
-  // 十連：主土堆四周再隆起九個小土堆，羽化時一起炸開
-  const sideG = new THREE.SphereGeometry(0.42, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), sides = [];
-  [[-2.2, -0.9], [2.3, -1.0], [-1.4, -2.3], [1.3, -2.5], [0, -3.1], [-3.3, -2.2], [3.3, -2.3], [-2.6, 0.6], [2.7, 0.5]].forEach(([x, z]) => {
-    const m = new THREE.Mesh(sideG, soilMat); m.position.set(x, 0, z); m.visible = false; sc.add(m); sides.push(m);
-  });
   function groundY(x, z){
     const R = MR * mound.scale.x, hh = MR * mound.scale.y, r = Math.hypot(x, z);
     return r < R ? hh * Math.sqrt(1 - (r / R) * (r / R)) : 0;
@@ -2784,13 +2499,6 @@ const pupa3d = (function(){
       s.scale.setScalar(0.12 - k * 0.0085);
       g.add(s);
     }
-    // 腹部兩側一排氣孔（蛹也是用氣孔呼吸），尾端一根小刺
-    const spirM = new THREE.MeshStandardMaterial({ color:0x2a1a0c, roughness:0.6, clippingPlanes:[plane], side:THREE.DoubleSide });
-    [0.23, 0.37, 0.51, 0.65, 0.79].forEach(y => [-1, 1].forEach(sd => {
-      const sp = new THREE.Mesh(geo.knob, spirM), r = profR(y);
-      sp.position.set(sd * r * 0.92, y, r * 0.38); sp.scale.set(0.012, 0.022, 0.012); g.add(sp);
-    }));
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 6), m.ring); tail.position.y = -0.05; tail.rotation.x = Math.PI; g.add(tail);
     [-1, 1].forEach(sd => {
       const pad = new THREE.Mesh(geo.pad, m.pad);
       pad.scale.set(0.55, 1.55, 0.42); pad.position.set(sd * 0.27, 0.8, 0.36);
@@ -2880,28 +2588,6 @@ const pupa3d = (function(){
       }
     });
   })();
-  // 土塊用 InstancedMesh 一次畫完（一種形狀＋材質一次），原本的網格搬到圖層 1：不畫，只給手指的射線打
-  const chunkBuckets = new Map(), bladeKids = [];
-  chunks.forEach(c => {
-    c.m.layers.set(1);
-    c.m.children.forEach(b => { b.layers.set(1); bladeKids.push(b); });
-    const key = c.m.geometry.uuid + c.m.material.uuid;
-    if (!chunkBuckets.has(key)) chunkBuckets.set(key, { geo:c.m.geometry, mat:c.m.material, list:[] });
-    chunkBuckets.get(key).list.push(c);
-  });
-  chunkBuckets.forEach(b => { b.im = new THREE.InstancedMesh(b.geo, b.mat, b.list.length); b.im.frustumCulled = false; sc.add(b.im); });
-  const bladeIM = new THREE.InstancedMesh(bladeGeo, grassMat, Math.max(1, bladeKids.length)); bladeIM.frustumCulled = false; sc.add(bladeIM);
-  function syncChunks(){
-    sc.updateMatrixWorld();
-    chunkBuckets.forEach(b => {
-      let n = 0;
-      for (const c of b.list){ if (!c.m.visible || c.m.scale.x < 0.0005) continue; c.m.updateMatrixWorld(); b.im.setMatrixAt(n++, c.m.matrixWorld); }
-      b.im.count = n; b.im.instanceMatrix.needsUpdate = true;
-    });
-    let n = 0;
-    for (const bl of bladeKids){ if (!bl.parent.visible || bl.parent.scale.x < 0.0005) continue; bl.updateMatrixWorld(); bladeIM.setMatrixAt(n++, bl.matrixWorld); }
-    bladeIM.count = n; bladeIM.instanceMatrix.needsUpdate = true;
-  }
   let coverN = chunks.length, coverLeft = 0, lastPop = 0;
   function coverReset(show){
     chunks.forEach(c => {
@@ -2949,7 +2635,7 @@ const pupa3d = (function(){
     }
   }
   // 手指撥到哪裡：從畫面位置往場景打幾條射線，打到的土塊就飛出去，方向跟著手指
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.set(1);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const OFFS = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]];
   function digAt(cx, cy, rad, dx, dy){
     if (!coverLeft) return 0;
@@ -3066,13 +2752,6 @@ const pupa3d = (function(){
   }
   // 成蟲鑽出地面：土往上噴、塵煙繞一圈散開、衝擊波、光點，越稀有越壯觀
   function emergeFX(){
-    sides.forEach((m, k) => {
-      if (k >= sideN || !m.visible) return;
-      m.visible = false;
-      if (reduce) return;
-      emitGrains(m.position, 40, 1.0, 3.0); emitDust(tmp3.set(m.position.x, 0.25, m.position.z), 0.9);
-      emitSparks(tmp3.set(m.position.x, 0.3, m.position.z), 14, 1.2, 0.9, 0.15);
-    });
     if (reduce) return;
     emitGrains(tmp3.set(0, MR * mound.scale.y * 0.8, -0.1), 240, 1.6, 4.4);
     for (let k = 0; k < 12; k++){
@@ -3184,8 +2863,6 @@ const pupa3d = (function(){
     // 鏡頭震動
     shake *= Math.pow(0.03, dt);
     cam.position.copy(camBase);
-    const ci = reduce ? 0 : Math.pow(Math.max(0, 1 - T / 1.3), 2);   // 開場：鏡頭從高處推近土堆
-    cam.position.y += 1.8 * ci; cam.position.z += 2.6 * ci;
     if (shake > 0.0008 && !reduce){ cam.position.x += rnd(-1, 1) * shake; cam.position.y += rnd(-1, 1) * shake; }
     cam.lookAt(camLook);
   }
@@ -3193,11 +2870,8 @@ const pupa3d = (function(){
 
   let running = false, T = 0, last3 = 0, openT = 0, readyK = 0, burstDone = false;
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
-  let sideN = 0;
-  function begin(n){
+  function begin(){
     fitKey = ''; fit();
-    sideN = Math.max(0, Math.min(sides.length, (n || 1) - 1));
-    sides.forEach((m, k) => { m.visible = k < sideN; m.scale.set(0.001, 0.001, 0.001); m.userData.r = rnd(0.85, 1.2); });
     mound.scale.set(0.001, 0.001, 0.001);
     resetClumps();
     fxReset(!reduce);
@@ -3221,13 +2895,6 @@ const pupa3d = (function(){
     if (!reduce || opening) mound.scale.set(1.1 * grow * (1 + 0.15 * flat), MY * grow * (1 - 0.4 * flat), 1.1 * grow * (1 + 0.15 * flat));
     mound.position.x = shaking ? (Math.random() - 0.5) * 0.025 : 0;
     grass.forEach(t => { t.scale.set(grow / mound.scale.x, grow * 0.6 / mound.scale.y, grow / mound.scale.z); });
-    sway.forEach((f, k) => { f.rotation.z = Math.sin(T * 1.1 + k) * 0.05; });
-    sides.forEach((m, k) => {
-      if (k >= sideN) return;
-      const g2 = reduce ? 1 : Math.max(0.001, easeBack(Math.min(1, Math.max(0, (T - 0.25 - k * 0.06) / 0.5))));
-      const jig = shaking && !reduce ? 1 + Math.sin(T * 19 + k * 2) * 0.04 : 1;
-      if (m.visible) m.scale.set(m.userData.r * g2, 0.75 * g2 * jig, m.userData.r * g2);
-    });
     if (!burstDone && opening){
       // 成蟲挖開土：土塊從土堆頂端往上噴
       burstDone = true;
@@ -3289,7 +2956,6 @@ const pupa3d = (function(){
     pupa.updateMatrixWorld(true);
     planeR.copy(baseR).applyMatrix4(halfR.matrixWorld);
     planeL.copy(baseL).applyMatrix4(halfL.matrixWorld);
-    syncChunks();
     render3(sc, cam);
     requestAnimationFrame(loop);
   }
@@ -3350,9 +3016,6 @@ const soil = (function(){
     const steps = Math.ceil(d / 14), from = last;
     for (let k = 1; k <= steps && on; k++) pupa3d.digAt(from.x + dx * k / steps, from.y + dy * k / steps, 22, dx / steps, dy / steps);
     if (!last) return;
-    // 挖過六成後，一直在已經挖空的地方刷也要有進度：不然剩下零星土塊找不到，又因為手指一直在動、自動鬆落不會開始，就卡在「快挖開了」
-    const p0 = progress();
-    if (on && p0 >= 0.6){ auto = Math.min(1, Math.max(auto, p0) + d / 2200); pupa3d.coverTo(auto * NEED); }
     last.moved += d; last.x = e.clientX; last.y = e.clientY;
     autoT = performance.now();
     report();
@@ -3511,7 +3174,7 @@ function pull(count){
   gachaEl.classList.remove('ready');
   gachaEl.setAttribute('aria-hidden', 'false');
   crateEl.className = 'crate shake';
-  pupa3d.begin(count);
+  pupa3d.begin();
   // 撥開泥土：手指（滑鼠）拖過土層，輪盤跟著前進；點一下也能挖掉一塊
   const manual = !reduce;
   tipEl.classList.remove('going');
@@ -3675,9 +3338,9 @@ function flyToDex(results){
   if (!fresh.length || reduce) return;
   fresh.forEach(f => f.card.classList.add('await'));
   fresh.forEach((f, k) => setTimeout(() => {
-    if (cabOpen) f.card.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
+    f.card.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
     setTimeout(() => {
-      const tgt = cabOpen ? f.card : cabBtn, to = tgt.getBoundingClientRect(), a = f.from;
+      const to = f.card.getBoundingClientRect(), a = f.from;
       const fly = document.createElement('div'); fly.className = 'flyer';
       fly.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(specimens[f.i], f.i) + '.png)"></i>';
       fly.style.cssText = 'left:' + (a.left + a.width / 2) + 'px;top:' + (a.top + a.height / 2) + 'px;--rc:' + RARITY[rarityOf(specimens[f.i])].color;
@@ -3692,7 +3355,7 @@ function flyToDex(results){
       anim.onfinish = () => {
         fly.remove();
         f.card.classList.remove('await');
-        tgt.classList.remove('land'); void tgt.offsetWidth; tgt.classList.add('land');
+        f.card.classList.remove('land'); void f.card.offsetWidth; f.card.classList.add('land');
         tone(1047 + k * 80, 0, 0.25, 'triangle', 0.05); tone(1568 + k * 80, 0.07, 0.3, 'sine', 0.035);
         buzz(12);
       };
@@ -3887,20 +3550,12 @@ window.addEventListener('keydown', e => {
   if (achModal.classList.contains('on')){ if (e.key === 'Escape') closeAch(); return; }
   if (bkModal.classList.contains('on')){ if (e.key === 'Escape') closeBk(); return; }
   if (ratesModal.classList.contains('on')){ if (e.key === 'Escape') closeRates(); return; }
-  if (cabOpen){
-    if (e.key === 'Escape' || e.key === 'c' || e.key === 'C'){ e.preventDefault(); setCab(false); }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); show((active + (e.key === 'ArrowLeft' ? N - 1 : 1)) % N); const c = cardsEl.children[active]; if (c) c.focus({ preventScroll:true }); }
-    return;
-  }
-  if (!sumoEl.hidden){ sumoKey(e); return; }
   if (quiz){
     if (['1', '2', '3'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b) b.click(); }
     if (e.key === 'Escape') endQuiz();
     return;
   }
   if ((e.key === 'q' || e.key === 'Q') && !pulling){ startQuiz(); return; }
-  if ((e.key === 's' || e.key === 'S') && !pulling && !e.ctrlKey && !e.metaKey){ openSumo(); return; }
-  if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey){ setCab(true); return; }
   if (e.key === ' ' || e.key === 'Enter'){
     if (e.target && e.target.tagName === 'BUTTON' && e.key === 'Enter') return;
     e.preventDefault();
@@ -4098,762 +3753,6 @@ function endQuiz(){
 $('quizBtn').addEventListener('click', startQuiz);
 $('qQuit').addEventListener('click', endQuiz);
 
-/* ── 甲蟲相撲：收集到的甲蟲站上木頭比力氣，把對手推下去就贏（3D 場地，用真正的標本模型） ──
-   招式三選一：挑 剋 夾、夾 剋 推、推 剋 挑。對手出招前會擺架勢（不一定老實），出招後抓時機發力。
-   力量 = 體長（用你抽到最大的那隻）＋稀有度＋等級；兜蟲擅長挑、鍬形蟲擅長夾、天牛和蠍子擅長推。 */
-const SUMO_MOVES = { lift:{ name:'挑', beats:'pinch' }, pinch:{ name:'夾', beats:'push' }, push:{ name:'推', beats:'lift' } };
-const SUMO_TELL = {
-  lift:'把頭壓得低低的，角對準你的肚子底下',
-  pinch:'把大顎張得開開的，左右晃著靠過來',
-  push:'六隻腳抓緊樹皮，整個身體往前傾'
-};
-const SUMO_STAGES = [   // 道場的五位對手：code、力量倍率、架勢有多老實、時機多準、指針多快、第一次贏的孢子和經驗
-  { code:'1100', title:'見習', mult:0.84, honest:0.85,  skill:0.55, speed:1.0,  spores:80,  xp:20 },
-  { code:'1500', title:'初段', mult:0.97, honest:0.72,  skill:0.62, speed:1.12, spores:120, xp:30 },
-  { code:'JBF',  title:'二段', mult:1.03, honest:0.64, skill:0.7,  speed:1.25, spores:160, xp:40 },
-  { code:'0800', title:'三段', mult:0.99, honest:0.57, skill:0.77, speed:1.38, spores:220, xp:50 },
-  { code:'1200', title:'道場主', mult:0.92, honest:0.5,  skill:0.84, speed:1.5, spores:400, xp:100 }
-];
-const SUMO_ROUNDS = 6, SUMO_DAILY = 5, SUMO_REPEAT = { spores:30, xp:8 };
-function sumoState(){
-  if (!save.sumo) save.sumo = { clear:0, day:'', n:0, wins:0, last:'' };
-  if (save.sumo.day !== dayStr(0)){ save.sumo.day = dayStr(0); save.sumo.n = 0; }
-  return save.sumo;
-}
-function sumoStyle(spec){
-  const s = SERIES.find(s => s.codes.includes(spec.code));
-  return s && s.id === 'stag' ? 'pinch' : s && s.id === 'rhino' ? 'lift' : 'push';
-}
-const specMm = spec => parseFloat(spec.size) || 80;
-function sumoPower(i, lv, r){
-  const spec = specimens[i], mm = r ? r.mm : bestMm(spec) || specMm(spec);
-  return 10 + 2 * Math.sqrt(mm) + { R:0, SR:2, SSR:4 }[rarityOf(spec)] + 1.5 * lv + (r ? Math.min(2, 0.5 * ((r.gen || 1) - 1)) : 0);
-}
-// 相撲用的「一隻」：標本卡（i）或飼育室養大的個體（r，有自己的體長和代數）
-function fighterOf(i, r){ return { i, r:r || null, mm:r ? r.mm : specMm(specimens[i]), tint:!r && shinyShown(i) ? tintOf(i)[1] : null, key:r ? 'r' + r.code + '@' + r.mm.toFixed(1) + (r.date || '') : keyOf(specimens[i]) }; }
-const raisedFighters = () => save.breed.raised.filter(r => !r.bad && specimens.some(s => s.code === r.code)).sort((a, b) => b.pct - a.pct || b.mm - a.mm).slice(0, 12);
-
-/* ── 3D 相撲場：一根橫躺的木頭，兩隻甲蟲面對面站在上面；鏡頭在斜前方，自動拉遠拉近讓兩隻整隻入鏡 ── */
-const arena = (function(){
-  const sc = new THREE.Scene();
-  sc.environment = scene.environment;
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
-  const key = new THREE.DirectionalLight(0xfff1d8, envOn ? 1.15 : 1.3); key.position.set(-3, 7, 6); sc.add(key);
-  const rim = new THREE.DirectionalLight(0xffe3b0, 0.85); rim.position.set(5, 4, -6); sc.add(rim);
-  const fill = new THREE.DirectionalLight(0xc8d2bc, 0.45); fill.position.set(-6, 2, 3); sc.add(fill);
-  sc.add(new THREE.HemisphereLight(0xf4f8e8, 0x3a4a22, 0.3));
-  // 打光（跟主畫面同一個開關）：從鏡頭方向補光
-  const head = new THREE.DirectionalLight(0xfffaf0, 0); head.position.set(0.6, 0.8, 0); head.target.position.set(0, 0, -1);
-  cam.add(head, head.target); sc.add(cam);
-  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; };
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  // 地面：一片苔蘚，邊緣淡出到網頁背景
-  const moss = canvasTex(512, 512, (g, w, h) => {
-    const grd = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    grd.addColorStop(0, 'rgba(112,150,62,1)'); grd.addColorStop(0.6, 'rgba(96,138,54,0.95)'); grd.addColorStop(0.85, 'rgba(96,138,54,0.45)'); grd.addColorStop(1, 'rgba(96,138,54,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 900; k++){ const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * w * 0.42; g.fillStyle = Math.random() < 0.5 ? 'rgba(150,190,90,0.35)' : 'rgba(55,90,30,0.35)'; g.fillRect(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, rnd(2, 6), rnd(2, 6)); }
-  });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 26), new THREE.MeshStandardMaterial({ map:moss, transparent:true, roughness:1, depthWrite:false }));
-  ground.rotation.x = -Math.PI / 2; sc.add(ground);
-  // 幾塊小石頭、草叢讓地面不單調
-  const stoneMat = new THREE.MeshStandardMaterial({ color:lin(0x67695f), roughness:0.95, flatShading:true });
-  [[-4.6, 2.2, 0.45], [5.2, -2.4, 0.6], [3.3, 2.9, 0.32], [-2.6, -2.8, 0.4], [6.6, 1.6, 0.36]].forEach(([x, z, s]) => {
-    const geo = new THREE.IcosahedronGeometry(s, 2), p = geo.attributes.position;
-    for (let k = 0; k < p.count; k++){ const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.14 * Math.sin(X * 9 + Z * 5) * Math.cos(Y * 7 - X * 4); p.setXYZ(k, X * n, Y * n, Z * n); }
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, stoneMat); m.position.set(x, s * 0.3, z); m.scale.y = 0.6; m.rotation.y = rnd(0, 3); sc.add(m);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(s * 0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:lin(0x6a9238), roughness:1, flatShading:true }));
-    cap.position.set(x, s * 0.78, z); cap.scale.set(1.05, 0.4, 1.05); sc.add(cap);
-  });
-  const grassMat = new THREE.MeshStandardMaterial({ color:lin(0x5f9a2e), roughness:1, side:THREE.DoubleSide });
-  const freeAt = (x, z) => !(Math.abs(z) < 1.3 && Math.abs(x) < 6.5);
-  {
-    // 草：同一片草葉畫很多次，一叢叢長在木頭四周
-    const bladeG = new THREE.ConeGeometry(0.06, 0.6, 3); bladeG.translate(0, 0.3, 0);
-    const gI = new THREE.InstancedMesh(bladeG, grassMat, 420), o = new THREE.Object3D(), c = new THREE.Color();
-    const gCols = [0x5f9a2e, 0x6fae3a, 0x4f8a28, 0x86b84a].map(lin);
-    let n = 0;
-    for (let t = 0; t < 2000 && n < 420; t++){
-      const a = Math.random() * Math.PI * 2, r = rnd(1.6, 8), cx = Math.cos(a) * r * 1.5, cz = Math.sin(a) * r * 0.75;
-      if (!freeAt(cx, cz)) continue;
-      for (let b = 0; b < 6 && n < 420; b++, n++){
-        o.position.set(cx + rnd(-0.18, 0.18), 0, cz + rnd(-0.18, 0.18)); o.rotation.set(rnd(-0.45, 0.45), rnd(0, 6), rnd(-0.45, 0.45)); o.scale.set(1, rnd(0.6, 1.5), 1); o.updateMatrix();
-        gI.setMatrixAt(n, o.matrix); gI.setColorAt(n, c.copy(gCols[n % 4]));
-      }
-    }
-    gI.count = n; sc.add(gI);
-    // 落葉
-    const leafG = new THREE.CircleGeometry(0.12, 6); leafG.scale(1, 0.5, 1); leafG.rotateX(-Math.PI / 2);
-    const lI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness:1, side:THREE.DoubleSide }), 160), lCols = [0xb9803e, 0x9a6a33, 0xcfa24e, 0x7d8f3a, 0x8c4f2a].map(lin);
-    for (let k = 0; k < 160; k++){
-      let x, z; do { const a = Math.random() * Math.PI * 2, r = rnd(1.2, 7.5); x = Math.cos(a) * r * 1.5; z = Math.sin(a) * r * 0.75; } while (Math.abs(z) < 0.85 && Math.abs(x) < 5.6);
-      o.position.set(x, 0.01 + k * 0.00005, z); o.rotation.set(rnd(-0.2, 0.2), rnd(0, 6), rnd(-0.2, 0.2)); o.scale.setScalar(rnd(0.7, 1.5)); o.updateMatrix();
-      lI.setMatrixAt(k, o.matrix); lI.setColorAt(k, c.copy(lCols[k % 5]));
-    }
-    sc.add(lI);
-    // 蕨類
-    const frond = new THREE.ConeGeometry(0.13, 1.2, 4); frond.translate(0, 0.6, 0); frond.scale(1, 1, 0.22);
-    const fernMs = [0x5f9438, 0x77a845].map(h => new THREE.MeshStandardMaterial({ color:lin(h), roughness:0.9, flatShading:true }));
-    [[-6.2, -2.6, 1.1], [6.9, -2.2, 1.2], [-7.4, 1.8, 0.9], [4.6, -3.4, 0.8], [-3.6, -3.6, 0.85], [8.2, 0.4, 0.9]].forEach(([x, z, sz]) => {
-      const f = new THREE.Group();
-      for (let b = 0; b < 8; b++){ const l = new THREE.Mesh(frond, fernMs[b % 2]); l.rotation.y = b / 8 * Math.PI * 2 + rnd(-0.2, 0.2); l.rotateX(rnd(0.75, 1.1)); f.add(l); }
-      f.position.set(x, 0, z); f.scale.setScalar(sz); sc.add(f);
-    });
-    // 小香菇
-    const capG = new THREE.SphereGeometry(0.14, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), stemG = new THREE.CylinderGeometry(0.035, 0.045, 0.2, 8);
-    const capMs = [0xd8b58a, 0xc9774f].map(h => new THREE.MeshStandardMaterial({ color:lin(h), roughness:0.8 })), stemM = new THREE.MeshStandardMaterial({ color:lin(0xf1ead6), roughness:0.9 });
-    [[-5.4, 1.6], [-5.1, 1.9], [5.8, 1.5], [2.4, -2.1], [2.6, -2.35]].forEach(([x, z], k) => {
-      const m = new THREE.Group(), st = new THREE.Mesh(stemG, stemM); st.position.y = 0.1; m.add(st);
-      const cp = new THREE.Mesh(capG, capMs[k % 2]); cp.position.y = 0.19; cp.scale.y = 0.7; m.add(cp);
-      m.position.set(x, 0, z); m.scale.setScalar(rnd(0.8, 1.5)); sc.add(m);
-    });
-  }
-  // 木頭：樹皮（直條紋 + 苔蘚斑）＋兩端的年輪
-  const LOG_L = 11, LOG_R = 0.8, LOG_Y = LOG_R * 0.92, TOP = LOG_Y + LOG_R;
-  const bark = canvasTex(256, 512, (g, w, h) => {
-    g.fillStyle = '#7a4e2a'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 70; k++){ g.fillStyle = 'rgba(' + (34 + Math.random() * 30 | 0) + ',' + (20 + Math.random() * 14 | 0) + ',8,' + rnd(0.3, 0.7).toFixed(2) + ')'; g.fillRect(rnd(0, w), 0, rnd(2, 8), h); }
-    for (let k = 0; k < 50; k++){ g.fillStyle = 'rgba(214,170,120,0.2)'; g.fillRect(rnd(0, w), 0, rnd(1, 2.5), h); }
-    for (let k = 0; k < 90; k++){ g.fillStyle = 'rgba(30,16,6,0.35)'; g.fillRect(rnd(0, w), rnd(0, h), rnd(4, 14), rnd(1, 3)); }
-    for (let k = 0; k < 16; k++){ g.fillStyle = 'rgba(104,146,56,' + rnd(0.4, 0.7).toFixed(2) + ')'; g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(8, 26), rnd(10, 40), 0, 0, Math.PI * 2); g.fill(); }
-  });
-  bark.wrapS = bark.wrapT = THREE.RepeatWrapping; bark.repeat.set(2, 1);
-  const log = new THREE.Mesh(new THREE.CylinderGeometry(LOG_R, LOG_R * 1.05, LOG_L, 30, 1, true), new THREE.MeshStandardMaterial({ map:bark, roughness:0.95 }));
-  log.rotation.z = Math.PI / 2; log.position.y = LOG_Y; sc.add(log);
-  const rings = canvasTex(256, 256, (g, w) => {
-    g.fillStyle = '#d8b07a'; g.fillRect(0, 0, w, w);
-    for (let r = w / 2; r > 4; r -= rnd(5, 11)){ g.strokeStyle = 'rgba(140,92,48,' + rnd(0.35, 0.7).toFixed(2) + ')'; g.lineWidth = rnd(1, 2.5); g.beginPath(); g.ellipse(w / 2 + rnd(-2, 2), w / 2 + rnd(-2, 2), r, r * rnd(0.94, 1), 0, 0, Math.PI * 2); g.stroke(); }
-    g.strokeStyle = '#6a4222'; g.lineWidth = 14; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 7, 0, Math.PI * 2); g.stroke();   // 樹皮的邊
-  });
-  const capMat = new THREE.MeshStandardMaterial({ map:rings, roughness:0.9 });
-  [-1, 1].forEach(s => { const cap = new THREE.Mesh(new THREE.CircleGeometry(LOG_R * (s < 0 ? 1 : 1.05), 30), capMat); cap.position.set(s * LOG_L / 2, LOG_Y, 0); cap.rotation.y = s * Math.PI / 2; sc.add(cap); });
-  {
-    // 木頭的細節：樹瘤、側面的層孔菌、兩側的苔蘚團、斷枝殘根（都不放在頂上，甲蟲才不會踩到）
-    const knotM = new THREE.MeshStandardMaterial({ color:lin(0x5e3a1e), roughness:1, flatShading:true });
-    const fungM = [0xe6cf98, 0xd2a868].map(h => new THREE.MeshStandardMaterial({ color:lin(h), roughness:0.85 }));
-    const mossM = new THREE.MeshStandardMaterial({ color:lin(0x6a9a3a), roughness:1, flatShading:true });
-    const sideAt = (x, ang, out) => new THREE.Vector3(x, LOG_Y + Math.cos(ang) * LOG_R * out, Math.sin(ang) * LOG_R * out);
-    [[-3.6, 1.2], [1.4, 1.5], [3.9, -1.3], [-1.2, -1.6], [4.8, 1.9]].forEach(([x, a]) => {
-      const k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), knotM); k.position.copy(sideAt(x, a, 0.98)); k.scale.set(1.3, 1, 0.8); sc.add(k);
-    });
-    [[-4.2, 1.75, 0.26], [-3.85, 1.95, 0.18], [2.6, 2.05, 0.22], [0.4, -1.9, 0.24], [0.75, -2.05, 0.16]].forEach(([x, a, r], k) => {
-      const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, r * 0.22, 14, 1, false, 0, Math.PI), fungM[k % 2]);
-      f.position.copy(sideAt(x, a, 1)); f.rotation.set(0, a > 0 ? -Math.PI / 2 : Math.PI / 2, 0); sc.add(f);
-    });
-    [[-2.2, 1.85, 0.55], [3.1, -1.95, 0.5], [-4.9, -1.7, 0.4], [1.9, 1.7, 0.35]].forEach(([x, a, sz]) => {
-      const g = new THREE.SphereGeometry(1, 10, 5), p = g.attributes.position;
-      for (let k = 0; k < p.count; k++){ const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.2 * Math.sin(X * 6 + Z * 4); p.setXYZ(k, X * n, Y * n, Z * n); }
-      g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mossM); m.position.copy(sideAt(x, a, 0.92)); m.scale.set(sz, sz * 0.45, sz * 0.35); m.rotation.x = a; sc.add(m);
-    });
-    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.7, 8), new THREE.MeshStandardMaterial({ map:bark, roughness:0.95 }));
-    stub.position.copy(sideAt(-0.6, -1.35, 1.05)); stub.rotation.x = -1.35; sc.add(stub);
-    // 木頭底下的落枝
-    const twigM = new THREE.MeshStandardMaterial({ color:lin(0x6b4a2c), roughness:1 });
-    [[-5.8, 1.3, 0.4], [5.2, -1.4, -0.7], [6.3, 1.1, 1.2]].forEach(([x, z, r]) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.3, 5), twigM); t.rotation.set(Math.PI / 2, 0, r); t.position.set(x, 0.04, z); sc.add(t); });
-  }
-  // 甲蟲腳下的影子
-  const shadowTex = radialTexture([[0, 'rgba(25,14,4,0.55)'], [1, 'rgba(25,14,4,0)']]);
-  // 撞擊時飛出的木屑
-  const chipGeo = new THREE.BoxGeometry(0.07, 0.04, 0.05), chipMats = [0x8a5a32, 0x5a3519, 0x6f9a45].map(c => new THREE.MeshStandardMaterial({ color:lin(c), roughness:1 }));
-  const chips = [];
-  function burst(x, n){
-    for (let k = 0; k < n; k++){
-      const m = new THREE.Mesh(chipGeo, chipMats[k % 3]);
-      m.position.set(x + rnd(-0.1, 0.1), TOP + rnd(0.1, 0.4), rnd(-0.3, 0.3));
-      m.userData.v = new THREE.Vector3(rnd(-2.2, 2.2), rnd(1.8, 4), rnd(-1.6, 1.6)); m.userData.life = 0;
-      sc.add(m); chips.push(m);
-    }
-  }
-  /* 兩位選手 */
-  const F = { me:null, foe:null };
-  function mount(side, i, group, mm){
-    unmount(side);
-    const spec = specimens[i], d = group.userData.dims, alongX = d.x >= d.z;
-    group.rotation.y = alongX ? 0 : Math.PI / 2;   // 模型的頭朝較長的那一軸的正方向：轉成朝 +X
-    const k = 0.56 * Math.min(1.35, Math.max(0.8, (mm || specMm(spec)) / 100));
-    group.scale.setScalar(k);
-    const half = (alongX ? d.x : d.z) / 2 * k, width = (alongX ? d.z : d.x) * k, height = d.y * k;
-    group.position.x = half;                         // 樞紐放在屁股，抬頭、低頭都繞著屁股轉
-    const pivot = new THREE.Group(); pivot.position.x = -half; pivot.add(group);
-    const holder = new THREE.Group(); holder.add(pivot);
-    holder.rotation.y = side === 'me' ? 0 : Math.PI;
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(half * 2.3, width * 0.95), new THREE.MeshBasicMaterial({ map:shadowTex, transparent:true, depthWrite:false }));
-    sh.rotation.x = -Math.PI / 2; sh.position.y = TOP - 0.03; sc.add(sh);
-    holder.position.set(side === 'me' ? -half - 0.02 : half + 0.02, TOP - 0.05, 0);
-    sc.add(holder);
-    F[side] = { holder, pivot, model:group, shadow:sh, half, width, height, i, side, dir:side === 'me' ? 1 : -1,
-      x:holder.position.x, tx:holder.position.x, lunge:0, pitch:0, yaw:0, hop:0, fall:null, pose:null };
-  }
-  function unmount(side){
-    const f = F[side];
-    if (!f) return;
-    sc.remove(f.holder); sc.remove(f.shadow);
-    f.shadow.geometry.dispose(); f.shadow.material.dispose();
-    dispose(f.model);
-    F[side] = null;
-  }
-  // 依目前推的位置（-100～100）算兩隻的站位：兩顆頭在 xc 相碰
-  function place(pos, snap){
-    const xc = pos / 100 * (LOG_L / 2 - 0.35);
-    if (F.me){ F.me.tx = xc - F.me.half - 0.02; if (snap) F.me.x = F.me.tx; }
-    if (F.foe){ F.foe.tx = xc + F.foe.half + 0.02; if (snap) F.foe.x = F.foe.tx; }
-  }
-  /* 鏡頭：斜前方、略高，看得到對手的臉和自己的甲蟲側身；每一格算一次要多遠才放得下兩整隻 */
-  const camT = new THREE.Vector3(0, 1.8, 0), camGoal = new THREE.Vector3(), dirV = new THREE.Vector3(), tmp = new THREE.Vector3();
-  let camD = 9, shake = 0, lastBand = '', introT = -1;
-  const dirI = new THREE.Vector3();
-  function bounds(){
-    let x0 = -2.5, x1 = 2.5, H = 0.6, Z = 0.6;
-    const fs = [F.me, F.foe].filter(f => f && !(f.fall && f.fall.gone));
-    if (fs.length){
-      x0 = Math.min(...fs.map(f => (f.dir > 0 ? f.x - f.half * 2 : f.x - 0.05)));
-      x1 = Math.max(...fs.map(f => (f.dir > 0 ? f.x + 0.05 : f.x + f.half * 2)));
-      H = Math.max(...fs.map(f => f.height)) + 0.25; Z = Math.max(...fs.map(f => f.width)) / 2 + 0.1;
-    }
-    if (F.me && F.foe){ x0 = Math.min(x0, F.me.x - F.me.half * 2); x1 = Math.max(x1, F.foe.x + F.foe.half * 2); }
-    return { x0, x1, H, Z };
-  }
-  function frameCam(dt, insets, snap){
-    const w = innerWidth, h = innerHeight;
-    cam.aspect = w / h;
-    const portrait = w / h < 0.9;
-    const AZ = portrait ? -0.78 : -0.5, EL = portrait ? 0.6 : 0.52;
-    dirV.set(Math.sin(AZ) * Math.cos(EL), Math.sin(EL), Math.cos(AZ) * Math.cos(EL));
-    const band = Math.max(0.25, (h - insets.top - insets.bottom) / h);
-    const b = bounds();
-    camGoal.set((b.x0 + b.x1) / 2, TOP + b.H * 0.42, 0);
-    camT.lerp(camGoal, snap ? 1 : Math.min(1, dt * 3));
-    // 用目前的方向試算距離：所有角落都要落在上下 HUD 之間
-    cam.clearViewOffset();
-    let d = camD;
-    for (let it = 0; it < 4; it++){
-      cam.position.copy(camT).addScaledVector(dirV, d); cam.lookAt(camT); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      let m = 0.01;
-      for (const px of [b.x0, b.x1]) for (const py of [TOP - 0.1, TOP + b.H]) for (const pz of [-b.Z, b.Z]){
-        tmp.set(px, py, pz).project(cam);
-        m = Math.max(m, Math.abs(tmp.x) / 0.88, Math.abs(tmp.y) / (0.86 * band));
-      }
-      d = Math.min(40, Math.max(4, d * (0.5 + 0.5 * m)));
-    }
-    camD += (d - camD) * (snap ? 1 : Math.min(1, dt * 2.5));
-    // 開場：鏡頭從側後方高處繞過來、推近
-    let e = introT < 0 ? 0 : Math.max(0, 1 - (performance.now() - introT) / 1700);
-    if (reduce) e = 0;
-    if (e > 0){
-      e = e * e * (3 - 2 * e);
-      const az = AZ - 0.9 * e, el = EL + 0.22 * e;
-      dirI.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-      cam.position.copy(camT).addScaledVector(dirI, camD * (1 + 0.85 * e));
-    } else cam.position.copy(camT).addScaledVector(dirV, camD);
-    if (shake > 0){ cam.position.x += rnd(-1, 1) * shake * 0.12; cam.position.y += rnd(-1, 1) * shake * 0.08; shake = Math.max(0, shake - dt * 2.8); }
-    cam.lookAt(camT);
-    cam.setViewOffset(w, h, 0, (insets.bottom - insets.top) / 2, w, h);
-    cam.updateProjectionMatrix();
-  }
-  /* 動作：每一格依照「現在在做什麼」算出姿勢，平滑地追過去 */
-  let clash = null;   // { t0, me:{move, win}, foe:{move, win}, hit:false }
-  const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-  const sm = (cur, goal, k) => cur + (goal - cur) * k;
-  function poseFor(f, now){
-    // 回傳目標 { lunge, pitch, yaw, hop }
-    const t = now / 1000, p = { lunge:0, pitch:0, yaw:0, hop:0 };
-    const breathe = Math.sin(t * 2.1 + (f.side === 'me' ? 0 : 1.7));
-    p.pitch = breathe * 0.012;
-    if (f.pose === 'lift'){ p.pitch = -0.08 + Math.sin(t * 5) * 0.02; p.lunge = -0.05; }   // 低頭，角對準
-    else if (f.pose === 'pinch'){ p.yaw = Math.sin(t * 4.5) * 0.09; p.pitch = 0.05; }   // 大顎張開、左右晃
-    else if (f.pose === 'push'){ p.lunge = -0.12 + Math.sin(t * 7) * 0.02; p.pitch = -0.03; }   // 蹲低往前傾
-    else if (f.pose === 'win'){ p.pitch = 0.22 + Math.sin(t * 7) * 0.12; p.hop = Math.max(0, Math.sin(t * 7)) * 0.08; }
-    else if (f.pose === 'sad'){ p.pitch = -0.1; p.lunge = -0.15; }
-    if (clash){
-      const c = clash[f.side], other = clash[f.side === 'me' ? 'foe' : 'me'], ct = (now - clash.t0) / 1000;
-      const wind = { lift:-0.16, pinch:0.12, push:-0.06 }[c.move];
-      if (ct < 0.24){ const e = ease(ct / 0.24); p.lunge = -0.22 * e; p.pitch = wind * e; p.yaw = 0; }
-      else if (ct < 0.36){ const e = ease((ct - 0.24) / 0.12); p.lunge = -0.22 + 0.42 * e; p.pitch = wind * (1 - e); }
-      else if (ct < 1.15){
-        const e = ease((ct - 0.36) / 0.79), back = 1 - e;
-        p.lunge = 0.2 * back;
-        if (c.win){
-          p.pitch = c.move === 'lift' ? 0.38 * Math.sin(Math.PI * Math.min(1, (ct - 0.36) / 0.6)) : c.move === 'pinch' ? 0.1 * back : -0.05 * back;
-          if (c.move === 'pinch') p.yaw = Math.sin(ct * 30) * 0.12 * back;
-        } else {
-          const m = other.move;
-          if (m === 'lift'){ const u = Math.sin(Math.PI * Math.min(1, (ct - 0.36) / 0.6)); p.pitch = 0.5 * u; p.hop = 0.32 * u; }
-          else if (m === 'pinch'){ p.yaw = Math.sin(ct * 34) * 0.22 * back; p.hop = 0.06 * back; }
-          else { p.pitch = 0.08 * back; p.lunge = -0.1 * back; }
-        }
-      }
-    }
-    return p;
-  }
-  function tickFighter(f, now, dt){
-    const p = poseFor(f, now), k = Math.min(1, dt * 14);
-    if (f.fall){
-      const fl = f.fall;
-      fl.t += dt;
-      if (!fl.landed){
-        fl.vy -= 11 * dt; f.x += fl.vx * dt; fl.y += fl.vy * dt;
-        fl.roll = Math.min(Math.PI, fl.roll + dt * 5.2);
-        f.pivot.rotation.z += f.dir * dt * 1.2 * (fl.roll < Math.PI ? 1 : 0);
-        const rest = f.height * 0.75;
-        if (fl.y <= rest && fl.vy < 0){
-          if (fl.vy < -2.2){ fl.vy *= -0.32; fl.y = rest; burst(f.x, 6); shake = Math.max(shake, 0.5); tone(140, 0, 0.12, 'triangle', 0.05); }
-          else { fl.y = rest; fl.landed = true; fl.roll = Math.PI; }
-        }
-      } else {
-        f.pivot.rotation.y = Math.sin(fl.t * 16) * 0.05;   // 翻肚了，腳亂踢
-      }
-      f.holder.position.set(f.x, fl.y, 0);
-      f.holder.rotation.x = fl.roll;
-      f.shadow.visible = false;
-      return;
-    }
-    f.x = sm(f.x, f.tx, Math.min(1, dt * 5));
-    f.lunge = sm(f.lunge, p.lunge, k); f.pitch = sm(f.pitch, p.pitch, k); f.yaw = sm(f.yaw, p.yaw, k); f.hop = sm(f.hop, p.hop, k);
-    f.holder.position.set(f.x + f.dir * f.lunge, TOP - 0.05 + f.hop, 0);
-    f.pivot.rotation.z = f.pitch; f.pivot.rotation.y = f.yaw;
-    f.holder.rotation.x = 0;
-    f.shadow.visible = true;
-    f.shadow.position.x = f.x + f.dir * (f.lunge - f.half);
-    f.shadow.material.opacity = 1 - Math.min(0.7, f.hop * 2);
-  }
-  function tick(now, dt, insets, snap){
-    if (clash && !clash.hit && now - clash.t0 > 300){
-      clash.hit = true; shake = 1;
-      const xc = F.me && F.foe ? (F.me.x + F.foe.x) / 2 : 0;
-      burst(xc, 12);
-      if (clash.onHit) clash.onHit();
-    }
-    if (clash && now - clash.t0 > 1200) clash = null;
-    if (F.me) tickFighter(F.me, now, dt);
-    if (F.foe) tickFighter(F.foe, now, dt);
-    for (let k = chips.length - 1; k >= 0; k--){
-      const c = chips[k], v = c.userData.v;
-      c.userData.life += dt; v.y -= 9 * dt;
-      c.position.addScaledVector(v, dt); c.rotation.x += dt * 8; c.rotation.y += dt * 6;
-      if (c.position.y < 0.04){ c.position.y = 0.04; v.set(v.x * 0.5, Math.abs(v.y) * 0.25, v.z * 0.5); }
-      if (c.userData.life > 1.4){ c.scale.setScalar(Math.max(0.01, 1 - (c.userData.life - 1.4) * 3)); }
-      if (c.userData.life > 1.75){ sc.remove(c); chips.splice(k, 1); }
-    }
-    head.intensity = save.lamp ? 0.9 : 0;
-    frameCam(dt, insets, snap);
-  }
-  return {
-    sc, cam, F, mount, unmount, place, tick,
-    intro(){ introT = performance.now(); },
-    clash(me, foe, onHit){ clash = { t0:performance.now(), me, foe, hit:false, onHit }; },
-    pose(side, p){ if (F[side]) F[side].pose = p; },
-    fall(side){ const f = F[side]; if (!f) return; f.fall = { t:0, vx:f.dir * -1.8, vy:2.6, y:TOP - 0.05, roll:0, landed:false }; },
-    reset(){ ['me', 'foe'].forEach(s => { const f = F[s]; if (f){ f.fall = null; f.pose = null; f.pivot.rotation.set(0, 0, 0); f.holder.rotation.x = 0; } }); clash = null; },
-    clear(){ unmount('me'); unmount('foe'); chips.splice(0).forEach(c => sc.remove(c)); clash = null; }
-  };
-})();
-
-/* ── 相撲頁面 ── */
-const sumoEl = $('sumo');
-let sumo = null, sumoPickI = -1, sumoPickR = null, sumoStage = 0, sumoSnap = true;
-const smLoadTok = { me:0, foe:0 }, smShown = { me:'', foe:'' };
-let smPending = 0;
-function sumoLeftN(){ return Math.max(0, SUMO_DAILY - sumoState().n); }
-function renderSumoBtn(){ const n = sumoLeftN(); $('sumoLeft').textContent = n ? String(n) : ''; }
-function smInsets(){
-  const vis = el => el && !el.hidden && el.offsetParent !== null;
-  let top = $('smTopBar').getBoundingClientRect().bottom;
-  ['smLadder', 'smHud'].forEach(id => { const el = $(id); if (vis(el)) top = Math.max(top, el.getBoundingClientRect().bottom); });
-  const dp = $('smDockPick'); if (vis(dp)) sumoEl.style.setProperty('--dockH', dp.offsetHeight + 'px');
-  let bot = innerHeight;
-  ['smDockPick', 'smDockFight', 'smVs'].concat(innerHeight > 520 ? ['smEnd'] : []).forEach(id => { const el = $(id); if (vis(el)) bot = Math.min(bot, el.getBoundingClientRect().top); });
-  return { top:top + 6, bottom:innerHeight - bot + 6 };
-}
-function sumoFrame(now, dt){
-  arena.tick(now, dt, smInsets(), sumoSnap);
-  sumoSnap = false;
-  renderMain(arena.sc, arena.cam);
-}
-// 載入一隻甲蟲的模型放上木頭（同一邊換人時，舊的會拿掉）
-function smLoad(side, f){
-  const id = f.key + '|' + (f.tint || '') + (f.sil ? '|sil' : '');
-  if (smShown[side] === id && arena.F[side]) return Promise.resolve();
-  const tok = ++smLoadTok[side];
-  smPending++; $('smLoad').hidden = false;
-  return loadModel(specimens[f.i]).then(entry => {
-    if (tok !== smLoadTok[side] || sumoEl.hidden){ dispose(entry.group); return; }
-    if (f.sil) setSilhouette(entry.group, true);
-    else if (f.tint) setShiny(entry.group, f.tint);
-    arena.mount(side, f.i, entry.group, f.mm);
-    smShown[side] = id;
-    arena.place(0, true); sumoSnap = true;
-  }).catch(() => { if (tok === smLoadTok[side]) toast('模型載入失敗，請檢查網路後再試一次', 2600); })
-    .finally(() => { smPending--; $('smLoad').hidden = smPending > 0 ? false : true; });
-}
-function smWallet(){ $('smWallet').innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-33.png)"></i>' + save.spores; }
-function openSumo(){
-  if (pulling || quiz || coachOn || !sumoEl.hidden) return;
-  const mine = specimens.map((s, i) => i).filter(owned);
-  if (!mine.length){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能上場相撲！', 2600); return; }
-  sfx.tap();
-  if (cabOpen) setCab(false);
-  const st = sumoState();
-  sumoStage = Math.min(st.clear, SUMO_STAGES.length - 1);
-  const lastI = specimens.findIndex(s => keyOf(s) === st.last), lastR = raisedFighters().find(r => fighterOf(0, r).key === st.last);
-  sumoPickR = null;
-  if (lastR){ sumoPickR = lastR; sumoPickI = specimens.findIndex(s => s.code === lastR.code); }
-  else sumoPickI = lastI >= 0 && owned(lastI) ? lastI : mine.slice().sort((a, b) => sumoPower(b, level(b)) - sumoPower(a, level(a)))[0];
-  sumoEl.hidden = false; sumoEl.setAttribute('aria-hidden', 'false');
-  try { history.pushState({ skSumo:1 }, ''); } catch (e){}   // 手機的「返回」關掉相撲，不是離開網站
-  requestAnimationFrame(() => sumoEl.classList.add('on'));
-  document.body.classList.add('sumo-on');
-  smWallet();
-  sumoSnap = true;
-  sumoShowPick();
-  setTimeout(() => $('smStart').focus({ preventScroll:true }), 60);
-}
-function closeSumo(fromPop){
-  if (sumoEl.hidden) return;
-  if (!fromPop && history.state && history.state.skSumo) try { history.back(); } catch (e){}
-  if (sumo && sumo.raf) cancelAnimationFrame(sumo.raf);
-  sumo = null;
-  sumoEl.classList.remove('on'); sumoEl.setAttribute('aria-hidden', 'true');
-  document.body.classList.remove('sumo-on');
-  smLoadTok.me++; smLoadTok.foe++;
-  arena.clear(); smShown.me = smShown.foe = '';
-  sumoEl.hidden = true;
-  renderSumoBtn();
-  resize();
-}
-const foeIndex = n => specimens.findIndex(s => s.code === SUMO_STAGES[n].code);
-function plate(el, i, title, pw, sty, r, hide){
-  const spec = specimens[i], rar = rarityOf(spec);
-  el.style.setProperty('--rc', RARITY[rar].color);
-  el.innerHTML = '<span class="pl-tag">' + rar + '</span><b>' + (title ? '<small>' + title + '</small>' : '') + (hide ? '？？？' : esc(spec.short || spec.name)) + (r ? '<small class="pl-mm">' + r.mm.toFixed(1) + 'mm</small>' : '') + '</b>'
-    + '<span class="pl-sub"><em class="mv-' + sty + '">擅長' + SUMO_MOVES[sty].name + '</em> · 力 ' + Math.round(pw) + '</span>';
-}
-function sumoShowPick(){
-  if (sumo && sumo.raf) cancelAnimationFrame(sumo.raf);
-  sumo = null;
-  arena.reset(); arena.pose('me', null); arena.pose('foe', null); arena.place(0, true);
-  $('smFight').hidden = true; $('smPick').hidden = false; $('smTitleSub').textContent = '道場';
-  const st = sumoState();
-  $('smLadder').innerHTML = SUMO_STAGES.map((g, n) => {
-    const i = foeIndex(n), spec = specimens[i];
-    const state = n < st.clear ? 'done' : n === st.clear ? 'now' : 'lock';
-    return '<button type="button" class="sm-st ' + state + (n === sumoStage ? ' sel' : '') + '" data-n="' + n + '"' + (state === 'lock' ? ' disabled' : '') + ' aria-pressed="' + (n === sumoStage) + '">'
-      + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i>'
-      + '<b>' + g.title + '</b><small>' + (state === 'lock' ? '？？？' : esc(spec.short || spec.name)) + '</small>'
-      + (state === 'done' ? '<em>✓</em>' : state === 'now' ? '<em class="rw">+' + g.spores + '</em>' : '') + '</button>';
-  }).join('') + (() => {
-    let h = '';
-    const w = weekFoe();
-    if (w){
-      const lock = st.clear < 1, done = st.wk === sumoWeekNo(), spec = specimens[w.i];
-      h += '<button type="button" class="sm-st ex wk ' + (lock ? 'lock' : done ? 'done' : 'now') + (sumoStage === 'week' ? ' sel' : '') + '" data-m="week"' + (lock ? ' disabled title="先打贏見習就能挑戰"' : '') + ' aria-pressed="' + (sumoStage === 'week') + '">'
-        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, w.i) + '.png)"></i><b>本週</b><small>' + (lock ? '贏見習解鎖' : owned(w.i) ? esc(spec.short || spec.name) : '？？？') + '</small>'
-        + (lock ? '' : done ? '<em>✓</em>' : '<em class="rw">+' + w.spores + '</em>') + '</button>';
-    }
-    const f = parseDare(st.dare);
-    if (f){
-      const spec = specimens[f.i], done = st.fr && st.fr[f.code];
-      h += '<button type="button" class="sm-st ex fr ' + (done ? 'done' : 'now') + (sumoStage === 'friend' ? ' sel' : '') + '" data-m="friend" aria-pressed="' + (sumoStage === 'friend') + '">'
-        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, f.i) + '.png)"></i><b>挑戰書</b><small>' + (owned(f.i) ? esc(spec.short || spec.name) : '？？？') + '</small>'
-        + (done ? '<em>✓</em>' : '<em class="rw">+' + f.spores + '</em>') + '</button>';
-    }
-    return h;
-  })();
-  const left = sumoLeftN();
-  $('smDaily').textContent = left ? '今天再贏 ' + left + ' 場有獎勵 · 第一次打贏新對手不限' : '今天的勝場獎勵拿完了 · 打贏新對手還是有獎勵';
-  const mine = specimens.map((s, i) => i).filter(owned);
-  const rf = raisedFighters();
-  $('smRoster').innerHTML = mine.map(i => {
-    const spec = specimens[i], sty = sumoStyle(spec), pw = Math.round(sumoPower(i, level(i))), on = !sumoPickR && i === sumoPickI;
-    return '<button type="button" class="sm-pk' + (on ? ' on' : '') + (shinyShown(i) ? ' shiny' : '') + '" data-i="' + i + '" aria-pressed="' + on + '" style="--rc:' + RARITY[rarityOf(spec)].color + '">'
-      + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i>'
-      + '<b>' + esc(spec.short || spec.name) + '</b><span><em class="mv-' + sty + '">' + SUMO_MOVES[sty].name + '</em>力 ' + pw + '</span></button>';
-  }).join('') + rf.map(r => {
-    const i = specimens.findIndex(s => s.code === r.code), spec = specimens[i], sty = sumoStyle(spec), pw = Math.round(sumoPower(i, level(i), r)), on = sumoPickR === r;
-    return '<button type="button" class="sm-pk bred' + (on ? ' on' : '') + '" data-r="' + save.breed.raised.indexOf(r) + '" aria-pressed="' + on + '" title="飼育室養大的個體" style="--rc:' + RARITY[rarityOf(spec)].color + '">'
-      + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i>'
-      + '<b>' + esc(spec.short || spec.name) + ' <small>' + r.mm.toFixed(1) + 'mm' + (r.sex === 'f' ? ' ♀' : r.sex === 'm' ? ' ♂' : '') + '</small></b><span><em class="mv-' + sty + '">' + SUMO_MOVES[sty].name + '</em>力 ' + pw + ' · 飼 F' + (r.gen || 1) + '</span></button>';
-  }).join('');
-  const g = curFoe(), fi = g.i;
-  plate($('smVsMe'), sumoPickI, '', sumoPower(sumoPickI, level(sumoPickI), sumoPickR), sumoStyle(specimens[sumoPickI]), sumoPickR);
-  plate($('smVsFoe'), fi, g.title, g.pow, sumoStyle(specimens[fi]), g.kind === 'stage' ? null : g, foeHidden(g));
-  $('smStart').innerHTML = '開戰<small>' + (g.kind === 'friend' ? '應戰朋友的挑戰書' : '挑戰' + g.title) + '</small>';
-  const pk = $('smRoster').querySelector('.sm-pk.on'); if (pk) pk.scrollIntoView({ block:'nearest', inline:'center' });
-  smLoad('me', fighterOf(sumoPickI, sumoPickR)); smLoad('foe', foeFighter(g));
-}
-function foePower(n){ const g = SUMO_STAGES[n], spec = specimens[foeIndex(n)]; return (10 + 2 * Math.sqrt(specMm(spec)) + { R:0, SR:2, SSR:4 }[rarityOf(spec)] + 1.5 * (n + 1)) * g.mult; }
-const rawPower = (i, mm, lv) => 10 + 2 * Math.sqrt(mm) + { R:0, SR:2, SSR:4 }[rarityOf(specimens[i])] + 1.5 * lv;
-/* 本週挑戰者：本週主題那種甲蟲的大型異色個體，每週一換；打過見習就能挑戰，每週第一次贏有大獎 */
-const sumoWeekNo = () => Math.floor((Date.now() / 864e5 + 3) / 7);
-function weekFoe(){
-  const i = weeklyIndex(); if (i < 0) return null;
-  const wk = sumoWeekNo(), mm = Math.round(specMm(specimens[i]) * 11.2) / 10, lv = 4;
-  return { kind:'week', title:'本週挑戰者', i, mm, lv, tint:SHINY_TINTS[wk % SHINY_TINTS.length][1], pow:rawPower(i, mm, lv), honest:0.6, skill:0.76, speed:1.32, spores:250, xp:60, key:'w' + wk };
-}
-/* 挑戰書：把自己上場的甲蟲（種類、體長、等級、異色）寫進網址，朋友打開就能跟「牠」打（對手由電腦操作） */
-function dareCode(i, r){
-  const spec = specimens[i], mm = r ? r.mm : bestMm(spec) || specMm(spec), t = !r && shinyShown(i) ? SHINY_TINTS.findIndex(x => x[1] === tintOf(i)[1]) : -1;
-  return [spec.code, Math.round(mm * 10), level(i), t, r ? Math.min(9, r.gen || 1) : 0].join('.');
-}
-function parseDare(v){
-  const m = /^([\w-]{1,12})\.(\d{2,5})\.(\d{1,2})\.(-1|\d)\.(\d)$/.exec(v || ''); if (!m) return null;
-  const i = specimens.findIndex(s => s.code === m[1]); if (i < 0) return null;
-  const base = specMm(specimens[i]), mm = Math.min(base * 1.6, Math.max(base * 0.5, +m[2] / 10)), lv = Math.min(MAX_LV, +m[3]);
-  const t = +m[4], gen = +m[5];
-  return { kind:'friend', title:'朋友的', i, mm, lv, tint:t >= 0 && t < SHINY_TINTS.length ? SHINY_TINTS[t][1] : null, gen,
-    pow:rawPower(i, mm, lv) + (gen ? Math.min(2, 0.5 * (gen - 1)) : 0), honest:0.6, skill:0.8, speed:1.3, spores:100, xp:20, key:'f' + v, code:v };
-}
-// 目前選的對手（道場五關、本週挑戰者、朋友的挑戰書），統一成一個物件
-function curFoe(){
-  if (sumoStage === 'week'){ const w = weekFoe(); if (w) return w; sumoStage = 0; }
-  if (sumoStage === 'friend'){ const f = parseDare(sumoState().dare); if (f) return f; sumoStage = 0; }
-  const n = sumoStage, g = SUMO_STAGES[n], i = foeIndex(n);
-  return { kind:'stage', n, title:g.title, i, mm:specMm(specimens[i]), lv:n + 1, tint:null, pow:foePower(n), honest:g.honest, skill:g.skill, speed:g.speed, spores:g.spores, xp:g.xp, key:'s' + n };
-}
-// 還沒收集到的種類：當成神秘對手，黑色剪影、名字打問號（跟主畫面的「本週主題 ？？？」一致）
-const foeHidden = g => g.kind !== 'stage' && !owned(g.i);
-const foeFighter = g => ({ i:g.i, mm:g.mm, tint:g.tint, sil:foeHidden(g), key:'foe:' + g.key });
-$('smLadder').addEventListener('click', e => { const b = e.target.closest('.sm-st'); if (!b || b.disabled) return; sfx.tap(); sumoStage = b.dataset.m || +b.dataset.n; sumoShowPick(); });
-$('smRoster').addEventListener('click', e => {
-  const b = e.target.closest('.sm-pk'); if (!b) return;
-  sfx.tap();
-  if (b.dataset.r != null){ sumoPickR = save.breed.raised[+b.dataset.r] || null; if (sumoPickR) sumoPickI = specimens.findIndex(s => s.code === sumoPickR.code); }
-  else { sumoPickR = null; sumoPickI = +b.dataset.i; }
-  sumoShowPick();
-});
-$('smStart').addEventListener('click', () => { if (sumoPickI >= 0) startBout(); });
-$('smQuit').addEventListener('click', () => { sfx.tap(); if (sumo && sumo.phase !== 'end') sumoShowPick(); else closeSumo(); });
-$('smAgain').addEventListener('click', () => { sfx.tap(); startBout(); });
-$('smBack').addEventListener('click', () => { sfx.tap(); sumoShowPick(); });
-
-function smPopShow(html, cls){
-  const pop = $('smPop');
-  pop.className = 'sm-pop'; void pop.offsetWidth;
-  pop.innerHTML = html; pop.className = 'sm-pop show ' + (cls || '');
-}
-// 相撲專用音效：太鼓、開始鑼、擺架勢的木頭聲、指針經過中間的提示音、摔落
-const smSfx = {
-  drum(){ tone(92, 0, 0.32, 'sine', 0.11); tone(61, 0.01, 0.4, 'sine', 0.09); tone(180, 0, 0.05, 'triangle', 0.04); },
-  go(){ tone(659, 0, 0.16, 'triangle', 0.06); tone(988, 0.08, 0.3, 'triangle', 0.06); tone(92, 0, 0.3, 'sine', 0.1); },
-  stance(){ for (let k = 0; k < 3; k++) tone(150 + Math.random() * 90, k * 0.045, 0.05, 'square', 0.022); },
-  center(){ tone(1760, 0, 0.03, 'sine', 0.018); },
-  fall(){ for (let k = 0; k < 6; k++) tone(520 - k * 60, k * 0.05, 0.08, 'triangle', 0.035); },
-  cheer(){ [523, 659, 784, 1047].forEach((f, k) => tone(f, k * 0.09, 0.22, 'triangle', 0.05)); }
-};
-function startBout(){
-  const g = curFoe(), fi = g.i;
-  const me = sumoPickI, mspec = specimens[me], fspec = specimens[fi], mf = fighterOf(me, sumoPickR);
-  sumoState().last = mf.key; persist();
-  sumo = {
-    g, me, fi, pos:0, round:0, phase:'load', raf:0, tut:!save.sumoTut, bred:!!sumoPickR,
-    mePow:sumoPower(me, level(me), sumoPickR), meSty:sumoStyle(mspec),
-    foePow:g.pow, foeSty:sumoStyle(fspec), foeMove:null, myMove:null
-  };
-  $('smPick').hidden = true; $('smFight').hidden = false; $('smEnd').hidden = true; $('smTitleSub').textContent = g.kind === 'friend' ? '挑戰書' : g.title + '戰';
-  $('smMoves').hidden = true; $('smTiming').hidden = true;
-  plate($('smMePl'), me, '', sumo.mePow, sumo.meSty, sumoPickR);
-  plate($('smFoePl'), fi, g.title, sumo.foePow, sumo.foeSty, g.kind === 'stage' ? null : g, foeHidden(g));
-  $('smSay').textContent = '兩隻甲蟲爬上木頭……';
-  const s = sumo;
-  Promise.all([smLoad('me', mf), smLoad('foe', foeFighter(g))]).then(() => {
-    if (sumo !== s) return;
-    arena.reset(); arena.place(0, true); sumoSnap = true;
-    arena.intro();
-    sumoDraw();
-    // 開場：鏡頭繞過來推近，「預備……開始！」
-    smSfx.drum(); $('smSay').textContent = '兩隻甲蟲在木頭上面對面……';
-    setTimeout(() => { if (sumo === s){ smPopShow('<b>預備……</b>', ''); smSfx.drum(); } }, 500);
-    setTimeout(() => { if (sumo === s){ smPopShow('<b>開始！</b>', 'good'); smSfx.go(); } }, 1450);
-    setTimeout(() => { if (sumo === s) nextRound(); }, 2050);
-  });
-}
-function sumoDraw(){
-  const p = sumo.pos / 100;
-  $('smMeter').style.setProperty('--p', p.toFixed(3));
-  $('smRound').textContent = sumo.phase === 'end' ? '共 ' + sumo.round + ' 回合' : '第 ' + Math.min(sumo.round + 1, SUMO_ROUNDS) + ' / ' + SUMO_ROUNDS + ' 回合';
-  $('smPips').innerHTML = Array.from({ length:SUMO_ROUNDS }, (x, k) => '<i class="' + (k < sumo.round ? 'done' : k === sumo.round ? 'now' : '') + '"></i>').join('');
-}
-function nextRound(){
-  const s = sumo;
-  if (!s) return;
-  // 對手出招：一半用拿手招，其他隨機；架勢依對手程度，可能是假動作
-  const keys = Object.keys(SUMO_MOVES);
-  s.foeMove = Math.random() < 0.5 ? s.foeSty : keys[Math.floor(Math.random() * 3)];
-  const tell = Math.random() < s.g.honest ? s.foeMove : keys.filter(k => k !== s.foeMove)[Math.floor(Math.random() * 2)];
-  s.phase = 'move';
-  arena.pose('foe', tell); arena.pose('me', null);
-  $('smSay').innerHTML = '對手' + SUMO_TELL[tell] + '……<b class="mv-' + tell + '">看起來想「' + SUMO_MOVES[tell].name + '」</b>';
-  // 第一場的教學：前兩回合把剋制的招標出來
-  const ctr = Object.keys(SUMO_MOVES).find(k => SUMO_MOVES[k].beats === tell);
-  const tut = s.tut && s.round < 2;
-  if (tut) $('smSay').innerHTML += '<span class="sm-tut"><i>1</i>看架勢：牠想「' + SUMO_MOVES[tell].name + '」，用「' + SUMO_MOVES[ctr].name + '」剋牠（挑剋夾、夾剋推、推剋挑）</span>';
-  smSfx.stance();
-  $('smMoves').hidden = false; $('smTiming').hidden = true;
-  [...$('smMoves').children].forEach(b => { b.disabled = false; b.classList.remove('chosen'); b.classList.toggle('sig', b.dataset.mv === s.meSty); b.classList.toggle('tip', tut && b.dataset.mv === ctr); });
-  sumoDraw();
-}
-function sumoPickMove(mv){
-  const s = sumo;
-  if (!s || s.phase !== 'move') return;
-  s.myMove = mv; s.phase = 'timing'; sfx.tap();
-  arena.pose('me', mv);
-  [...$('smMoves').children].forEach(b => { b.disabled = true; b.classList.remove('tip'); b.classList.toggle('chosen', b.dataset.mv === mv); });
-  $('smTiming').hidden = false;
-  $('smSay').innerHTML = '你擺出「<b class="mv-' + mv + '">' + SUMO_MOVES[mv].name + '</b>」的架勢，指針到中間時發力！'
-    + (s.tut && s.round < 2 ? '<span class="sm-tut"><i>2</i>抓時機：指針跑到中間的亮區時，按下發力條或點畫面任何地方（空白鍵也可以）</span>' : '');
-  smSfx.stance();
-  // 第一場教學時指針慢一點
-  const t0 = performance.now(), per = 1150 / s.g.speed * (s.tut && s.round < 2 ? 1.4 : 1), cur = $('smCur');
-  let side = 0;
-  const tick = now => {
-    if (!sumo || sumo.phase !== 'timing') return;
-    const x = 0.5 - 0.5 * Math.cos((now - t0) / per * Math.PI);   // 0→1→0 來回
-    const sd = Math.sign(x - 0.5); if (side && sd !== side) smSfx.center(); side = sd;
-    s.x = x; cur.style.left = (x * 100) + '%';
-    s.raf = requestAnimationFrame(tick);
-  };
-  s.raf = requestAnimationFrame(tick);
-}
-function sumoStrike(){
-  const s = sumo;
-  if (!s || s.phase !== 'timing') return;
-  cancelAnimationFrame(s.raf);
-  s.phase = 'anim';
-  const q = 1 - Math.min(1, Math.abs((s.x || 0) - 0.5) * 2);   // 1 = 正中間
-  const perfect = q > 0.9, good = q > 0.62;
-  const myT = 0.6 + 0.8 * q;
-  const foeT = 0.6 + 0.8 * Math.min(1, s.g.skill + (Math.random() - 0.5) * 0.4);
-  const rel = s.myMove === s.foeMove ? 0 : SUMO_MOVES[s.myMove].beats === s.foeMove ? 1 : -1;
-  const my = s.mePow * (rel > 0 ? 1.5 : rel < 0 ? 0.6 : 1) * (s.myMove === s.meSty ? 1.2 : 1) * myT;
-  const foe = s.foePow * (rel < 0 ? 1.5 : rel > 0 ? 0.6 : 1) * (s.foeMove === s.foeSty ? 1.2 : 1) * foeT;
-  const push = Math.max(-42, Math.min(42, (my - foe) * 0.72));   // 數值用模擬校過：會看架勢的新手甲蟲，五關勝率約 100/97/84/55/29%
-  arena.pose('me', null); arena.pose('foe', null);
-  arena.clash({ move:s.myMove, win:push >= 0 }, { move:s.foeMove, win:push < 0 }, () => {
-    s.pos = Math.max(-100, Math.min(100, s.pos + push));
-    arena.place(s.pos);
-    tone(rel > 0 ? 330 : 220, 0, 0.14, 'square', 0.045); tone(110, 0, 0.18, 'triangle', 0.06); buzz(rel !== 0 ? 22 : 10);
-    const pop = $('smPop');
-    pop.innerHTML = '<b>' + (rel > 0 ? '剋制！' : rel < 0 ? '被剋了…' : '硬碰硬！') + '</b><small>' + (perfect ? '完美發力' : good ? '時機不錯' : '慢了一點') + '</small>';
-    pop.className = 'sm-pop show ' + (push >= 0 ? 'good' : 'bad');
-    if (perfect) tone(1319, 0.05, 0.22, 'sine', 0.05);
-    $('smSay').innerHTML = '你「<b class="mv-' + s.myMove + '">' + SUMO_MOVES[s.myMove].name + '</b>」，對手「<b class="mv-' + s.foeMove + '">' + SUMO_MOVES[s.foeMove].name + '</b>」— '
-      + (push >= 0 ? '把對手往後推了 ' + Math.round(push) + ' 步' : '被推回 ' + Math.round(-push) + ' 步')
-      + (s.tut && s.round === 0 ? '<span class="sm-tut"><i>3</i>把對手推出木頭盡頭就贏；' + SUMO_ROUNDS + ' 回合後還沒分出來，看誰推得遠</span>' : '');
-    sumoDraw();
-  });
-  $('smTiming').hidden = true; $('smMoves').hidden = true;
-  setTimeout(() => {
-    if (sumo !== s) return;
-    s.round++;
-    sumoDraw();
-    const out = Math.abs(s.pos) >= 100;
-    if (out || s.round >= SUMO_ROUNDS) endBout(out);
-    else setTimeout(() => { if (sumo === s) nextRound(); }, 300);
-  }, 1500);
-}
-$('smMoves').addEventListener('click', e => { const b = e.target.closest('.sm-mv'); if (b && !b.disabled) sumoPickMove(b.dataset.mv); });
-$('smTap').addEventListener('pointerdown', e => { if (sumo && sumo.phase === 'timing'){ e.preventDefault(); sumoStrike(); } });
-$('smTiming').addEventListener('pointerdown', e => { e.preventDefault(); sumoStrike(); });
-
-function endBout(out){
-  const s = sumo;
-  if (!s) return;
-  s.phase = 'end';
-  sumoDraw();
-  const win = s.pos > 0, draw = s.pos === 0;
-  const st = sumoState();
-  $('smMoves').hidden = true; $('smTiming').hidden = true;
-  if (s.tut){ save.sumoTut = 1; s.tut = false; }
-  if (!draw){
-    if (out){ arena.fall(win ? 'foe' : 'me'); smSfx.fall(); } else arena.pose(win ? 'foe' : 'me', 'sad');
-    arena.pose(win ? 'me' : 'foe', 'win');
-  }
-  let html, reward = 0, xp = 0;
-  const fspec = specimens[s.fi];
-  if (win){
-    const k = s.g.kind;
-    const first = k === 'stage' ? s.g.n === st.clear : k === 'week' ? st.wk !== sumoWeekNo() : !(st.fr && st.fr[s.g.code]);
-    if (first){
-      reward = s.g.spores; xp = s.g.xp;
-      if (k === 'stage') st.clear++;
-      else if (k === 'week') st.wk = sumoWeekNo();
-      else { st.fr = st.fr || {}; st.fr[s.g.code] = 1; }
-    }
-    else if (st.n < SUMO_DAILY){ st.n++; reward = SUMO_REPEAT.spores; xp = SUMO_REPEAT.xp; }
-    st.wins = (st.wins || 0) + 1;
-    if (s.bred) st.bredWin = 1;
-    const fname = foeHidden(s.g) ? '「？？？」（收集到牠就能看清真面目）' : '「' + esc(fspec.short || fspec.name) + '」';
-    html = '<b class="ok">' + (out ? '推下去了！' : '判定勝！') + '</b>'
-      + '<span>' + (!first ? '贏了一場練習賽' : k === 'week' ? '打贏本週挑戰者' + fname + '，下週一會換新的挑戰者！' : k === 'friend' ? '打贏朋友的' + fname + '！把戰績傳回去給他看看' : '打贏' + s.g.title + fname + (st.clear >= SUMO_STAGES.length ? '，整個道場都被你踢完了！' : '，下一位對手解鎖！')) + '</span>'
-      + (reward ? '<em>+' + reward + ' 孢子 · 館長經驗 +' + xp + '</em>' : '<em>今天的勝場獎勵拿完了</em>');
-    sfx.open(first ? 'SSR' : 'SR'); setTimeout(smSfx.cheer, 350);
-    if (first && k === 'stage' && sumoStage < SUMO_STAGES.length - 1) sumoStage++;
-  } else {
-    const counter = Object.keys(SUMO_MOVES).find(k => SUMO_MOVES[k].beats === s.foeSty);
-    html = '<b class="bad">' + (draw ? '平手' : out ? '被推下去了…' : '判定輸了') + '</b><span>牠最常用拿手的「' + SUMO_MOVES[s.foeSty].name + '」，用「' + SUMO_MOVES[counter].name + '」剛好剋牠。看架勢、抓時機再來一次！</span>';
-    sfx.wrong();
-  }
-  persist();
-  if (reward) addSpores(reward);
-  if (xp) addXp(xp);
-  renderSumoBtn();
-  checkAch();
-  setTimeout(() => {
-    if (sumo !== s) return;
-    $('smRes').innerHTML = html;
-    $('smAgain').textContent = win && s.g.kind === 'stage' && sumoStage !== s.g.n ? '挑戰下一位' : '再來一場';
-    s.won = win;
-    $('smEnd').hidden = false;
-    smWallet();
-    $('smAgain').focus({ preventScroll:true });
-  }, out ? 1500 : 900);
-}
-function sumoKey(e){
-  if (e.key === 'Escape'){ e.preventDefault(); $('smQuit').click(); return; }
-  if (!sumo) return;
-  if (sumo.phase === 'move' && ['1', '2', '3'].includes(e.key)){ sumoPickMove(['lift', 'pinch', 'push'][+e.key - 1]); return; }
-  if (sumo.phase === 'timing' && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); sumoStrike(); }
-}
-// 挑戰書／戰績分享：有系統分享就用，沒有就複製到剪貼簿
-function dareUrl(i, r){ return location.origin + location.pathname + '?vs=' + dareCode(i, r); }
-function shareText(text, url){
-  if (navigator.share) return navigator.share({ title:'素樞 SKELIO 甲蟲相撲', text, url }).catch(() => {});
-  const all = text + ' ' + url;
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(all).then(() => toast('已複製挑戰書連結，貼給朋友就能對戰', 3000), () => prompt('複製這段文字傳給朋友', all));
-  else prompt('複製這段文字傳給朋友', all);
-}
-$('smDare').addEventListener('click', () => {
-  sfx.tap();
-  const spec = specimens[sumoPickI], pw = Math.round(sumoPower(sumoPickI, level(sumoPickI), sumoPickR));
-  shareText('我的「' + (spec.short || spec.name) + '」' + (sumoPickR ? sumoPickR.mm.toFixed(1) + 'mm ' : '') + '力 ' + pw + '，敢來木頭上推推看嗎？', dareUrl(sumoPickI, sumoPickR));
-});
-$('smShare').addEventListener('click', () => {
-  sfx.tap();
-  const s = sumo; if (!s) return;
-  const me = specimens[s.me], fo = specimens[s.fi], name = x => x === fo && s.g.kind === 'week' && foeHidden(s.g) ? '神秘甲蟲' : x.short || x.name;
-  const how = s.won ? (Math.abs(s.pos) >= 100 ? s.round + ' 回合就把' : '判定贏了') : (Math.abs(s.pos) >= 100 ? '被' : '輸給了');
-  const txt = s.won ? '我的「' + name(me) + '」' + how + (s.g.kind === 'friend' ? '你的' : s.g.title) + '「' + name(fo) + '」' + (Math.abs(s.pos) >= 100 ? '推下木頭！' : '！')
-    : '我的「' + name(me) + '」' + how + (s.g.kind === 'friend' ? '你的' : s.g.title) + '「' + name(fo) + '」' + (Math.abs(s.pos) >= 100 ? '推下木頭了…' : '…');
-  shareText(txt + ' 換你來挑戰我：', dareUrl(s.me, sumoPickR));
-});
-// 打開別人的挑戰書連結：存起來，收集過甲蟲的話直接開相撲應戰
-(function(){
-  const v = new URLSearchParams(location.search).get('vs');
-  if (!v || !parseDare(v)) return;
-  sumoState().dare = v; persist();
-  try { const u = new URL(location.href); u.searchParams.delete('vs'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e){}
-  const go = () => {
-    if (!specimens.some((s, i) => owned(i))){ toast('朋友對你下了相撲挑戰書！先開箱收集一隻甲蟲，再到「相撲」應戰', 4600); return; }
-    if (pulling || quiz || coachOn){ setTimeout(go, 1500); return; }
-    sumoStage = 'friend'; openSumo(); if (!sumoEl.hidden){ sumoStage = 'friend'; sumoShowPick(); toast('朋友對你下了挑戰書！選一隻甲蟲應戰', 3200); }
-  };
-  setTimeout(go, save.tutorial ? 1600 : 400);
-})();
-window.addEventListener('popstate', () => { if (!sumoEl.hidden) closeSumo(true); });
-$('sumoBtn').addEventListener('click', openSumo);
-renderSumoBtn();
-
 /* ── 成就 ── */
 const ACH = [
   { id:'first',   icon:'19', name:'第一次開箱',   desc:'完成第一次開箱',            reward:100,  test:() => save.pulls >= 1 },
@@ -4870,19 +3769,12 @@ const ACH = [
   { id:'shiny1',  icon:'48', name:'異色獵人',     desc:'得到第一隻異色個體',        reward:150,  test:() => Object.keys(save.shiny).length >= 1 },
   { id:'breed1',  icon:'54', name:'小小飼育員',   desc:'第一次把卵養到成蟲出土',    reward:200,  test:() => save.breed.count >= 1 },
   { id:'breedBig', icon:'44', name:'大型個體',    desc:'養出達到該種 90% 最大體型的個體', reward:300, test:() => save.breed.raised.some(r => r.pct >= 0.9) },
-  { id:'shiny4',  icon:'39', name:'七彩標本櫃',   desc:'收集 4 種異色個體',         reward:500,  test:() => Object.keys(save.shiny).length >= 4 },
-  { id:'sumo1',   icon:'20', name:'初上木頭',     desc:'甲蟲相撲贏第一場',          reward:100,  test:() => !!(save.sumo && save.sumo.wins >= 1) },
-  { id:'sumo10',  icon:'14', name:'木頭上的常勝軍', desc:'甲蟲相撲累計贏 10 場',     reward:250,  test:() => !!(save.sumo && save.sumo.wins >= 10) },
-  { id:'sumoAll', icon:'50', name:'踢館成功',     desc:'打贏道場全部 ' + SUMO_STAGES.length + ' 位對手', reward:500, test:() => !!(save.sumo && save.sumo.clear >= SUMO_STAGES.length) },
-  { id:'sumoWeek', icon:'40', name:'本週最強',    desc:'打贏一次本週挑戰者',        reward:200,  test:() => !!(save.sumo && save.sumo.wk) },
-  { id:'sumoBred', icon:'24', name:'自己養的最強', desc:'用飼育室養大的個體贏一場相撲', reward:200, test:() => !!(save.sumo && save.sumo.bredWin) },
-  { id:'sumoDare', icon:'47', name:'接下挑戰書',   desc:'打贏朋友的挑戰書',          reward:150,  test:() => !!(save.sumo && save.sumo.fr && Object.keys(save.sumo.fr).length) }
+  { id:'shiny4',  icon:'39', name:'七彩標本櫃',   desc:'收集 4 種異色個體',         reward:500,  test:() => Object.keys(save.shiny).length >= 4 }
 ];
 const ACH_PROG = {
-  dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), 6], dexAll:() => [ownedCount(), N],
+  dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), Math.ceil(N / 2)], dexAll:() => [ownedCount(), N],
   quiz10:() => [save.quizRight || 0, 10], streak3:() => [save.streak || 0, 3], pull30:() => [save.pulls || 0, 30],
-  shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4],
-  sumo10:() => [(save.sumo && save.sumo.wins) || 0, 10], sumoAll:() => [(save.sumo && save.sumo.clear) || 0, SUMO_STAGES.length]
+  shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4]
 };
 function taskState(){
   if (save.taskDay !== dayStr(0) || !save.task){ save.taskDay = dayStr(0); save.task = { view:[], quiz:0, share:0, ig:0, got:{} }; }
@@ -4921,24 +3813,14 @@ function renderAchCount(){
   $('achCount').textContent = n ? String(n) : '';
   $('achBtn').title = '每日任務與成就 · 今天完成 ' + done + '/' + TASKS.length + (ready ? ' · 有 ' + ready + ' 件委託可以交付' : '');
 }
-// 同一時間解鎖好幾個成就（例如老玩家改版後第一次打開）：合併成一則提示，不用一個一個等
-let achPend = [], achPendT = 0;
-function flushAch(){
-  const list = achPend.splice(0);
-  if (!list.length) return;
-  sfx.up();
-  const sum = list.reduce((n, a) => n + a.reward, 0);
-  if (list.length === 1) toast('成就解鎖「' + list[0].name + '」· +' + sum + ' 孢子', 3000);
-  else toast('解鎖 ' + list.length + ' 個成就：' + list.slice(0, 3).map(a => '「' + a.name + '」').join('') + (list.length > 3 ? '等' : '') + ' · 共 +' + sum + ' 孢子', 4200);
-}
 function checkAch(){
   ACH.forEach(a => {
     if (save.ach[a.id] || !a.test()) return;
     save.ach[a.id] = Date.now();
     persist();
+    sfx.up();
+    toast('成就解鎖「' + a.name + '」· +' + a.reward + ' 孢子', 3000);
     addSpores(a.reward);
-    achPend.push(a);
-    clearTimeout(achPendT); achPendT = setTimeout(flushAch, 350);
   });
   SERIES.forEach(s => {
     if (!seriesIdx(s).length || !seriesIdx(s).every(owned)) return;
@@ -6055,24 +4937,6 @@ const makeBreedRoom = function(){
     map:glowTex(128, 64, g => { const a = g.createRadialGradient(64, 32, 4, 64, 32, 60); a.addColorStop(0, '#fff'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.save(); g.scale(1, 0.5); g.fillRect(0, 0, 128, 128); g.restore(); }) });
   const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), patchMat); patch.rotation.x = -Math.PI / 2; patch.position.set(-2.0, 0.006, -0.2); sc.add(patch);
   const moon = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color:0xfff2c8, toneMapped:false })); moon.position.set(0.5, 0.7, 0.01); win.add(moon);
-  // 窗外的樹影和遠山、窗台、兩片窗簾
-  const outM = new THREE.MeshBasicMaterial({ color:0x6f9a78, toneMapped:false, transparent:true, opacity:0.55 });
-  const hill = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20, 0, Math.PI), outM); hill.scale.set(1, 0.32, 1); hill.position.set(0.3, -1.3, 0.005); win.add(hill);
-  [[-0.65, -0.55, 0.42], [-0.25, -0.75, 0.3], [0.75, -0.7, 0.36]].forEach(([x, y, r]) => {
-    const tr = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.6), outM); tr.position.set(x, y - r * 0.6, 0.006); win.add(tr);
-    const cr = new THREE.Mesh(new THREE.CircleGeometry(r, 9), outM); cr.position.set(x, y + r * 0.35, 0.007); win.add(cr);
-  });
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.09, 0.3), M(0x9a7a56)); sill.position.set(0, -1.42, 0.14); win.add(sill);
-  const curtM = M(0xd9cfae, { side:THREE.DoubleSide });
-  [-1, 1].forEach(sd => {
-    const g = new THREE.PlaneGeometry(0.62, 2.95, 10, 1), cp = g.attributes.position;
-    for (let k = 0; k < cp.count; k++){ const x = cp.getX(k), y = cp.getY(k); cp.setZ(k, Math.sin(x * 22) * 0.05 * (0.6 + 0.4 * (0.5 - y / 3))); cp.setX(k, x * (0.75 + 0.25 * (y / 2.95 + 0.5))); }
-    g.computeVertexNormals();
-    const c = new THREE.Mesh(g, curtM); c.position.set(sd * 1.36, 0.02, 0.16); win.add(c);
-    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 5, 12), M(0xa9845a)); tie.position.set(sd * 1.36, -0.45, 0.2); tie.scale.set(1.3, 0.5, 1); win.add(tie);
-  });
-  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.3, 8), M(0x5a4430)); rod.rotation.z = Math.PI / 2; rod.position.set(0, 1.5, 0.18); win.add(rod);
-  [-1, 1].forEach(sd => { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x5a4430)); f.position.set(sd * 1.67, 1.5, 0.18); win.add(f); });
   const woodM = M(0xc8915a), woodD = M(0x6e4a2c);
   // 層架下方的護牆板和腰線，牆面才不會空一大片
   const wains = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), M(0x3e3022)); wains.position.set(0, -1.45, -1.08); sc.add(wains);
@@ -6089,16 +4953,9 @@ const makeBreedRoom = function(){
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.32, 16, 1, true), M(0x4a6a3a, { side:THREE.DoubleSide })); shade.position.set(-0.12, 1.9, 0.3); shade.rotation.z = 0.5; lampG.add(shade);
   const bulbMat = new THREE.MeshBasicMaterial({ color:0xfff0c8, toneMapped:false });
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), bulbMat); bulb.position.set(-0.18, 1.8, 0.33); lampG.add(bulb);
-  // 檯燈的關節、開關、電線
-  [0.08, 1.92].forEach(y => { const j = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), lampMetal); j.position.y = y; lampG.add(j); });
-  const sw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.06), M(0xd8c8a0)); sw.position.set(0.12, 0.08, 0.12); lampG.add(sw);
-  const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.18, 0.03, -0.1), new THREE.Vector3(0.5, 0.01, -0.3), new THREE.Vector3(0.7, -0.05, -0.5), new THREE.Vector3(0.75, -0.6, -0.55)]), 16, 0.012, 5), M(0x222018)); lampG.add(cord);
   // 小盆栽，房間比較有生活感
   const pot = new THREE.Group(); pot.position.set(-4.6, -1.44, -0.45); sc.add(pot);
   const potM = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.36, 12), M(0xb8673e)); potM.position.y = 0.18; pot.add(potM);
-  const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 16), M(0xa85d36)); potRim.rotation.x = Math.PI / 2; potRim.position.y = 0.36; pot.add(potRim);
-  const potSoil = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14), M(0x3a2a1c)); potSoil.rotation.x = -Math.PI / 2; potSoil.position.y = 0.33; pot.add(potSoil);
-  const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.04, 14), M(0xa85d36)); saucer.position.y = 0.02; pot.add(saucer);
   const leafG = new THREE.SphereGeometry(1, 6, 4);
   for (let k = 0; k < 7; k++){ const lf = new THREE.Mesh(leafG, M(k % 2 ? 0x5a9a3a : 0x6aaa44)); lf.scale.set(0.07, 0.26, 0.03); lf.position.set(Math.cos(k) * 0.09, 0.55, Math.sin(k) * 0.09); lf.rotation.set(Math.sin(k * 2) * 0.6, k, Math.cos(k) * 0.6); pot.add(lf); }
 
@@ -7468,7 +6325,7 @@ const makeBreedRoom = function(){
   });
 
   // ── 指標：點瓶子推近；挖土時往上撥；倒木屑時按住；推近時左右滑換瓶子
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.set(1);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let down = null;
   function hitJar(e){
     const rc = canvas.getBoundingClientRect();
@@ -7816,13 +6673,13 @@ const BK_EVERY = 14 * 864e5, BK_SNOOZE = 7 * 864e5;
 let bkNagEl = null, bkNagTry = 0;
 function hideBkNag(){ if (bkNagEl){ bkNagEl.classList.remove('on'); const el = bkNagEl; bkNagEl = null; setTimeout(() => el.remove(), 400); } }
 /* 更新內容：老玩家打開時說一次這次多了什麼（新玩家不用看，直接記成看過） */
-const NEWS_VER = '20261212a';
-const NEWS = ['<b>甲蟲相撲</b>大更新（右下角「相撲」）：開場動畫、第一場有教學，<b>飼育室養大的個體</b>也能上場，異色標本會以異色上場', '每週一換的<b>本週挑戰者</b>：本週主題甲蟲的大型異色個體，每週第一次打贏有大獎', '<b>挑戰書</b>：把你的甲蟲做成連結傳給朋友，他打開就能跟牠對戰，打完還能分享戰績', '新增 6 個<b>相撲成就</b>', '<b>標本櫃</b>收成右下角的小木櫃，點開是一整座大標本櫃']
+const NEWS_VER = '20261211';
+const NEWS = ['兩隻新的鍬形蟲：<b>巴拉望巨扁</b>、<b>巨顎叉角</b>', '五個飼育瓶都開了以後，可以幫瓶子換<b>金蓋</b>，長得更快', '點「購買」會先看到<b>實體標本卡</b>：3D 模型、體長、產地、價格', '分享圖卡多了 <b>QR code</b>，朋友掃一下就能來玩'];
 let newsTry = 0;
 function maybeNews(){
   if (save.newsSeen === NEWS_VER) return;
   if (!save.pulls){ save.newsSeen = NEWS_VER; persist(); return; }
-  if (document.body.classList.contains('modal-open') || quiz || pulling || coachOn || cabOpen || !sumoEl.hidden || document.querySelector('.sure-modal') || document.visibilityState !== 'visible'){ if (++newsTry <= 8) setTimeout(maybeNews, 8000); return; }
+  if (document.body.classList.contains('modal-open') || quiz || pulling || coachOn || document.querySelector('.sure-modal') || document.visibilityState !== 'visible'){ if (++newsTry <= 8) setTimeout(maybeNews, 8000); return; }
   save.newsSeen = NEWS_VER; persist();
   const m = document.createElement('div'), prev = document.activeElement;
   m.className = 'modal sure-modal news-modal on';
@@ -8023,11 +6880,9 @@ function ctxLost(e){
   if (topBar) n.style.top = Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px';
 }
 let last = performance.now(), fxLevel = 0.4, fxHex = 0;
-let gachaSince = 0;
 function tick(now){
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!sumoEl.hidden){ sumoFrame(now, dt); requestAnimationFrame(tick); return; }
   if (!dragging){
     view.theta += view.vTheta;
     view.phi = clampPhi(view.phi + view.vPhi);
@@ -8105,12 +6960,9 @@ function tick(now){
       if (fade <= 0) despawnShroom(now);
     }
   }
-  // 開箱畫面或飼育室整個蓋住主畫面時（打開 0.9 秒後），主畫面不用再畫，省一半的效能
-  if (gachaEl.classList.contains('on') || document.body.classList.contains('room-on')){ if (!gachaSince) gachaSince = now; if (now - gachaSince > 900){ requestAnimationFrame(tick); return; } }
-  else gachaSince = 0;
   tickParts(now, dt);
   diorama.tick(now);
-  updateCamera(); placeEmblem();
+  updateCamera();
   renderMain(scene, camera);
   requestAnimationFrame(tick);
 }
@@ -8132,8 +6984,6 @@ function checkComplete(){
     ring.appendChild(ic);
   });
   pupaSkin('GOLD');
-  // 金色蛹用跟加載畫面同一套像素畫法，換成金色的色階
-  if (window.SKELIO_PUPA){ window.SKELIO_PUPA($('donePupa'), ['#fff9dc', '#ffe68e', '#f3c24c', '#d89b22', '#aa6f12', '#7a4b0a', '#4f2f05'], 0.45); ring.classList.add('px'); }
   $('doneText').textContent = '你收集了全部 ' + N + ' 種標本！獲得稱號「素樞標本師」，並解鎖隱藏的金色蛹：之後每次開箱，都會從金色的蛹開始羽化。';
   sfx.open('SSR');
   doneModal.classList.add('on');
@@ -8148,7 +6998,7 @@ const COACH = [
   { el:'wallet', text:'這是你的<b>孢子錢包</b>。開箱要花孢子，每天簽到、做任務、玩猜剪影都能拿到。' },
   { el:'pull',   text:'點「開箱」撥開泥土，會挖出<b>成蟲、幼蟲或卵</b>。<b>第一抽保證是 SR 以上的成蟲！</b>存夠孢子還能十連抽。' },
   { el:'breedBtn', text:'挖到的卵和幼蟲會放進卵盒，到<b>飼育室</b>把牠養到出土，就會收進圖鑑。' },
-  { el:'cabBtn', text:'收集到的標本會放進<b>標本櫃</b>。點這個小木櫃打開，點卡片就能查看；重複抽到會升級、解鎖更多資料。' }
+  { el:'cards',  text:'收集到的標本會放進<b>圖鑑</b>。點卡片就能查看，重複抽到會升級、解鎖更多資料。' }
 ];
 let coachOn = false;
 function runCoach(done){
