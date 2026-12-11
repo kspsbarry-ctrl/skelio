@@ -36,6 +36,7 @@ window.SKELIO.specimens = [
   {
     code: 'LLC',
     name: '龍荔天牛',
+    latin: 'Tithoes confinis',
     model: '龍荔天牛.glb',
     price: 1080,
     cameraWaypoint: { yaw: 1.14, pitch: 0.20, radiusRatio: 0.74, heightOffset: 0.05 }
