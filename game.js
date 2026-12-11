@@ -1283,6 +1283,12 @@ function nextToast(){
   // 手機上工具列會換行變兩排：提示放在工具列下面，不要蓋住按鈕
   const topBar = document.querySelector('.ui .top');
   el.style.top = (innerWidth <= 520 && topBar && !document.body.classList.contains('modal-open') && !document.body.classList.contains('sumo-on')) ? Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px' : '';
+  // 相撲頁：放在道場列／對戰資訊下面，不要蓋住
+  if (document.body.classList.contains('sumo-on')){
+    let y = $('smTopBar').getBoundingClientRect().bottom;
+    ['smLadder', 'smHud'].forEach(id => { const e = $(id); if (e.offsetParent !== null) y = Math.max(y, e.getBoundingClientRect().bottom); });
+    el.style.top = Math.round(y + 12) + 'px';
+  }
   el.textContent = t[0];
   el.classList.add('on');
   setTimeout(() => { el.classList.remove('on'); setTimeout(nextToast, 350); }, t[1]);
@@ -4233,7 +4239,7 @@ function startBout(){
   const me = sumoPickI, mspec = specimens[me], fspec = specimens[fi], mf = fighterOf(me, sumoPickR);
   sumoState().last = mf.key; persist();
   sumo = {
-    g, me, fi, pos:0, round:0, phase:'load', raf:0, tut:!save.sumoTut,
+    g, me, fi, pos:0, round:0, phase:'load', raf:0, tut:!save.sumoTut, bred:!!sumoPickR,
     mePow:sumoPower(me, level(me), sumoPickR), meSty:sumoStyle(mspec),
     foePow:g.pow, foeSty:sumoStyle(fspec), foeMove:null, myMove:null
   };
@@ -4285,7 +4291,7 @@ function sumoPickMove(mv){
   if (!s || s.phase !== 'move') return;
   s.myMove = mv; s.phase = 'timing'; sfx.tap();
   arena.pose('me', mv);
-  [...$('smMoves').children].forEach(b => { b.disabled = true; b.classList.toggle('chosen', b.dataset.mv === mv); });
+  [...$('smMoves').children].forEach(b => { b.disabled = true; b.classList.remove('tip'); b.classList.toggle('chosen', b.dataset.mv === mv); });
   $('smTiming').hidden = false;
   $('smSay').innerHTML = '你擺出「<b class="mv-' + mv + '">' + SUMO_MOVES[mv].name + '</b>」的架勢，指針到中間時發力！'
     + (s.tut && s.round < 2 ? '<span class="sm-tut"><i>2</i>抓時機：指針跑到中間的亮區時，按下發力條或點畫面任何地方（空白鍵也可以）</span>' : '');
@@ -4369,6 +4375,7 @@ function endBout(out){
     }
     else if (st.n < SUMO_DAILY){ st.n++; reward = SUMO_REPEAT.spores; xp = SUMO_REPEAT.xp; }
     st.wins = (st.wins || 0) + 1;
+    if (s.bred) st.bredWin = 1;
     const fname = '「' + esc(fspec.short || fspec.name) + '」';
     html = '<b class="ok">' + (out ? '推下去了！' : '判定勝！') + '</b>'
       + '<span>' + (!first ? '贏了一場練習賽' : k === 'week' ? '打贏本週挑戰者' + fname + '，下週一會換新的挑戰者！' : k === 'friend' ? '打贏朋友的' + fname + '！把戰績傳回去給他看看' : '打贏' + s.g.title + fname + (st.clear >= SUMO_STAGES.length ? '，整個道場都被你踢完了！' : '，下一位對手解鎖！')) + '</span>'
@@ -4455,12 +4462,19 @@ const ACH = [
   { id:'shiny1',  icon:'48', name:'異色獵人',     desc:'得到第一隻異色個體',        reward:150,  test:() => Object.keys(save.shiny).length >= 1 },
   { id:'breed1',  icon:'54', name:'小小飼育員',   desc:'第一次把卵養到成蟲出土',    reward:200,  test:() => save.breed.count >= 1 },
   { id:'breedBig', icon:'44', name:'大型個體',    desc:'養出達到該種 90% 最大體型的個體', reward:300, test:() => save.breed.raised.some(r => r.pct >= 0.9) },
-  { id:'shiny4',  icon:'39', name:'七彩標本櫃',   desc:'收集 4 種異色個體',         reward:500,  test:() => Object.keys(save.shiny).length >= 4 }
+  { id:'shiny4',  icon:'39', name:'七彩標本櫃',   desc:'收集 4 種異色個體',         reward:500,  test:() => Object.keys(save.shiny).length >= 4 },
+  { id:'sumo1',   icon:'20', name:'初上木頭',     desc:'甲蟲相撲贏第一場',          reward:100,  test:() => !!(save.sumo && save.sumo.wins >= 1) },
+  { id:'sumo10',  icon:'14', name:'木頭上的常勝軍', desc:'甲蟲相撲累計贏 10 場',     reward:250,  test:() => !!(save.sumo && save.sumo.wins >= 10) },
+  { id:'sumoAll', icon:'50', name:'踢館成功',     desc:'打贏道場全部 ' + SUMO_STAGES.length + ' 位對手', reward:500, test:() => !!(save.sumo && save.sumo.clear >= SUMO_STAGES.length) },
+  { id:'sumoWeek', icon:'40', name:'本週最強',    desc:'打贏一次本週挑戰者',        reward:200,  test:() => !!(save.sumo && save.sumo.wk) },
+  { id:'sumoBred', icon:'24', name:'自己養的最強', desc:'用飼育室養大的個體贏一場相撲', reward:200, test:() => !!(save.sumo && save.sumo.bredWin) },
+  { id:'sumoDare', icon:'47', name:'接下挑戰書',   desc:'打贏朋友的挑戰書',          reward:150,  test:() => !!(save.sumo && save.sumo.fr && Object.keys(save.sumo.fr).length) }
 ];
 const ACH_PROG = {
   dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), 6], dexAll:() => [ownedCount(), N],
   quiz10:() => [save.quizRight || 0, 10], streak3:() => [save.streak || 0, 3], pull30:() => [save.pulls || 0, 30],
-  shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4]
+  shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4],
+  sumo10:() => [(save.sumo && save.sumo.wins) || 0, 10], sumoAll:() => [(save.sumo && save.sumo.clear) || 0, SUMO_STAGES.length]
 };
 function taskState(){
   if (save.taskDay !== dayStr(0) || !save.task){ save.taskDay = dayStr(0); save.task = { view:[], quiz:0, share:0, ig:0, got:{} }; }
