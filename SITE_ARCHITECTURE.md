@@ -54,10 +54,10 @@ Buttons and cards use irregular ink-blot radii (`--blob-a/b/c`); the 開箱 butt
 
 | File | Use |
 | :--- | :--- |
-| `assets/elements/tree-ring.png` | 3D pedestal top (its outline also forms the dark wood side), owned-card background |
-| `assets/elements/bark.png` | Locked-card background |
-| `assets/elements/wood-edge.png` | Right-hand border (top corner on phones) |
-| `assets/elements/scapes.png` | Swaying stems, bottom-left and on the chest screen |
+| `assets/elements/tree-ring.webp` | 3D pedestal top (its outline also forms the dark wood side), owned-card background |
+| `assets/elements/bark.webp` | Locked-card background |
+| `assets/elements/wood-edge.webp` | Right-hand border (top corner on phones) |
+| `assets/elements/scapes.webp` | Swaying stems, bottom-left and on the chest screen |
 | `assets/kv/beetle-*.png` | Background emblem, chest emblem, page icon (`icon-180.png`) |
 
 ---

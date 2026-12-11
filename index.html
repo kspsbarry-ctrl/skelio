@@ -137,10 +137,10 @@
   .card > span{ position:relative; z-index:1; }
   /* 已收集：淡淡的年輪底紋 */
   .card.owned{ border-color:var(--rc); background:color-mix(in srgb, var(--rc) 14%, var(--paper)); }
-  .card.owned::before{ content:''; position:absolute; inset:3px; background:url(assets/elements/tree-ring.png) center / 115% auto no-repeat; opacity:.22; border-radius:inherit; }
+  .card.owned::before{ content:''; position:absolute; inset:3px; background:url(assets/elements/tree-ring.webp) center / 115% auto no-repeat; opacity:.22; border-radius:inherit; }
   .card.owned .dot{ z-index:2; }
   /* 未收集：斑駁樹皮，像還藏在樹皮底下 */
-  .card.locked{ background:url(assets/elements/bark.png) center / 190% auto, #c9cdc6; border-color:rgba(142,150,153,.7); }
+  .card.locked{ background:url(assets/elements/bark.webp) center / 190% auto, #c9cdc6; border-color:rgba(142,150,153,.7); }
   .card.locked::before{ content:''; position:absolute; inset:0; border-radius:inherit; background:radial-gradient(ellipse at 50% 50%, rgba(44,66,25,.5), rgba(44,66,25,.15) 80%); }
   .card.locked .c-n{ color:#fff; letter-spacing:0.2em; text-shadow:0 1px 3px rgba(44,66,25,.8); }
   .card.locked .c-r, .card.locked .c-x{ color:#fff; text-shadow:0 1px 3px rgba(44,66,25,.8); }
@@ -263,8 +263,8 @@
 </style>
 </head>
 <body>
-<img class="deco scapes" src="assets/elements/scapes.png" alt="" aria-hidden="true">
-<img class="deco wood" src="assets/elements/wood-edge.png" alt="" aria-hidden="true">
+<img class="deco scapes" src="assets/elements/scapes.webp" alt="" aria-hidden="true">
+<img class="deco wood" src="assets/elements/wood-edge.webp" alt="" aria-hidden="true">
 <img class="emblem" src="assets/kv/beetle-grey.png" alt="" aria-hidden="true">
 <div id="stage"></div>
 
@@ -310,8 +310,8 @@
 
 <div class="gacha" id="gacha" aria-hidden="true">
   <div class="rays"></div>
-  <img class="g-scape l" src="assets/elements/scapes.png" alt="">
-  <img class="g-scape r" src="assets/elements/scapes.png" alt="">
+  <img class="g-scape l" src="assets/elements/scapes.webp" alt="">
+  <img class="g-scape r" src="assets/elements/scapes.webp" alt="">
   <div class="crate-wrap">
     <img class="crate-logo" src="assets/kv/logo.png" alt="">
     <div class="crate" id="crate"><div class="body"><img src="assets/kv/beetle-white.png" alt=""></div><div class="lid"></div></div>
@@ -450,9 +450,9 @@ function flatDisc(size, mat, y){
   scene.add(m);
   return m;
 }
-/* ── 年輪展台：標本擺在一片綠色年輪木切片上（assets/elements/tree-ring.png） ── */
+/* ── 年輪展台：標本擺在一片綠色年輪木切片上（assets/elements/tree-ring.webp） ── */
 const SLAB_W = 3.5, SLAB_D = SLAB_W * 421 / 333, SLAB_T = 0.18;   // 寬、深（依圖片比例）、厚度
-const ringTex = new THREE.TextureLoader().load('assets/elements/tree-ring.png');
+const ringTex = new THREE.TextureLoader().load('assets/elements/tree-ring.webp');
 ringTex.encoding = THREE.sRGBEncoding;
 ringTex.anisotropy = 4;
 function slabLayer(y, mat){
@@ -478,7 +478,7 @@ ringImg.onload = () => {
   g.fillRect(0, 0, c.width, c.height);
   sideTex.needsUpdate = true;
 };
-ringImg.src = 'assets/elements/tree-ring.png';
+ringImg.src = 'assets/elements/tree-ring.webp';
 for (let k = 1; k <= SIDE_LAYERS; k++){
   const shade = new THREE.Color(0x587a2c).lerp(new THREE.Color(0x26381a), k / SIDE_LAYERS).convertSRGBToLinear();
   slabLayer(-SLAB_T * k / SIDE_LAYERS, new THREE.MeshBasicMaterial({ map:sideTex, color:shade, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide }));
