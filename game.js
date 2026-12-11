@@ -572,11 +572,13 @@ slabLayer(0, solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.
 
 /* ── 樹樁展台與周圍的小東西（AI 產生的 3D 模型，assets/props/） ── */
 const propCache = {};
+// 造景模型等第一隻甲蟲標本出現後才開始下載（最多等 6 秒），不跟標本搶頻寬，開場比較快
+const propsGo = new Promise(res => { const t0 = Date.now(); (function chk(){ let ok = false; try { ok = !!current; } catch (e){} if (ok || Date.now() - t0 > 6000) setTimeout(res, 300); else setTimeout(chk, 200); })(); });
 function loadProp(name){
-  if (!propCache[name]) propCache[name] = new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=1', g => {
+  if (!propCache[name]) propCache[name] = propsGo.then(() => new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=1', g => {
     g.scene.traverse(o => { if (o.isMesh){ o.material.roughness = 0.9; o.material.metalness = 0; if (o.material.map) o.material.map.anisotropy = 2; } });
     res(g.scene);
-  }, undefined, rej));
+  }, undefined, rej)));
   return propCache[name].then(o => o.clone());
 }
 // 把模型縮放到指定寬度（或高度），底部貼齊 y
@@ -667,15 +669,6 @@ const backdrop = (function(){
     }
   });
   g.add(bakeGroup(trees));
-  // 中景：一圈 AI 樹木，比遠方的樹影近、顏色淡淡地融進霧色（等模型載入程式跑完才載）
-  setTimeout(() => {
-    for (let k = 0; k < 9; k++){
-      const a = k / 9 * Math.PI * 2 + 0.3, r = 15 + (k % 3) * 3.2, n = k % 2 ? 'tree_b' : 'tree_a';
-      propAt(g, n, 0, Math.cos(a) * r, GROUND_Y, Math.sin(a) * r, k * 1.9, n === 'tree_a' ? 5.2 + (k % 3) : 6.5 + (k % 3)).then(t => {
-        if (t) t.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); m.material.emissive = HZ.clone().multiplyScalar(0.38); m.material.color.lerp(HZ, 0.25); } });
-      });
-    }
-  }, 0);
   // 原本那隻展翅的大蟲：用跟草地同一種材質（一樣會被像素化、打網點），顏色深一點，像印在背景上的圖案。
   // 放在原本浮水印的位置，畫在地面之上、小島之下
   const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), solidCutout(new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false })));
@@ -683,7 +676,7 @@ const backdrop = (function(){
     const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cg = cv.getContext('2d', { willReadFrequently:true }); cg.drawImage(im, 0, 0);
     const d = cg.getImageData(0, 0, cv.width, cv.height); for (let k = 0; k < d.data.length; k += 4){ const v = d.data[k + 3] > 100 ? 255 : 0; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } cg.putImageData(d, 0, 0);
     const ct = new THREE.CanvasTexture(cv); ct.magFilter = ct.minFilter = THREE.NearestFilter; ct.generateMipmaps = false;
-    emb.material.alphaMap = ct; emb.material.needsUpdate = true; emb.visible = true; });
+    emb.material.alphaMap = ct; emb.material.needsUpdate = true; emb.visible = false; });   // 背景大蟲剪影不再顯示：裝飾都放在每種甲蟲自己的展台上
   emb.visible = false; emb.renderOrder = -8; emb.frustumCulled = false; ground.renderOrder = -9;
   g.add(emb); g.userData.emb = emb;
   scene.add(g);
@@ -2241,10 +2234,28 @@ const diorama = (function(){
   }
   // 換成 AI 模型：先照原本的程式畫好（大小、位置都由原本的程式決定），模型載好後量一下原本的外框，
   // 把 AI 模型等比例縮放到一樣寬、底部貼齊、長的方向對齊，再把原本那幾個網格藏起來（後來加上去的東西不受影響）
+  // 物件最底下 8% 高度那些頂點的平均水平位置（世界座標）
+  function baseOf(obj, box){
+    const lim = box.min.y + (box.max.y - box.min.y) * 0.08, v = new THREE.Vector3(), sum = new THREE.Vector3(); let n = 0;
+    obj.updateWorldMatrix(true, true);
+    obj.traverse(m => {
+      if (!m.isMesh || !m.visible || !m.geometry.attributes.position) return;
+      const p = m.geometry.attributes.position, st = Math.max(1, Math.floor(p.count / 3000));
+      // 壓縮過的模型座標是量化的整數（normalized），r128 讀出來不會自動換算，要自己除回去
+      const arr = p.array || (p.data && p.data.array), q = p.normalized && arr ? ({ Int8Array:127, Uint8Array:255, Int16Array:32767, Uint16Array:65535 })[arr.constructor.name] || 1 : 1;
+      for (let k = 0; k < p.count; k += st){ v.set(p.getX(k) / q, p.getY(k) / q, p.getZ(k) / q).applyMatrix4(m.matrixWorld); if (v.y <= lim){ sum.add(v); n++; } }
+    });
+    return n ? sum.divideScalar(n) : null;
+  }
   function aiSwap(o, name){
     const own = []; o.traverse(m => { if (m.isMesh && m !== o) own.push(m); });
     loadProp(name).then(m => {
       if (!o.parent) return;
+      // 在展台造景自己的座標裡量（出場時整組會從 0 長大，縮放 0 的時候直接量會算壞）
+      let top = o; while (top.parent && top.parent !== root) top = top.parent;
+      const par = top.parent, sp = top.position.clone(), sq = top.quaternion.clone(), ss = top.scale.clone();
+      if (par) par.remove(top);
+      top.position.set(0, 0, 0); top.quaternion.identity(); top.scale.set(1, 1, 1); top.updateMatrixWorld(true);
       const V = () => new THREE.Vector3();
       const B = new THREE.Box3().setFromObject(o), S = B.getSize(V()), C = B.getCenter(V());
       const w = new THREE.Group(); w.add(m);
@@ -2252,12 +2263,15 @@ const diorama = (function(){
       if (Math.max(S.x, S.z) > 1.4 * Math.min(S.x, S.z) && (S.x > S.z) !== (sz.x > sz.z)){ m.rotation.y = Math.PI / 2; b = new THREE.Box3().setFromObject(w); sz = b.getSize(V()); }
       m.rotation.y += rnd(-0.3, 0.3);
       w.scale.setScalar(Math.max(S.x, S.z) / Math.max(sz.x, sz.z));
-      b = new THREE.Box3().setFromObject(w); const c = b.getCenter(V());
-      w.position.set(C.x - c.x, B.min.y - b.min.y, C.z - c.z);
+      b = new THREE.Box3().setFromObject(w);
+      // 用「底部那一圈」的中心對齊，不用整個外框的中心：彎的樹幹、偏一邊的樹冠，底部才會踩在原本的位置上
+      const c = baseOf(w, b) || b.getCenter(V()), c0 = baseOf(o, B) || C;
+      w.position.set(c0.x - c.x, B.min.y - b.min.y, c0.z - c.z);
       o.parent.attach(w);
       own.forEach(x => { x.visible = false; });
       if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ visible:false });   // 本體是網格時，只藏自己，掛在上面的東西照樣顯示
-    }).catch(() => {});
+      top.position.copy(sp); top.quaternion.copy(sq); top.scale.copy(ss); if (par) par.add(top);
+    }).catch(e => console.warn('造景模型', name, e));
     return o;
   }
   const put = (g, o, off, r, y, rotY) => { const [x, z] = at(off, r); o.position.set(x, y || 0, z); if (rotY !== undefined) o.rotation.y = rotY; g.add(o); return o; };
@@ -2888,7 +2902,10 @@ const pupa3d = (function(){
     .forEach(([n, w, x, z, ry]) => propAt(sc, n, w, x, 0, z, ry));
   for (let k = 0; k < 8; k++){   // 土堆後方再多幾棵 AI 樹，跟低多邊形的樹混在一起
     const a = Math.PI * (1.12 + k * 0.11), r = 7 + (k % 3) * 2.2, n = k % 2 ? 'tree_b' : 'tree_a';
-    propAt(sc, n, 0, Math.cos(a) * r, 0, Math.sin(a) * r, k * 2.3, (n === 'tree_a' ? 3.6 : 4.6) + (k % 3) * 0.5);
+    propAt(sc, n, 0, Math.cos(a) * r, 0, Math.sin(a) * r, k * 2.3, (n === 'tree_a' ? 3.6 : 4.6) + (k % 3) * 0.5).then(t => {
+      // 跟首頁一樣：遠一點的樹顏色淡一點、融進霧色
+      if (t) t.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); const f = 0.2 + (r - 7) * 0.05; m.material.color.lerp(new THREE.Color(SKY), f); m.material.emissive = new THREE.Color(SKY).multiplyScalar(0.12 + f * 0.5); } });
+    });
   }
   [[-2.6, -1.7, 0.9], [2.9, -1.9, 1.0], [-5.2, -2.6, 1.2], [4.6, -1.4, 0.8]].forEach(([x, z, w], k) => propAt(sc, 'fern', w, x, 0, z, k * 1.3));
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(60,40,20,0.45)'], [0.6, 'rgba(60,40,20,0.12)'], [1, 'rgba(60,40,20,0)']]), transparent:true, depthWrite:false }));
