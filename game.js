@@ -3021,6 +3021,9 @@ const soil = (function(){
     const steps = Math.ceil(d / 14), from = last;
     for (let k = 1; k <= steps && on; k++) pupa3d.digAt(from.x + dx * k / steps, from.y + dy * k / steps, 22, dx / steps, dy / steps);
     if (!last) return;
+    // 挖過六成後，一直在已經挖空的地方刷也要有進度：不然剩下零星土塊找不到，又因為手指一直在動、自動鬆落不會開始，就卡在「快挖開了」
+    const p0 = progress();
+    if (on && p0 >= 0.6){ auto = Math.min(1, Math.max(auto, p0) + d / 2200); pupa3d.coverTo(auto * NEED); }
     last.moved += d; last.x = e.clientX; last.y = e.clientY;
     autoT = performance.now();
     report();
