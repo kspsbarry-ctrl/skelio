@@ -30,7 +30,7 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261211k">
+<link rel="stylesheet" href="game.css?v=20261211n">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -128,6 +128,7 @@
     <div class="wallet" id="wallet" title="孢子：開箱用的貨幣。每日簽到、任務、猜剪影、採孢子菇都能獲得。"><i class="ico" style="--i:url(assets/icons/icon-33.png)"></i><b id="spores">0</b><em id="sporeFly"></em></div>
     <div class="tools">
       <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
+      <button class="tool" id="sumoBtn" type="button" title="甲蟲相撲（S）：讓收集到的甲蟲上場比力氣" aria-label="甲蟲相撲"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i><span>相撲</span><small id="sumoLeft"></small></button>
       <button class="tool" id="achBtn" type="button" title="每日任務與成就" aria-label="每日任務與成就"><i class="ico" style="--i:url(assets/icons/icon-27.png)"></i><span>任務</span><small id="achCount"></small></button>
       <button class="tool" id="breedBtn" type="button" title="飼育箱：從卵養到出土" aria-label="飼育箱"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>飼育</span><small id="breedCount"></small></button>
       <button class="tool gear" id="setBtn" type="button" title="設定" aria-label="設定" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>設定</span></button>
@@ -184,7 +185,7 @@
 </div>
 
 <div class="status" id="status">LOADING</div>
-<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · C 標本櫃</div>
+<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · S 相撲 · C 標本櫃</div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="srSay" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -193,6 +194,50 @@
   <div class="q-sub" id="qSub"></div>
   <div class="q-opts" id="qOpts"></div>
   <button class="btn q-quit" id="qQuit" type="button">離開</button>
+</div>
+
+<div class="sumo" id="sumo" role="dialog" aria-modal="true" aria-labelledby="smTitle" aria-hidden="true" hidden>
+  <div class="sm-box">
+    <div class="sm-head">
+      <b id="smTitle"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i>甲蟲相撲 · 道場</b>
+      <button class="btn" id="smQuit" type="button">離開</button>
+    </div>
+    <div class="sm-pick" id="smPick">
+      <div class="sm-ladder" id="smLadder"></div>
+      <div class="sm-rule">招式互相剋制：<b class="mv-lift">挑</b> 剋 <b class="mv-pinch">夾</b>、<b class="mv-pinch">夾</b> 剋 <b class="mv-push">推</b>、<b class="mv-push">推</b> 剋 <b class="mv-lift">挑</b>。看對手的架勢出招，再抓準時機發力，把牠推下木頭！</div>
+      <div class="sm-label">選一隻甲蟲上場<small id="smDaily"></small></div>
+      <div class="sm-roster" id="smRoster"></div>
+      <div class="sm-go"><button class="btn go" id="smStart" type="button" disabled>開戰</button></div>
+    </div>
+    <div class="sm-fight" id="smFight" hidden>
+      <div class="sm-bar">
+        <div class="sm-side me"><b id="smMeName"></b><small id="smMeInfo"></small></div>
+        <div class="sm-round" id="smRound"></div>
+        <div class="sm-side foe"><b id="smFoeName"></b><small id="smFoeInfo"></small></div>
+      </div>
+      <div class="sm-arena" id="smArena">
+        <div class="sm-log"><i></i></div>
+        <div class="sm-bug me" id="smMe"><i class="ico"></i></div>
+        <div class="sm-bug foe" id="smFoe"><i class="ico"></i></div>
+        <div class="sm-pop" id="smPop"></div>
+      </div>
+      <div class="sm-meter" aria-hidden="true"><i id="smMeter"></i></div>
+      <p class="sm-say" id="smSay" aria-live="polite"></p>
+      <div class="sm-moves" id="smMoves">
+        <button type="button" class="sm-mv mv-lift" data-mv="lift"><kbd>1</kbd><b>挑</b><small>剋 夾</small></button>
+        <button type="button" class="sm-mv mv-pinch" data-mv="pinch"><kbd>2</kbd><b>夾</b><small>剋 推</small></button>
+        <button type="button" class="sm-mv mv-push" data-mv="push"><kbd>3</kbd><b>推</b><small>剋 挑</small></button>
+      </div>
+      <div class="sm-timing" id="smTiming" hidden>
+        <div class="sm-track"><i class="sm-zone"></i><i class="sm-perfect"></i><i class="sm-cur" id="smCur"></i></div>
+        <small>指針到中間時點一下（或按空白鍵）發力！</small>
+      </div>
+      <div class="sm-end" id="smEnd" hidden>
+        <div class="sm-res" id="smRes"></div>
+        <div class="sm-endbtns"><button class="btn go" id="smAgain" type="button">再來一場</button><button class="btn" id="smBack" type="button">回道場</button></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="modal" id="ratesModal" aria-hidden="true">
@@ -310,6 +355,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261211r"></script>
+<script defer src="game.js?v=20261211u"></script>
 </body>
 </html>
