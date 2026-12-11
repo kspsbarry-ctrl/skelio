@@ -1734,7 +1734,7 @@ specimens.forEach((spec, i) => {
   const rar = rarityOf(spec);
   const b = document.createElement('button');
   b.className = 'card'; b.type = 'button';
-  b.style.setProperty('--rc', RARITY[rar].color);
+  b.style.setProperty('--rc', RARITY[rar].color); b.dataset.rar = rar;
   b.innerHTML = '<span class="c-r">' + rar + '</span><i class="ico c-i" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i><span class="c-n"></span><span class="c-x"></span><span class="dot" hidden>NEW</span>';
   b.addEventListener('click', () => { sfx.tap(); show(i); if (cabOpen) setTimeout(() => setCab(false), 180); });
   // 滑鼠移過去，卡片會朝滑鼠傾斜、反一道光，像把標本拿起來看
@@ -4051,7 +4051,7 @@ function stageSvg(st){
 }
 function showResult(results, best){
   const multi = results.length > 1, spec = specimens[best.i];
-  rcEl.className = 'rc' + (multi ? ' multi' : '') + (best.rar === 'SSR' ? ' ssr' : '') + (!multi && best.shiny ? ' shiny' : '');
+  rcEl.className = 'rc r-' + best.rar + (multi ? ' multi' : '') + (best.rar === 'SSR' ? ' ssr' : '') + (!multi && best.shiny ? ' shiny' : '');
   rcEl.style.setProperty('--rc', RARITY[best.rar].color);
   const refundTotal = results.reduce((s, r) => s + r.refund + (r.recBonus || 0), 0);
   let html, state, stateNew;
