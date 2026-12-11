@@ -673,6 +673,15 @@ const backdrop = (function(){
     }
   });
   g.add(bakeGroup(trees));
+  // 中景：一圈 AI 樹木，比遠方的樹影近、顏色淡淡地融進霧色（等模型載入程式跑完才載）
+  setTimeout(() => {
+    for (let k = 0; k < 9; k++){
+      const a = k / 9 * Math.PI * 2 + 0.3, r = 15 + (k % 3) * 3.2, n = k % 2 ? 'tree_b' : 'tree_a';
+      propAt(g, n, 0, Math.cos(a) * r, GROUND_Y, Math.sin(a) * r, k * 1.9, n === 'tree_a' ? 5.2 + (k % 3) : 6.5 + (k % 3)).then(t => {
+        if (t) t.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); m.material.emissive = HZ.clone().multiplyScalar(0.38); m.material.color.lerp(HZ, 0.25); } });
+      });
+    }
+  }, 0);
   // 原本那隻展翅的大蟲：用跟草地同一種材質（一樣會被像素化、打網點），顏色深一點，像印在背景上的圖案。
   // 放在原本浮水印的位置，畫在地面之上、小島之下
   const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), solidCutout(new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false })));
@@ -680,7 +689,7 @@ const backdrop = (function(){
     const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cg = cv.getContext('2d', { willReadFrequently:true }); cg.drawImage(im, 0, 0);
     const d = cg.getImageData(0, 0, cv.width, cv.height); for (let k = 0; k < d.data.length; k += 4){ const v = d.data[k + 3] > 100 ? 255 : 0; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } cg.putImageData(d, 0, 0);
     const ct = new THREE.CanvasTexture(cv); ct.magFilter = ct.minFilter = THREE.NearestFilter; ct.generateMipmaps = false;
-    emb.material.alphaMap = ct; emb.material.needsUpdate = true; emb.visible = false; });   // 背景大蟲剪影不再顯示：裝飾都放在每種甲蟲自己的展台上
+    emb.material.alphaMap = ct; emb.material.needsUpdate = true; emb.visible = true; });
   emb.visible = false; emb.renderOrder = -8; emb.frustumCulled = false; ground.renderOrder = -9;
   g.add(emb); g.userData.emb = emb;
   scene.add(g);
