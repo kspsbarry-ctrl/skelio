@@ -1535,7 +1535,13 @@ function snap3D(){
     renderer.render(scene, camera);
     const src = renderer.domElement, portrait = camera.aspect < 0.9;
     const sw = Math.min(src.width, src.height * 0.85), sh = sw * 0.72;
-    const sx = (src.width - sw) / 2, sy = Math.max(0, (src.height - sh) / 2 - (portrait ? src.height * 0.1 : 0));
+    // 以標本實際在畫面上的位置裁切（橫放手機的標本在左半邊，置中裁會只拍到一角）
+    let cx = src.width / 2, cy = src.height / 2 - (portrait ? src.height * 0.1 : 0);
+    if (current){
+      const box = new THREE.Box3().setFromObject(current);
+      if (!box.isEmpty()){ const v = box.getCenter(new THREE.Vector3()).project(camera); if (isFinite(v.x) && isFinite(v.y)){ cx = (v.x + 1) / 2 * src.width; cy = (1 - v.y) / 2 * src.height; } }
+    }
+    const sx = Math.max(0, Math.min(src.width - sw, cx - sw / 2)), sy = Math.max(0, Math.min(src.height - sh, cy - sh / 2));
     const c = document.createElement('canvas'); c.width = 720; c.height = Math.round(720 * sh / sw);
     const g = c.getContext('2d'); g.fillStyle = getComputedStyle(document.body).backgroundColor || '#f6f7f1'; if (/rgba\(0, 0, 0, 0\)|transparent/.test(g.fillStyle)) g.fillStyle = '#f6f7f1';
     g.fillRect(0, 0, c.width, c.height); g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
