@@ -622,6 +622,7 @@ const backdrop = (function(){
 const _ea = new THREE.Vector3(), _eb = new THREE.Vector3();
 function placeEmblem(){
   const e = backdrop.userData.emb; if (!e.visible) return;
+  e.material.visible = !quiz;   // 猜剪影時藏起來，背景的大蟲剪影會跟題目搞混
   const W = innerWidth, H = innerHeight, phone = W / H < 0.9;
   const ny = 1 - 2 * (phone ? 0.24 : 0.47), hw = Math.min(phone ? 0.92 : 0.78, 760 / W, 0.72 * H * 174 / 137 / W);   // 橫放手機不要比畫面高   // 跟原本浮水印一樣的位置、大小
   camera.updateMatrixWorld();
