@@ -1161,8 +1161,11 @@ function tick(now){
 requestAnimationFrame(tick);
 
 renderDex();
-show(indexFromHash());
-if (!save.pulls) setTimeout(() => toast('點「開箱」開始收集標本！', 3500), 800);
+const firstIdx = indexFromHash(), cameWithLink = location.hash.length > 1 || /[?&](id|code)=/.test(location.search);
+show(firstIdx);
+// 從朋友分享的連結進來、自己還沒有這隻：提示去開箱
+if (cameWithLink && !owned(firstIdx)) setTimeout(() => toast('朋友分享的標本！開箱收集牠吧', 3500), 800);
+else if (!save.pulls) setTimeout(() => toast('點「開箱」開始收集標本！', 3500), 800);
 })();
 </script>
 </body>
