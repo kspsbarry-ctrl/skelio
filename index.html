@@ -224,6 +224,22 @@
     .card{ flex:none; width:66px; }
     .hint{ display:none; }
   }
+  /* 手機橫拿（矮而寬）：卡片排成一列可左右滑，按鈕縮小，留空間給標本 */
+  @media (max-height: 520px) and (min-width: 561px){
+    .ui{ --pad:14px; }
+    .brand{ height:38px; }
+    .hint, .summary{ display:none !important; }
+    .name{ font-size:26px; margin:6px 0 2px; }
+    .specs{ margin-top:4px; font-size:12px; }
+    .row{ margin-top:8px; }
+    .nav{ gap:8px; max-width:54vw; }
+    .pull{ height:48px; min-width:140px; font-size:18px; padding:0 24px; }
+    .arrow{ width:40px; height:40px; font-size:18px; }
+    .cards{ display:flex; overflow-x:auto; scrollbar-width:none; max-width:54vw; padding:6px 4px 2px; }
+    .cards::-webkit-scrollbar{ display:none; }
+    .card{ flex:none; width:58px; height:70px; }
+    .deco.scapes{ height:70vh; opacity:.45; }
+  }
   @media (prefers-reduced-motion: reduce){
     .info{ transition:none; }
     .deco.scapes, .g-scape, .pull, .rays, .crate.shake, .crate.ready, .gacha.ready .gacha-tip{ animation:none; }
@@ -652,13 +668,15 @@ function updateCamera(){
 const camFit = { radius:9, shift:0, tRadius:9, tShift:0, snap:true };
 function fitCamera(){
   const w = window.innerWidth, h = window.innerHeight, aspect = w / h;
-  if (aspect >= 0.9){
+  const short = aspect >= 0.9 && h <= 520;   // 手機橫拿
+  if (aspect >= 0.9 && !short){
     camFit.tRadius = 9 * Math.max(1, 1.55 / aspect);   // 螢幕越窄，鏡頭越遠，展台才不會被卡片蓋住
     camFit.tShift = 0;
     return;
   }
   const topB = document.querySelector('.top').getBoundingClientRect().bottom;
-  const botT = document.querySelector('.bottom').getBoundingClientRect().top;
+  // 直式：下方整塊資訊；橫拿：右下的開箱按鈕與卡片
+  const botT = document.querySelector(short ? '.nav' : '.bottom').getBoundingClientRect().top;
   const free = Math.max(h * 0.28, botT - topB);
   const k = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // 每單位距離看得到的高度
   camFit.tRadius = Math.max(3.3 * h / (k * free), 4.2 / (k * aspect));
