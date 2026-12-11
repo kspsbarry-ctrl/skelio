@@ -543,9 +543,11 @@ function slabLayer(y, mat){
   scene.add(m);
 }
 // 側面：同一張圖疊幾層深色，做出木片的厚度
-const slabSide = new THREE.MeshBasicMaterial({ map:ringTex, color:0x3a5220, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide });
+// 鏤空（alphaTest）過關的像素一律輸出不透明：不然邊緣會帶著 0.6 之類的透明度寫進畫布，合成時變成白點、藍點
+function solidCutout(m){ m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n\tdiffuseColor.a = 1.0;'); }; return m; }
+const slabSide = solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, color:0x3a5220, alphaTest:0.5, toneMapped:false, side:THREE.DoubleSide }));
 for (let k = 1; k <= 9; k++) slabLayer(-SLAB_T * k / 9, slabSide);
-slabLayer(0, new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMapped:false }));
+slabLayer(0, solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.5, toneMapped:false })));
 
 // 模型底下的柔和陰影（落在木片上）
 flatDisc(3.4, new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(30,45,15,0.45)'], [1, 'rgba(30,45,15,0)']]), transparent:true, depthWrite:false }), 0.01);
@@ -608,7 +610,7 @@ const backdrop = (function(){
   g.add(bakeGroup(trees));
   // 原本那隻展翅的大蟲：用跟草地同一種材質（一樣會被像素化、打網點），顏色深一點，像印在背景上的圖案。
   // 放在原本浮水印的位置，畫在地面之上、小島之下
-  const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false }));
+  const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), solidCutout(new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false })));
   new THREE.TextureLoader().load('assets/kv/beetle-grey-px.png', t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; emb.material.map = null; emb.material.alphaMap = null;
     const im = t.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cg = cv.getContext('2d'); cg.drawImage(im, 0, 0);
     const d = cg.getImageData(0, 0, cv.width, cv.height); for (let k = 0; k < d.data.length; k += 4){ const v = d.data[k + 3] > 100 ? 255 : 0; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } cg.putImageData(d, 0, 0);
