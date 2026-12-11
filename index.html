@@ -811,7 +811,7 @@ function renderDex(){
   $('dexMeter').style.width = (n / N * 100) + '%';
   document.querySelector('.dexbar').classList.toggle('complete', n === N);
   const left = PITY - save.pity;
-  $('pity').innerHTML = left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底 SR';
+  $('pity').textContent = left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底 SR';
   [...cardsEl.children].forEach((card, i) => {
     const spec = specimens[i], has = owned(i), k = keyOf(spec);
     card.classList.toggle('owned', has);
@@ -845,6 +845,13 @@ shareBtn.addEventListener('click', () => {
   const url = new URL(location.href);
   url.hash = encodeURIComponent(keyOf(specimens[active]));
   const done = () => { shareBtn.textContent = '已複製連結'; setTimeout(() => { shareBtn.textContent = '分享'; }, 1500); };
+  // 手機用系統的分享選單（LINE、訊息等），電腦直接複製連結
+  if (navigator.share && matchMedia('(pointer:coarse)').matches){
+    const spec = specimens[active];
+    navigator.share({ title:'SKELIO 素樞｜' + (spec.name || spec.code), text:'我收集到了「' + (spec.name || spec.code) + '」', url:url.href })
+      .catch(err => { if (!err || err.name !== 'AbortError') toast('無法開啟分享'); });
+    return;
+  }
   if (navigator.clipboard) navigator.clipboard.writeText(url.href).then(done, () => prompt('複製連結', url.href));
   else prompt('複製連結', url.href);
 });
