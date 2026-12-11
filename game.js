@@ -2944,12 +2944,19 @@ const pupa3d = (function(){
   const soilMat = new THREE.MeshStandardMaterial({ color:new THREE.Color(0x6b4a2b).convertSRGBToLinear(), roughness:1, flatShading:true });
   const darkSoil = new THREE.MeshStandardMaterial({ color:new THREE.Color(0x4a321c).convertSRGBToLinear(), roughness:1, flatShading:true });
   const MR = 1.15;
+  // 不要正圓：用角度讓輪廓有凸有凹、一邊高一邊低（剖面那條線 z=0 上不變，切面才對得上）
+  function lumpy(x, y, z){
+    const th = Math.atan2(z, x), w = Math.sin(th) * Math.sin(th);
+    const k = 1 + w * (0.17 * Math.sin(3 * th + 0.7) + 0.1 * Math.sin(5 * th + 2.1));
+    const h = 1 + w * 0.2 * Math.sin(2 * th + 0.9) + 0.06 * Math.sin(x * 5.3 + z * 4.1);
+    return [x * k, y * h, z * k];
+  }
   const moundGeo = new THREE.SphereGeometry(MR, 30, 12, 0, Math.PI * 2, 0, Math.PI / 2);
   const mp = moundGeo.attributes.position;
   for (let k = 0; k < mp.count; k++){
     const x = mp.getX(k), y = mp.getY(k), z = mp.getZ(k);
     const n = 1 + 0.08 * Math.sin(x * 7.1 + z * 3.3) * Math.cos(z * 6.7 - x * 2.1) + 0.04 * Math.sin(y * 11 + x * 5);
-    mp.setXYZ(k, x * n, y * n, z * n);
+    mp.setXYZ(k, ...lumpy(x * n, y * n, z * n));
   }
   moundGeo.computeVertexNormals();
   // 剖面：土堆前半切掉，露出切面和蛹室
@@ -3056,8 +3063,8 @@ const pupa3d = (function(){
       allMats[role].push(m[role]);
     });
     g.add(new THREE.Mesh(geo.body, m.body));
-    [0.16, 0.3, 0.44, 0.58, 0.72].forEach(y => {
-      const t = new THREE.Mesh(new THREE.TorusGeometry(profR(y) + 0.004, 0.022, 8, 56), m.ring);
+    [0.12, 0.22, 0.32, 0.42, 0.52, 0.62, 0.72].forEach(y => {   // 腹節多一點、細一點，比較像真的蛹
+      const t = new THREE.Mesh(new THREE.TorusGeometry(profR(y) + 0.003, 0.014, 8, 56), m.ring);
       t.rotation.x = Math.PI / 2; t.position.y = y;
       g.add(t);
     });
@@ -3065,12 +3072,20 @@ const pupa3d = (function(){
     head.scale.set(1, 0.85, 0.95); head.position.set(0, 1.58, 0.05);
     g.add(head);
     const horn = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.72, 0.08), new THREE.Vector3(0, 1.93, 0.16), new THREE.Vector3(0, 2.12, 0.1), new THREE.Vector3(0, 2.24, -0.02)]);
-    for (let k = 0; k <= 10; k++){
+    for (let k = 0; k <= 26; k++){   // 角鞘：很多顆重疊成一根平滑、越來越細的角
       const s = new THREE.Mesh(geo.knob, m.body);
-      s.position.copy(horn.getPoint(k / 10));
-      s.scale.setScalar(0.12 - k * 0.0085);
+      s.position.copy(horn.getPoint(k / 26));
+      s.scale.setScalar(0.12 - k * 0.0034);
       g.add(s);
     }
+    // 前胸背板的殼：頭後面一片微微隆起的盾
+    const shield = new THREE.Mesh(geo.head, m.ring);
+    shield.scale.set(1.12, 0.5, 0.9); shield.position.set(0, 1.4, 0.07); g.add(shield);
+    // 觸角鞘：貼在頭兩側往下彎
+    [-1, 1].forEach(sd => {
+      const c = new THREE.CatmullRomCurve3([new THREE.Vector3(sd * 0.1, 1.62, 0.2), new THREE.Vector3(sd * 0.2, 1.5, 0.26), new THREE.Vector3(sd * 0.22, 1.36, 0.27)]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 10, 0.018, 5), m.leg));
+    });
     // 腹部兩側一排氣孔（蛹也是用氣孔呼吸），尾端一根小刺
     const spirM = new THREE.MeshStandardMaterial({ color:0x2a1a0c, roughness:0.6, clippingPlanes:[plane], side:THREE.DoubleSide });
     [0.23, 0.37, 0.51, 0.65, 0.79].forEach(y => [-1, 1].forEach(sd => {
@@ -3127,6 +3142,11 @@ const pupa3d = (function(){
   const tmp = new THREE.Vector3(), tmp3 = new THREE.Vector3(), tmp4 = new THREE.Vector3();
   const topSoil = new THREE.MeshStandardMaterial({ color:lin3(0x8a6644), roughness:1, flatShading:true });
   const chunkMats = [soilMat, darkSoil, topSoil, soilMat];
+  // 土堆表面：頂上長苔蘚、往下是深色腐葉土，顏色不要太花
+  const mossA = new THREE.MeshStandardMaterial({ color:lin3(0x3f5422), roughness:0.95, flatShading:true });
+  const mossB = new THREE.MeshStandardMaterial({ color:lin3(0x4d6428), roughness:0.95, flatShading:true });
+  const humus = new THREE.MeshStandardMaterial({ color:lin3(0x5a3d24), roughness:1, flatShading:true });
+  const matFor = (d, k) => d.y > 0.78 ? (k % 3 ? mossA : mossB) : d.y > 0.55 ? [mossA, humus, humus, soilMat, mossB][k % 5] : [soilMat, humus, soilMat, darkSoil][k % 4];
   // 三種不規則的土塊形狀（用位置算出來的起伏，共用頂點才不會裂開）
   const chunkGeos = [0, 1, 2].map(s => {
     const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
@@ -3142,11 +3162,11 @@ const pupa3d = (function(){
   const coverG = new THREE.Group(); mound.add(coverG);
   const chunks = [], UP = new THREE.Vector3(0, 1, 0);
   function addChunk(d, r, s, inner){
-    const m = new THREE.Mesh(chunkGeos[chunks.length % 3], inner ? darkSoil : chunkMats[chunks.length % 4]);
+    const m = new THREE.Mesh(chunkGeos[chunks.length % 3], inner ? darkSoil : matFor(d, chunks.length));
     const q = new THREE.Quaternion().setFromUnitVectors(UP, d).multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd(0, 6.28)));
     const c = { m, home:d.clone().multiplyScalar(r), q, s, v:new THREE.Vector3(), spin:new THREE.Vector3(), on:true, fly:false, popAt:0, age:0 };
     m.userData.c = c;
-    if (!inner && d.y > 0.72 && Math.random() < 0.35){
+    if (!inner && d.y > 0.55 && Math.random() < 0.3){
       for (let b = 0; b < 2 + (Math.random() < 0.5 ? 1 : 0); b++){
         const bl = new THREE.Mesh(bladeGeo, grassMat);
         bl.position.set(rnd(-0.3, 0.3), 0.6, rnd(-0.3, 0.3)); bl.rotation.set(rnd(-0.45, 0.45), 0, rnd(-0.45, 0.45));
@@ -3163,7 +3183,8 @@ const pupa3d = (function(){
         const y = 1 - (k + 0.5) / M * 2, r = Math.sqrt(1 - y * y), th = golden * k;
         const d = new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r);
         if (d.y < -0.02 || d.z < -0.04) continue;
-        addChunk(d, MR * rr * rnd(0.97, 1.03), rnd(s0, s1), inner);
+        const L = lumpy(d.x, d.y, d.z), len = Math.hypot(...L);
+        addChunk(d.set(L[0] / len, L[1] / len, L[2] / len), MR * rr * len * rnd(0.94, 1.06), rnd(s0, s1) * rnd(0.85, 1.25), inner);
       }
     });
   })();
@@ -3342,7 +3363,33 @@ const pupa3d = (function(){
   })();
   const rays = new THREE.Sprite(new THREE.SpriteMaterial({ map:rayTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false, opacity:0 }));
   sc.add(rays);
-  let rayK = 0, tier = 0, shake = 0, burstT = -1;
+  // 還沒挖開時：土堆像在呼吸，縫隙裡飄出稀有度顏色的光點，地上一圈淡淡的光，告訴你「裡面有東西」
+  const moteTex = radialTexture([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.6)'], [1, 'rgba(255,255,255,0)']]);
+  const motes = [];
+  for (let k = 0; k < 22; k++){
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:moteTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false, opacity:0 }));
+    sc.add(m); motes.push({ m, t:Math.random() * 3, life:2.2 + Math.random() * 1.6, p:new THREE.Vector3(), dx:0, dz:0 });
+  }
+  const halo = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.75, 48), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(255,255,255,0)'], [0.62, 'rgba(255,255,255,0)'], [0.8, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']]), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false, opacity:0 }));
+  halo.rotation.x = -Math.PI / 2; halo.position.y = 0.02; sc.add(halo);
+  function lure(dt, onK){
+    coverG.scale.setScalar(1 + onK * 0.014 * Math.sin(T * 2.4));
+    halo.material.color.copy(glowCol); halo.material.opacity = onK * (0.22 + 0.12 * Math.sin(T * 2.4)) * (1 + tier * 0.4);
+    motes.forEach(o => {
+      o.t += dt;
+      if (o.t > o.life){
+        o.t = 0; o.life = 2.2 + Math.random() * 1.6;
+        const a = Math.random() * Math.PI, rr = Math.random() * 0.95;   // 前半邊的土堆表面
+        const x = Math.cos(a) * rr * MR * mound.scale.x, z = Math.sin(a) * rr * MR * mound.scale.z;
+        o.p.set(x, groundY(x, z), z); o.dx = (Math.random() - 0.5) * 0.25; o.dz = (Math.random() - 0.5) * 0.25;
+      }
+      const u = o.t / o.life;
+      o.m.position.set(o.p.x + o.dx * u + Math.sin(T * 2 + o.life * 9) * 0.05, o.p.y + u * 1.3, o.p.z + o.dz * u);
+      o.m.scale.setScalar(0.07 + 0.05 * Math.sin(o.t * 6 + o.life) * (1 - u));
+      o.m.material.color.copy(glowCol); o.m.material.opacity = onK * Math.sin(Math.PI * u) * 0.95;
+    });
+  }
+  let lureK = 0, rayK = 0, tier = 0, shake = 0, burstT = -1;
   const camBase = cam.position.clone(), camLook = new THREE.Vector3(0, 0.4, 0);
   function randomGap(){
     for (let t = 0; t < 10; t++){
@@ -3463,6 +3510,7 @@ const pupa3d = (function(){
     const rayGoal = coverLeft > 0 ? Math.min(1, leak * 1.7) * 0.85 : opening ? 1.4 : readyK * 0.55;
     rayK += (rayGoal - rayK) * Math.min(1, dt * (opening ? 8 : 3));
     rays.material.opacity = Math.min(1, rayK);
+    lureK += ((coverLeft > 0 && !opening && !reduce ? 1 : 0) - lureK) * Math.min(1, dt * 3); lure(dt, lureK);
     rays.material.color.copy(glowCol);
     rays.material.rotation += dt * (0.25 + tier * 0.25);
     const rs = (1.3 + tier * 0.5) * (opening ? 1 + Math.min(1.6, openT * 2.2) : 1) * (0.92 + 0.08 * Math.sin(T * 3));
