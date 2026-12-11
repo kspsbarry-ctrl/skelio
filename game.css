@@ -1934,3 +1934,18 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   .sm-pop.show{ animation:none; opacity:1; }
   .sm-end{ animation:none; }
 }
+
+/* 相撲：教學提示、飼育個體、異色 */
+.sm-tut{ display:flex; align-items:baseline; justify-content:center; gap:7px; margin:6px auto 0; max-width:34em; padding:5px 10px; border-radius:2px; font-size:12.5px; line-height:1.45; color:#3a2808; background:#fbefc6; box-shadow:inset 0 0 0 1.5px #e8c25a; text-align:left; animation:smTut .35s ease-out; }
+@keyframes smTut{ from{ opacity:0; transform:translateY(6px); } }
+.sm-tut i{ flex:none; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; font-style:normal; font-size:11px; color:#fff; background:#c99a2e; translate:0 -1px; }
+.sm-mv.tip{ animation:smHint 1s ease-in-out infinite; }
+.sm-mv.tip::before{ content:'剋牠'; position:absolute; bottom:-10px; left:50%; translate:-50% 0; padding:1px 8px; border-radius:8px; font-size:10px; color:#fff; background:#c99a2e; box-shadow:0 0 0 2px var(--paper); white-space:nowrap; }
+@keyframes smHint{ 0%,100%{ box-shadow:inset 0 0 0 2px currentColor, 0 3px 0 color-mix(in srgb, currentColor 50%, #fff), 0 0 0 0 rgba(232,194,90,.9); } 50%{ box-shadow:inset 0 0 0 2px currentColor, 0 3px 0 color-mix(in srgb, currentColor 50%, #fff), 0 0 0 6px rgba(232,194,90,0); } }
+.sm-pk b small{ font-size:10.5px; color:var(--mute); }
+.sm-pk.bred{ background:linear-gradient(#fff, #f6f1e3); }
+.sm-pk.bred .ico{ outline:1.5px dashed color-mix(in srgb, var(--rc) 60%, transparent); outline-offset:1px; border-radius:50%; }
+.sm-pk.shiny::after{ content:'✦'; position:absolute; top:2px; right:5px; font-size:11px; color:#c99a2e; }
+.sm-pk{ position:relative; }
+.pl-mm{ margin-left:5px; font-size:.62em; color:var(--mute); }
+@media (prefers-reduced-motion: reduce){ .sm-mv.tip{ animation:none; box-shadow:inset 0 0 0 3px #e8c25a; } }
