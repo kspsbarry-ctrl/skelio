@@ -406,8 +406,8 @@ function chirpOnce(){
 ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { ambient.start(); bgm.start(); }, { passive:true }));
 
 /* ── 像素模式：3D 先用低解析度算圖，再做色階、抖色和描邊，最後用不柔化的方式放大 ── */
-// px：一顆像素佔幾個 CSS 像素。手機畫面窄，3 會只剩一百多顆像素寬、看起來糊，所以手機用 2
-const pixelSizeFor = () => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 2 : 3);
+// px：一顆像素佔幾個 CSS 像素。手機畫面窄，大像素會只剩一兩百顆寬、又糊又花，所以手機用 1（只保留色階和描邊的像素感）
+const pixelSizeFor = () => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 1 : 3);
 // 介面和場景一律是像素風；設定裡的「甲蟲像素」只切換首頁那隻標本模型要不要像素化（bug）
 const PIXEL = { on:true, bug:true, px:pixelSizeFor() };
 try { PIXEL.bug = localStorage.getItem('skelio.pixel') !== '0'; } catch (e){}
