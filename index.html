@@ -979,9 +979,11 @@ function show(i, opts){
   opts = opts || {};
   if (i === active && !opts.force) return;
   if (highCtrl){ highCtrl.abort(); highCtrl = null; }
+  // NEW 標籤：看完、切到別隻時才算看過，所以剛抽到的那隻會一直帶著 NEW
+  const prev = active >= 0 && active !== i ? specimens[active] : null;
   active = i;
   const spec = specimens[i];
-  if (owned(i) && !save.seen[keyOf(spec)]){ save.seen[keyOf(spec)] = true; persist(); }
+  if (prev && (save.owned[keyOf(prev)] || 0) > 0 && !save.seen[keyOf(prev)]){ save.seen[keyOf(prev)] = true; persist(); }
   renderDex();
   renderNav();
   setFx(rarityOf(spec), owned(i));
@@ -1123,8 +1125,12 @@ window.addEventListener('hashchange', () => { if (!pulling) show(indexFromHash()
 /* ── 動畫迴圈 ── */
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); setStatus('顯示中斷'); });
 renderer.domElement.addEventListener('webglcontextrestored', () => setStatus(''));
-let last = performance.now(), fxLevel = 0.4;
+let last = performance.now(), fxLevel = 0.4, frameSkip = false;
 function tick(now){
+  // 閒置自轉時隔一格才畫（約 30fps），手機比較省電；略過的那格不算時間，下一格一起補上
+  const idle = !dragging && now - lastInput > 3000 && appear >= 1 && !revealSpin && fx.burst <= 0 && !pulling
+    && Math.abs(view.vTheta) < 1e-4 && Math.abs(view.vPhi) < 1e-4;
+  if (idle && (frameSkip = !frameSkip)){ requestAnimationFrame(tick); return; }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!dragging){
