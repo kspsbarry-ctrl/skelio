@@ -80,9 +80,10 @@
   .top{ display:flex; justify-content:space-between; align-items:center; gap:20px; }
   .brand{ display:block; height:clamp(44px, 6vw, 68px); }
   .brand img{ height:100%; width:auto; display:block; }
-  .dexbar{ display:flex; align-items:center; gap:12px; font-size:14px; letter-spacing:0.14em; color:var(--mute); }
+  .dexbar{ position:relative; padding:4px 8px; border-radius:var(--blob-c); transition:background .2s; display:flex; align-items:center; gap:12px; font-size:14px; letter-spacing:0.14em; color:var(--mute); }
   .dexbar b{ color:var(--ink); font-family:'Macondo', cursive; font-weight:400; font-size:20px; letter-spacing:0.04em; }
-  .meter{ width:clamp(80px, 16vw, 210px); height:12px; border-radius:var(--blob-a); background:rgba(142,150,153,.22); overflow:hidden; }
+  .dexbar:hover{ background:rgba(44,66,25,.06); }
+  .meter{ display:block; width:clamp(80px, 16vw, 210px); height:12px; border-radius:var(--blob-a); background:rgba(142,150,153,.22); overflow:hidden; }
   .meter i{ display:block; height:100%; width:0; border-radius:var(--blob-b); background:var(--lime); transition:width .8s cubic-bezier(.2,.9,.3,1); }
   .tools{ display:flex; gap:8px; }
   .tool{ white-space:nowrap; font-size:13px; letter-spacing:0.12em; padding:7px 14px; border:1.5px solid var(--line); border-radius:var(--blob-c); color:var(--mute); background:rgba(246,247,241,.7); transition:color .2s, border-color .2s, border-radius .4s; }
@@ -167,6 +168,23 @@
   /* 圖鑑收集完成：進度條變成木紋紅，數字旁加一個「完成」 */
   .dexbar.complete .meter i{ background:linear-gradient(90deg, var(--lime), var(--wood)); }
   .dexbar.complete b::after{ content:'完成'; margin-left:8px; font-family:'Huninn', sans-serif; font-size:12px; letter-spacing:0.14em; padding:3px 9px; border-radius:var(--blob-b); background:var(--wood); color:#fff; vertical-align:3px; }
+  .swap-dot{ position:absolute; right:-6px; top:-10px; font-size:11px; letter-spacing:0.08em; padding:2px 8px; border-radius:var(--blob-b); background:var(--wood); color:#fff; white-space:nowrap; }
+  .swap-dot[hidden]{ display:none; }
+  /* 統計與兌換面板 */
+  .stats{ margin:auto; width:min(92vw, 420px); padding:28px 26px 24px; border:2px solid var(--ink); border-radius:28px 34px 30px 26px / 30px 26px 34px 28px;
+    background:var(--paper); color:var(--ink); box-shadow:0 20px 60px rgba(44,66,25,.3); }
+  .stats::backdrop{ background:rgba(44,66,25,.35); }
+  .stats h2{ font-weight:400; font-size:22px; letter-spacing:0.2em; margin-bottom:18px; }
+  .st-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .st-cell{ padding:12px 8px; text-align:center; border-radius:var(--blob-a); border:2px solid var(--rc); background:color-mix(in srgb, var(--rc) 12%, var(--paper)); }
+  .st-cell b{ display:block; font-family:'Macondo', cursive; font-weight:400; font-size:15px; color:var(--rc); }
+  .st-cell span{ font-family:'Macondo', cursive; font-size:22px; }
+  .st-line{ margin:16px 0 0; font-size:14px; letter-spacing:0.08em; color:var(--mute); }
+  .st-swap{ margin-top:18px; padding-top:16px; border-top:1.5px dashed var(--line); display:flex; align-items:center; gap:14px; justify-content:space-between; }
+  .st-swap p{ font-size:14px; line-height:1.6; }
+  .st-swap .btn{ flex:none; white-space:nowrap; }
+  .st-close{ position:absolute; right:14px; top:10px; font-size:26px; line-height:1; width:36px; height:36px; border-radius:50%; color:var(--mute); }
+  .st-close:hover{ color:var(--ink); background:rgba(44,66,25,.08); }
   .toast{ position:fixed; left:50%; top:clamp(116px, 16vh, 150px); transform:translate(-50%, -8px); padding:10px 22px; border-radius:var(--blob-a); background:var(--ink); color:var(--paper); font-size:14px; letter-spacing:0.12em; opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; white-space:nowrap; z-index:12; }
   .toast.on{ opacity:1; transform:translate(-50%, 0); }
 
@@ -306,10 +324,11 @@
 <div class="ui">
   <div class="top">
     <h1 class="brand"><img src="assets/kv/logo.png" alt="SKELIO 素樞"></h1>
-    <div class="dexbar">
+    <button class="dexbar" id="dexbar" type="button" aria-label="圖鑑統計與兌換">
       <span class="lbl">圖鑑</span><b id="dexCount">0/0</b>
-      <div class="meter"><i id="dexMeter"></i></div>
-    </div>
+      <span class="meter"><i id="dexMeter"></i></span>
+      <span class="swap-dot" id="swapDot" hidden>可兌換</span>
+    </button>
     <div class="tools">
       <button class="tool" id="mute" type="button">音效 開</button>
       <button class="tool opt" id="reset" type="button" aria-label="重置圖鑑"><span class="t-full">重置</span><span class="t-icon" aria-hidden="true">↺</span></button>
@@ -343,6 +362,16 @@
 <div class="status" id="status">LOADING</div>
 <div class="hint" id="hint"><span class="h-mouse">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱</span><span class="h-touch">拖曳旋轉 · 雙指縮放 · 點卡片切換</span></div>
 <div class="toast" id="toast"></div>
+<dialog class="stats" id="stats" aria-labelledby="stTitle">
+  <h2 id="stTitle">圖鑑統計</h2>
+  <div class="st-grid" id="stGrid"></div>
+  <p class="st-line" id="stLine"></p>
+  <div class="st-swap">
+    <p id="stSwapText"></p>
+    <button class="btn" id="stSwap" type="button">兌換</button>
+  </div>
+  <button class="st-close" id="stClose" type="button" aria-label="關閉" autofocus>×</button>
+</dialog>
 
 <div class="gacha" id="gacha" aria-hidden="true">
   <div class="rays"></div>
@@ -888,11 +917,61 @@ function renderInfo(i){
   }
 }
 
+/* ── 統計與兌換：重複的標本每 5 隻可換一隻還沒收集的（從最低稀有度開始） ── */
+const SWAP_COST = 5;
+const dupCount = () => specimens.reduce((n, s) => n + Math.max(0, (save.owned[keyOf(s)] || 0) - 1), 0);
+const canSwap = () => dupCount() >= SWAP_COST && ownedCount() < N;
+function renderStats(){
+  $('stGrid').innerHTML = '';
+  ['SSR', 'SR', 'R'].forEach(r => {
+    const all = specimens.filter(s => rarityOf(s) === r);
+    const got = all.filter(s => (save.owned[keyOf(s)] || 0) > 0).length;
+    const cell = document.createElement('div');
+    cell.className = 'st-cell';
+    cell.style.setProperty('--rc', RARITY[r].color);
+    cell.innerHTML = '<b></b><span></span>';
+    cell.querySelector('b').textContent = r;
+    cell.querySelector('span').textContent = got + '/' + all.length;
+    $('stGrid').appendChild(cell);
+  });
+  $('stLine').textContent = '總共開箱 ' + save.pulls + ' 次 · 重複 ' + dupCount() + ' 隻';
+  const btn = $('stSwap');
+  if (ownedCount() === N){ $('stSwapText').textContent = '圖鑑已全部收集完成！'; btn.hidden = true; return; }
+  btn.hidden = false;
+  btn.disabled = !canSwap();
+  $('stSwapText').textContent = '用 ' + SWAP_COST + ' 隻重複的標本，換一隻還沒收集的（目前重複 ' + dupCount() + ' 隻）。';
+}
+function doSwap(){
+  if (!canSwap() || pulling) return;
+  // 從重複最多的開始扣，每隻至少留 1
+  for (let left = SWAP_COST; left > 0; left--){
+    const top = specimens.map(keyOf).sort((a, b) => (save.owned[b] || 0) - (save.owned[a] || 0))[0];
+    save.owned[top]--;
+  }
+  const missing = specimens.map((s, i) => i).filter(i => !owned(i));
+  const low = Math.min.apply(null, missing.map(i => RANK[rarityOf(specimens[i])]));
+  const pool = missing.filter(i => RANK[rarityOf(specimens[i])] === low);
+  const i = pool[Math.floor(Math.random() * pool.length)], spec = specimens[i];
+  save.owned[keyOf(spec)] = 1;
+  persist();
+  $('stats').close();
+  sfx.open(rarityOf(spec));
+  show(i, { force:true, reveal:true });
+  fx.burst = 1;
+  $('rvRank').textContent = rarityOf(spec);
+  $('rvName').textContent = spec.name || spec.code;
+  $('rvNew').textContent = '兌換獲得';
+  $('rvNew').classList.remove('dup');
+  const rv = $('reveal'); rv.classList.remove('go'); void rv.offsetWidth; rv.classList.add('go');
+  if (ownedCount() === N) setTimeout(() => toast('🎉 圖鑑全部收集完成！', 4000), 1800);
+}
+
 function renderDex(){
   const n = ownedCount();
   $('dexCount').textContent = n + '/' + N;
   $('dexMeter').style.width = (n / N * 100) + '%';
   document.querySelector('.dexbar').classList.toggle('complete', n === N);
+  $('swapDot').hidden = !canSwap();
   const left = PITY - save.pity;
   $('pity').textContent = left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底 SR';
   [...cardsEl.children].forEach((card, i) => {
@@ -948,6 +1027,15 @@ muteBtn.addEventListener('click', () => {
   sfx.tap();
 });
 syncMute();
+$('dexbar').addEventListener('click', () => {
+  if (pulling) return;
+  sfx.tap();
+  renderStats();
+  $('stats').showModal();
+});
+$('stClose').addEventListener('click', () => $('stats').close());
+$('stats').addEventListener('click', e => { if (e.target === $('stats')) $('stats').close(); });   // 點面板外面關閉
+$('stSwap').addEventListener('click', doSwap);
 $('reset').addEventListener('click', () => {
   if (!confirm('確定要清空圖鑑，從頭開始收集嗎？')) return;
   save = freshSave();
@@ -1160,6 +1248,7 @@ $('pull10').addEventListener('click', () => pull(10));
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && e.detail > 0) b.blur(); });
 gachaEl.addEventListener('click', () => { if (openCrate) openCrate(); });
 window.addEventListener('keydown', e => {
+  if ($('stats').open) return;   // 統計面板開著時，按鍵交給面板（Esc 關閉、Enter 按兌換）
   if (e.key === ' ' || e.key === 'Enter'){
     // 按住不放的連發不算：不然開箱一好就會被自動打開
     if (e.repeat){ if (!(e.target && e.target.tagName === 'BUTTON' && e.target.id !== 'pull')) e.preventDefault(); return; }
