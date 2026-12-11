@@ -7999,8 +7999,8 @@ function tick(now){
       if (fade <= 0) despawnShroom(now);
     }
   }
-  // 開箱畫面整個蓋住主畫面時（打開 0.9 秒後），主畫面不用再畫，省一半的效能
-  if (gachaEl.classList.contains('on')){ if (!gachaSince) gachaSince = now; if (now - gachaSince > 900){ requestAnimationFrame(tick); return; } }
+  // 開箱畫面或飼育室整個蓋住主畫面時（打開 0.9 秒後），主畫面不用再畫，省一半的效能
+  if (gachaEl.classList.contains('on') || document.body.classList.contains('room-on')){ if (!gachaSince) gachaSince = now; if (now - gachaSince > 900){ requestAnimationFrame(tick); return; } }
   else gachaSince = 0;
   tickParts(now, dt);
   diorama.tick(now);
