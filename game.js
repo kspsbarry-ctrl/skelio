@@ -1289,6 +1289,8 @@ function nextToast(){
     ['smLadder', 'smHud'].forEach(id => { const e = $(id); if (e.offsetParent !== null) y = Math.max(y, e.getBoundingClientRect().bottom); });
     el.style.top = Math.round(y + 12) + 'px';
   }
+  // 有指定 top 時把 bottom 釘成 auto：不然中途打開視窗（.modal-open 會設 bottom）時，提示會被上下拉長成一大條
+  el.style.bottom = el.style.top ? 'auto' : '';
   el.textContent = t[0];
   el.classList.add('on');
   setTimeout(() => { el.classList.remove('on'); setTimeout(nextToast, 350); }, t[1]);
@@ -1616,7 +1618,7 @@ function syncPixel(){
 // 設定選單：點齒輪開關，點外面或按 Esc 關掉
 {
   const sb = $('setBtn'), sm = $('setMenu');
-  const setOpen = on => { sm.hidden = !on; sb.setAttribute('aria-expanded', on); sb.classList.toggle('on', on); };
+  const setOpen = on => { sm.hidden = !on; sb.setAttribute('aria-expanded', on); sb.classList.toggle('on', on); document.body.classList.toggle('menu-open', on); };
   sb.addEventListener('click', e => { e.stopPropagation(); setOpen(sm.hidden); sfx.tap(); });
   document.addEventListener('click', e => { if (!sm.hidden && !sm.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sm.hidden){ setOpen(false); sb.focus(); } });
