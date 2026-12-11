@@ -2515,9 +2515,9 @@ const pupa3d = (function(){
     }
     scn.add(grassI);
     const leafG = new THREE.CircleGeometry(0.09, 5); leafG.scale(1, 0.55, 1); leafG.rotateX(-Math.PI / 2);
-    const leafI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness:1, side:THREE.DoubleSide }), 500), lc = [0xb9803e, 0x9a6a33, 0xcfa24e, 0x7d8f3a, 0x8c4f2a].map(L);
+    const leafI = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ roughness:1, side:THREE.DoubleSide }), 500), lc = [0x9a6a33, 0x7e5428, 0xa8833c, 0x667a30, 0x744022].map(L);
     for (let k = 0; k < 500; k++){
-      const a = rnd(0, 6.28), r = rnd(1.3, 9), x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const [x, z] = spot(1.3, 9, 0, Math.PI * 2);
       dummy.position.set(x, 0.006 + k * 0.00001, z); dummy.rotation.set(rnd(-0.15, 0.15), rnd(0, 6), rnd(-0.15, 0.15)); dummy.scale.setScalar(rnd(0.7, 1.6)); dummy.updateMatrix();
       leafI.setMatrixAt(k, dummy.matrix); leafI.setColorAt(k, lc[k % lc.length]);
     }
