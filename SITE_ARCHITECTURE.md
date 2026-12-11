@@ -38,7 +38,9 @@ Taken from the key visual (`assets/kv/`) and nature elements (`assets/elements/`
 | `--ink` | `#2c4219` | Logo moss green; main text, outlines |
 | `--lime` | `#74c934` | 開箱 button, progress bar |
 | `--grey` / `--r` | `#8e9699` | Ink-blot grey; R rarity, silhouettes |
-| `--sr` | `#5fb428` | SR rarity, Latin names |
+| `--sr` | `#5fb428` | SR rarity |
+| `--mute` | `#66705f` | Secondary text (4.8:1 on paper) |
+| — | `#3d7a18` | Latin names (darker green, 4.9:1 on paper) |
 | `--wood` / `--ssr` | `#9a4630` / `#a2482f` | Wood red; SSR rarity, codes, NEW tags |
 
 Buttons and cards use irregular ink-blot radii (`--blob-a/b/c`); the 開箱 button slowly morphs between them.
