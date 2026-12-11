@@ -2503,3 +2503,27 @@ html body .tray.open .card.locked .c-i{ color:color-mix(in srgb, var(--ser, #7a5
 /* 加載畫面的進度條：像素風，慢慢填滿 */
 .boot .boot-bar{ display:block; width:min(220px, 60vw); height:10px; margin-top:-6px; background:#e6ecd6; box-shadow:0 0 0 2px #1e2e10, 0 3px 0 0 rgba(30,46,16,.25); overflow:hidden; }
 .boot .boot-bar i{ display:block; width:0; height:100%; background:repeating-linear-gradient(90deg, var(--lime, #7cc243) 0 8px, #6aae35 8px 10px); }
+
+/* ── 單抽結果卡：首頁的淡綠像素風，稀有度顏色當主角 ── */
+.rc:not(.multi){ width:min(380px, 92vw); background:url(assets/elements/band-px.png) top center / 100% auto no-repeat, url(assets/elements/band-flip-px.png) bottom center / 100% auto no-repeat,
+  linear-gradient(#f5f8e8, #eef3dc); }
+.rc:not(.multi) .rc-tag{ display:inline-block; min-width:64px; padding:6px 14px 4px; font-size:44px; color:#fff; background:var(--rc); -webkit-text-stroke:0;
+  box-shadow:0 0 0 3px #f5f8e8, 0 0 0 5px #2c3a1e, 4px 4px 0 5px rgba(44,58,30,.25); image-rendering:pixelated; }
+.rc:not(.multi) .rc-stars{ color:var(--rc); font-size:18px; margin:10px 0 12px; text-shadow:1px 1px 0 #2c3a1e; }
+.rc:not(.multi) .rc-art{ position:relative; width:176px; height:176px; border-radius:50%;
+  box-shadow:0 0 0 4px #f5f8e8, 0 0 0 7px var(--rc), 0 0 0 9px #2c3a1e, 0 0 36px 10px color-mix(in srgb, var(--rc) 45%, transparent); }
+/* 背後一圈慢慢轉的光芒 */
+.rc:not(.multi) .rc-art::before{ content:''; position:absolute; inset:-46px; z-index:-1; border-radius:50%;
+  background:repeating-conic-gradient(color-mix(in srgb, var(--rc) 38%, transparent) 0 8deg, transparent 8deg 20deg);
+  -webkit-mask:radial-gradient(circle, #000 52%, transparent 72%); mask:radial-gradient(circle, #000 52%, transparent 72%); animation:rcSpin 14s linear infinite; }
+@keyframes rcSpin{ to{ transform:rotate(360deg); } }
+.rc:not(.multi) .rc-stage{ right:50%; bottom:-14px; transform:translateX(50%); border-radius:0; padding:3px 12px; white-space:nowrap; box-shadow:0 0 0 2px #2c3a1e; }
+.rc:not(.multi) .rc-name{ margin-top:24px; font-size:30px; color:#2c3a1e; }
+.rc:not(.multi) .rc-latin{ color:color-mix(in srgb, var(--rc) 60%, #2c3a1e); }
+.rc:not(.multi) .rc-egg, .rc:not(.multi) .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; }
+.rc:not(.multi) .rc-state{ background:#dfe7c6; color:#2c3a1e; }
+.rc:not(.multi) .rc-state.new{ background:var(--rc); color:#fff; }
+.rc:not(.multi) .rc-egg{ background:#e9f2cf; }
+.rc:not(.multi) .rc-size{ border-radius:0; }
+.result.on:has(.rc:not(.multi)){ background:radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--rc, #fff) 22%, transparent), transparent 55%), rgba(236,242,231,.9); }
+@media (prefers-reduced-motion: reduce){ .rc:not(.multi) .rc-art::before{ animation:none; } }
