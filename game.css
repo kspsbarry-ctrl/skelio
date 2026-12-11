@@ -2387,3 +2387,40 @@ html body input[type=range]:focus-visible{ outline-offset:5px; }
     transition-duration:.01ms !important; scroll-behavior:auto !important;
   }
 }
+
+/* ════════ 全面像素風（介面一律像素；設定裡的切換只管首頁標本模型） ════════ */
+@font-face{ font-family:'SkelioPx'; src:url(assets/fonts/cubic11-skelio.woff2?v=1) format('woff2'); font-display:swap; }
+/* 俐方體 11 號（Cubic 11，OFL 授權，只留遊戲裡用到的字）；缺字時退回粉圓 */
+html.pixel{ --pxf:'SkelioPx', 'Huninn', 'M PLUS Rounded 1c', sans-serif; }
+html.pixel body, html.pixel body :not(svg):not(svg *){ font-family:var(--pxf) !important; -webkit-font-smoothing:none; font-smooth:never; }
+html.pixel body :not(svg):not(svg *){ border-radius:0 !important; }
+/* 像素描邊：上下左右各推一格，四個角自然缺一格，像老遊戲的對話框 */
+html.pixel{ --pxo:#1e2e10; }
+html.pixel body :is(.toast, .tag, .card .dot, .cab-new, .navfoot > .tool small, .earn-pop, .rv-new){
+  box-shadow:0 -2px 0 0 var(--pxo), 0 2px 0 0 var(--pxo), -2px 0 0 0 var(--pxo), 2px 0 0 0 var(--pxo), 0 5px 0 0 rgba(30,46,16,.28) !important;
+}
+html.pixel body .toast{ padding:11px 20px 9px; letter-spacing:.08em; background:#2c4219; box-shadow:0 -3px 0 0 #f4ecd6, 0 3px 0 0 #f4ecd6, -3px 0 0 0 #f4ecd6, 3px 0 0 0 #f4ecd6, 0 -6px 0 0 var(--pxo), 0 6px 0 0 var(--pxo), -6px 0 0 0 var(--pxo), 6px 0 0 0 var(--pxo), -3px -3px 0 0 var(--pxo), 3px -3px 0 0 var(--pxo), -3px 3px 0 0 var(--pxo), 3px 3px 0 0 var(--pxo) !important; }
+html.pixel body .rates-i{ box-shadow:0 -2px 0 0 var(--pxo), 0 2px 0 0 var(--pxo), -2px 0 0 0 var(--pxo), 2px 0 0 0 var(--pxo), 0 4px 0 0 rgba(30,46,16,.3) !important; }
+/* 圖示、像素 Logo 放大時不要糊 */
+html.pixel img[src*="-px"], html.pixel .ico, html.pixel .cab-art{ image-rendering:pixelated; }
+html.pixel body .btn{ letter-spacing:.04em; }
+html.pixel body #info .row #buy{ flex:0 0 auto; white-space:nowrap; }
+/* 右下角：猜剪影、相撲、標本櫃三塊撐滿，跟上面「十連＋開箱」一樣寬 */
+html body .navfoot{ align-self:stretch; width:100%; justify-content:stretch; }
+html body .navfoot > .tool{ flex:1 1 0; min-width:0; }
+html body .navfoot > .cab-btn{ flex:1.5 1 0; }
+@media (min-width:761px) and (min-height:521px){
+  html body .navfoot > .tool{ flex-direction:row; gap:7px; }
+  html body .navfoot > .tool small{ top:6px; right:7px; }
+}
+/* 相撲招式牌：粗像素框＋缺角，按下去整塊往下壓一格 */
+html.pixel body .sm-mv{ box-shadow:inset 0 0 0 3px currentColor, inset 0 -6px 0 0 color-mix(in srgb, currentColor 18%, #fff), 0 -2px 0 0 var(--pxo), 0 2px 0 0 var(--pxo), -2px 0 0 0 var(--pxo), 2px 0 0 0 var(--pxo), 0 6px 0 0 rgba(30,46,16,.3); }
+html.pixel body .sm-mv:active{ transform:translateY(3px); }
+html.pixel body :not(svg):not(svg *)::before, html.pixel body :not(svg):not(svg *)::after{ border-radius:0 !important; }
+/* 設定開關：方塊滑塊 */
+html.pixel body .setmenu .tool[aria-pressed="true"]::after{ background:var(--lime) linear-gradient(#fff, #fff) calc(100% - 3px) 50% / 9px 9px no-repeat; box-shadow:inset 0 0 0 2px #3f7a1c; }
+html.pixel body .setmenu .tool[aria-pressed="false"]::after{ background:#cfd5c6 linear-gradient(#fff, #fff) 3px 50% / 9px 9px no-repeat; box-shadow:inset 0 0 0 2px #9aa290; }
+/* 音量滑桿：像素軌道＋方塊把手 */
+html.pixel body .setmenu .vol-row input{ -webkit-appearance:none; appearance:none; height:10px; background:#cfd5c6; box-shadow:inset 0 0 0 2px #9aa290; cursor:pointer; }
+html.pixel body .setmenu .vol-row input::-webkit-slider-thumb{ -webkit-appearance:none; width:14px; height:18px; background:#74c934; box-shadow:inset 0 0 0 2px #2c4219, inset 0 -4px 0 0 #4f9a22; border:0; }
+html.pixel body .setmenu .vol-row input::-moz-range-thumb{ width:14px; height:18px; background:#74c934; border:2px solid #2c4219; border-radius:0; }

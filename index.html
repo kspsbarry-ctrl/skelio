@@ -26,7 +26,8 @@
      卻讓字型清單從 35 KB 變成 125 KB，所以拿掉；符號改由系統字型顯示 -->
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="game.css?v=20261213n">
+<link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="game.css?v=20261213o">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -163,7 +164,7 @@
       <button class="tool" id="breedBtn" type="button" title="飼育箱：從卵養到出土" aria-label="飼育箱"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>飼育</span><small id="breedCount"></small></button>
       <button class="tool gear" id="setBtn" type="button" title="設定" aria-label="設定" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>設定</span></button>
       <div class="setmenu" id="setMenu" role="menu" hidden>
-      <button class="tool" id="pixelBtn" type="button" title="像素 / 寫實 畫面切換" aria-label="像素畫面切換" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-14.png)"></i><span>像素 開</span></button>
+      <button class="tool" id="pixelBtn" type="button" title="首頁標本模型：像素 / 寫實" aria-label="甲蟲模型像素化" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-14.png)"></i><span>甲蟲像素 開</span></button>
       <button class="tool" id="mute" type="button" title="音效開關" aria-label="音效開關"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>音效 開</span></button>
       <button class="tool" id="bgmBtn" type="button" title="背景配樂開關" aria-label="背景配樂開關" aria-pressed="true"><i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span>配樂 開</span></button>
       <label class="vol-row" title="總音量"><span>音量</span><input type="range" id="volSlider" min="0" max="100" step="5" value="80" aria-label="總音量"></label>
@@ -392,6 +393,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261213o"></script>
+<script defer src="game.js?v=20261213p"></script>
 </body>
 </html>

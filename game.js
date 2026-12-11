@@ -408,9 +408,10 @@ function chirpOnce(){
 /* ── 像素模式：3D 先用低解析度算圖，再做色階、抖色和描邊，最後用不柔化的方式放大 ── */
 // px：一顆像素佔幾個 CSS 像素。手機畫面窄，3 會只剩一百多顆像素寬、看起來糊，所以手機用 2
 const pixelSizeFor = () => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 2 : 3);
-const PIXEL = { on:true, px:pixelSizeFor() };
-try { PIXEL.on = localStorage.getItem('skelio.pixel') !== '0'; } catch (e){}
-document.documentElement.classList.toggle('pixel', PIXEL.on);
+// 介面和場景一律是像素風；設定裡的「甲蟲像素」只切換首頁那隻標本模型要不要像素化（bug）
+const PIXEL = { on:true, bug:true, px:pixelSizeFor() };
+try { PIXEL.bug = localStorage.getItem('skelio.pixel') !== '0'; } catch (e){}
+document.documentElement.classList.add('pixel');
 const pixelHooks = [];
 window.addEventListener('resize', () => {
   const p = pixelSizeFor();
@@ -420,11 +421,12 @@ window.addEventListener('resize', () => {
 });
 function pixelRatioFor(max, px){ return PIXEL.on ? 1 / (px || PIXEL.px) : Math.min(window.devicePixelRatio || 1, max); }
 function pixelPass(r, o){
-  const soft = !!(o && o.soft), pxs = o && o.px, crisp = !!(o && o.crisp);
-  let litOK = false;
+  const soft = !!(o && o.soft), crisp = !!(o && o.crisp);
+  const pxOf = () => o && (o.px === 'auto' ? PIXEL.px : o.px);
+  const litOK = new WeakSet();
   // crisp：圖層 1 的物件（有字的）不參與像素化，最後用畫布的原生解析度畫在最上面
   const crispPass = (scene, cam) => {
-    if (!litOK){ scene.traverse(x => { if (x.isLight) x.layers.enable(1); }); litOK = true; }
+    if (!litOK.has(scene)){ scene.traverse(x => { if (x.isLight) x.layers.enable(1); }); litOK.add(scene); }
     const ac = r.autoClear; r.autoClear = false; r.clearDepth();
     const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
     cam.layers.set(1); r.render(scene, cam); cam.layers.set(0);
@@ -465,6 +467,7 @@ function pixelPass(r, o){
   qs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
   return (scene, cam) => {
     if (!PIXEL.on){ r.render(scene, cam); if (crisp) crispPass(scene, cam); return; }
+    const pxs = pxOf();
     if (pxs){ r.getSize(size); size.set(Math.max(2, Math.round(size.x / pxs)), Math.max(2, Math.round(size.y / pxs))); }
     else r.getDrawingBufferSize(size);
     if (rt.width !== size.x || rt.height !== size.y) rt.setSize(size.x, size.y);
@@ -475,11 +478,13 @@ function pixelPass(r, o){
   };
 }
 function setPixel(on){
-  PIXEL.on = on;
+  PIXEL.bug = on;
   try { localStorage.setItem('skelio.pixel', on ? '1' : '0'); } catch (e){}
-  document.documentElement.classList.toggle('pixel', on);
-  pixelHooks.forEach(fn => fn(on));
+  bugHooks.forEach(fn => fn(on));
 }
+const bugHooks = [];
+// 首頁標本放在圖層 1：甲蟲像素關掉時，場景照樣像素化，標本另外用原生解析度畫在上面
+function bugLayer(obj){ if (obj) obj.traverse(x => x.layers.set(PIXEL.bug ? 0 : 1)); }
 
 /* ── 場景 ── */
 const stage = document.getElementById('stage');
@@ -487,9 +492,12 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 } catch (err){ bootFail('3D 畫面開不起來', '請關掉其他分頁再重新整理；若還是不行，到瀏覽器設定開啟「硬體加速」，或改用 Chrome、Safari。'); return; }
-renderer.setPixelRatio(pixelRatioFor(1.75));
-const renderMain = pixelPass(renderer);
-pixelHooks.push(() => { renderer.setPixelRatio(pixelRatioFor(1.75)); resize(); });
+const mainRatio = () => PIXEL.bug ? 1 / PIXEL.px : Math.min(window.devicePixelRatio || 1, 1.75);
+renderer.setPixelRatio(mainRatio());
+const renderPx = pixelPass(renderer), renderMix = pixelPass(renderer, { px:'auto', crisp:true });
+const renderMain = (s, c) => (PIXEL.bug ? renderPx : renderMix)(s, c);
+pixelHooks.push(() => { renderer.setPixelRatio(mainRatio()); resize(); });
+bugHooks.push(() => { renderer.setPixelRatio(mainRatio()); bugLayer(current); resize(); });
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -1298,7 +1306,7 @@ stage.addEventListener('pointermove', e => {
 function endDrag(){ dragging = false; stage.classList.remove('dragging'); }
 /* 點到孢子菇就採收（拖曳不算） */
 let shroomOn = false, shroomBorn = 0, shroomGold = false, shroomNext = performance.now() + 20000, downX = 0, downY = 0;
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.enable(1);
 function overShroom(e){
   if (!shroomOn) return false;
   const r = renderer.domElement.getBoundingClientRect();
@@ -1677,14 +1685,14 @@ function makeCard(){
   const i = active, spec = specimens[i], rar = rarityOf(spec), col = RARITY[rar].color;
   // 先把這一格 3D 畫面拷貝下來（WebGL 畫完就會清掉）
   const src = renderer.domElement, snap = document.createElement('canvas');
-  if (PIXEL.on){ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); resize(); }
+  if (PIXEL.bug){ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); resize(); }
   snap.width = src.width; snap.height = src.height;
-  backdrop.visible = false; renderer.render(scene, camera);   // 圖卡自己有底圖，只拍標本和小島
+  backdrop.visible = false; camera.layers.enable(1); renderer.render(scene, camera); camera.layers.set(0);   // 圖卡自己有底圖，只拍標本和小島
   snap.getContext('2d').drawImage(src, 0, 0); backdrop.visible = true;
-  if (PIXEL.on){ renderer.setPixelRatio(pixelRatioFor(1.75)); resize(); }
+  if (PIXEL.bug){ renderer.setPixelRatio(mainRatio()); resize(); }
   const portrait = camera.aspect < 0.9;
-  return Promise.all([loadImg('assets/kv/logo.png'), loadImg('assets/kv/beetle-grey.png'), loadImg('assets/kv/qr-site.png').catch(() => null),
-    document.fonts ? document.fonts.load('80px Huninn').then(() => document.fonts.load('40px "M PLUS Rounded 1c"')) : null]).then(([logo, emb, qr]) => {
+  return Promise.all([loadImg('assets/kv/logo-px.png'), loadImg('assets/kv/beetle-grey.png'), loadImg('assets/kv/qr-site.png').catch(() => null),
+    document.fonts ? document.fonts.load('80px SkelioPx').then(() => document.fonts.load('80px Huninn')).then(() => document.fonts.load('40px "M PLUS Rounded 1c"')) : null]).then(([logo, emb, qr]) => {
     const W = 1080, H = 1350, c = document.createElement('canvas');
     c.width = W; c.height = H;
     const g = c.getContext('2d');
@@ -1695,39 +1703,39 @@ function makeCard(){
     const sx = (snap.width - sw) / 2, sy = Math.max(0, (snap.height - sh) / 2 - (portrait ? snap.height * 0.1 : 0));
     // 用色彩增值貼上：3D 畫面的紙色背景會融進卡片，不會留下一塊長方形的接縫
     g.globalCompositeOperation = 'multiply'; g.drawImage(snap, sx, sy, sw, sh, 40, 190, 1000, 800); g.globalCompositeOperation = 'source-over';
-    const lh = 104, lw = lh * logo.width / logo.height; g.drawImage(logo, (W - lw) / 2, 56, lw, lh);
+    const lh = 104, lw = lh * logo.width / logo.height; g.imageSmoothingEnabled = false; g.drawImage(logo, (W - lw) / 2, 56, lw, lh); g.imageSmoothingEnabled = true;
     // 稀有度標籤
-    g.font = '46px Huninn, "M PLUS Rounded 1c", sans-serif'; const tw = g.measureText(rar).width + 52;
+    g.font = '46px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif'; const tw = g.measureText(rar).width + 52;
     g.fillStyle = col; roundRect(g, 80, 1010, tw, 64, 32); g.fill();
     g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(rar, 106, 1044);
-    g.fillStyle = col; g.font = '34px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('★'.repeat(RARITY[rar].stars), 100 + tw, 1044);
+    g.fillStyle = col; g.font = '34px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('★'.repeat(RARITY[rar].stars), 100 + tw, 1044);
     // 館藏名牌（和畫面上的標本標籤同一個樣式）
     const lv2 = level(i) >= 2, rows = [lv2 && spec.origin ? ['產地', spec.origin] : null, lv2 && spec.size ? ['體長', spec.size] : null, ['等級', '★'.repeat(RARITY[rar].stars) + '  ' + rar], ['收藏', 'Lv.' + level(i)]].filter(Boolean);
     const PX = 712, PW = 300, PH = 82 + rows.length * 38, PY = 1210 - PH;
     g.fillStyle = '#ffffff'; g.strokeStyle = '#2c4219'; g.lineWidth = 3; roundRect(g, PX, PY, PW, PH, 18); g.fill(); g.stroke();
-    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = '#5f675c'; let hf = 18; g.font = hf + 'px "M PLUS Rounded 1c", sans-serif'; while (g.measureText('SKELIO 素樞 標本室').width > PW - 150 && hf > 12){ hf--; g.font = hf + 'px "M PLUS Rounded 1c", sans-serif'; } g.fillText('SKELIO 素樞 標本室', PX + 22, PY + 40);
-    g.textAlign = 'right'; g.fillStyle = '#2c4219'; g.font = '26px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('No.' + (noOf(spec) || '—'), PX + PW - 22, PY + 41);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = '#5f675c'; let hf = 18; g.font = hf + 'px SkelioPx, "M PLUS Rounded 1c", sans-serif'; while (g.measureText('SKELIO 素樞 標本室').width > PW - 150 && hf > 12){ hf--; g.font = hf + 'px SkelioPx, "M PLUS Rounded 1c", sans-serif'; } g.fillText('SKELIO 素樞 標本室', PX + 22, PY + 40);
+    g.textAlign = 'right'; g.fillStyle = '#2c4219'; g.font = '26px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText('No.' + (noOf(spec) || '—'), PX + PW - 22, PY + 41);
     g.strokeStyle = '#8e9699'; g.lineWidth = 2; g.beginPath(); g.moveTo(PX + 22, PY + 56); g.lineTo(PX + PW - 22, PY + 56); g.stroke();
     g.textAlign = 'left';
     rows.forEach(([k, v], n) => {
       const y = PY + 96 + n * 38;
-      g.fillStyle = '#5f675c'; g.font = '21px "M PLUS Rounded 1c", sans-serif'; g.fillText(k, PX + 22, y);
-      g.fillStyle = '#2c4219'; g.font = '22px "M PLUS Rounded 1c", sans-serif';
+      g.fillStyle = '#5f675c'; g.font = '21px SkelioPx, "M PLUS Rounded 1c", sans-serif'; g.fillText(k, PX + 22, y);
+      g.fillStyle = '#2c4219'; g.font = '22px SkelioPx, "M PLUS Rounded 1c", sans-serif';
       let t = String(v); while (g.measureText(t).width > PW - 110 && t.length > 2) t = t.slice(0, -2) + '…';
       g.fillText(t, PX + 88, y);
     });
     // 名稱太長時縮小，不要壓到名牌
-    let nf = 84; g.font = nf + 'px Huninn, "M PLUS Rounded 1c", sans-serif';
-    while (g.measureText(spec.name || spec.code).width > PX - 106 && nf > 48){ nf -= 4; g.font = nf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; }
+    let nf = 84; g.font = nf + 'px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif';
+    while (g.measureText(spec.name || spec.code).width > PX - 106 && nf > 48){ nf -= 4; g.font = nf + 'px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif'; }
     g.fillStyle = '#2c4219'; g.fillText(spec.name || spec.code, 76, 1172);
-    if (spec.latin){ g.fillStyle = '#5fb428'; let lf = 36; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; while (g.measureText(spec.latin).width > PX - 110 && lf > 22){ lf -= 2; g.font = lf + 'px Huninn, "M PLUS Rounded 1c", sans-serif'; } g.fillText(spec.latin, 80, 1224); }
-    g.fillStyle = '#7b8478'; g.font = '30px Huninn, "M PLUS Rounded 1c", sans-serif';
+    if (spec.latin){ g.fillStyle = '#5fb428'; let lf = 36; g.font = lf + 'px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif'; while (g.measureText(spec.latin).width > PX - 110 && lf > 22){ lf -= 2; g.font = lf + 'px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif'; } g.fillText(spec.latin, 80, 1224); }
+    g.fillStyle = '#7b8478'; g.font = '30px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif';
     g.fillText('Lv.' + level(i) + '　圖鑑 ' + ownedCount() + '/' + N, 80, 1282);
     // 右下角放網站的 QR code：看到圖卡的人掃一下就能來玩
     const QS = 96, qx = W - 80 - QS, qy = 1226;
     if (qr){ g.fillStyle = '#ffffff'; roundRect(g, qx - 6, qy - 6, QS + 12, QS + 12, 10); g.fill(); g.imageSmoothingEnabled = false; g.drawImage(qr, qx, qy, QS, QS); g.imageSmoothingEnabled = true; }
-    g.textAlign = 'right'; g.fillStyle = '#9a4630'; g.font = '28px Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText(SITE_URL, qr ? qx - 22 : W - 80, 1282);
-    if (qr){ g.fillStyle = '#7b8478'; g.font = '20px "M PLUS Rounded 1c", sans-serif'; g.fillText('掃描來玩 →', qx - 22, 1248); }
+    g.textAlign = 'right'; g.fillStyle = '#9a4630'; g.font = '28px SkelioPx, Huninn, "M PLUS Rounded 1c", sans-serif'; g.fillText(SITE_URL, qr ? qx - 22 : W - 80, 1282);
+    if (qr){ g.fillStyle = '#7b8478'; g.font = '20px SkelioPx, "M PLUS Rounded 1c", sans-serif'; g.fillText('掃描來玩 →', qx - 22, 1248); }
     g.strokeStyle = col; g.lineWidth = 8; roundRect(g, 22, 22, W - 44, H - 44, 48); g.stroke();
     return new Promise(res => c.toBlob(res, 'image/png'));
   });
@@ -1779,7 +1787,7 @@ shareBtn.addEventListener('click', () => {
 // 購買前先看一張實體標本卡：這隻甲蟲的 3D 建模（拍下目前畫面中間一塊）、體長、產地、價格，再決定要不要去 IG 詢問
 function snap3D(){
   try {
-    backdrop.visible = false; renderer.render(scene, camera); backdrop.visible = true;   // 卡片上是紙色底，不要拍到背景草地
+    backdrop.visible = false; camera.layers.enable(1); renderer.render(scene, camera); camera.layers.set(0); backdrop.visible = true;   // 卡片上是紙色底，不要拍到背景草地
     const src = renderer.domElement, portrait = camera.aspect < 0.9;
     const sw = Math.min(src.width, src.height * 0.85), sh = sw * 0.72;
     // 以標本實際在畫面上的位置裁切（橫放手機的標本在左半邊，置中裁會只拍到一角）
@@ -1875,8 +1883,8 @@ syncBgm();
 syncMute();
 function syncPixel(){
   const b = $('pixelBtn');
-  b.querySelector('span').textContent = PIXEL.on ? '像素 開' : '像素 關';
-  b.setAttribute('aria-pressed', PIXEL.on ? 'true' : 'false');
+  b.querySelector('span').textContent = PIXEL.bug ? '甲蟲像素 開' : '甲蟲像素 關';
+  b.setAttribute('aria-pressed', PIXEL.bug ? 'true' : 'false');
 }
 // 設定選單：點齒輪開關，點外面或按 Esc 關掉
 {
@@ -1892,7 +1900,7 @@ function syncPixel(){
   $('coachBtn').addEventListener('click', () => { setOpen(false); if (!coachOn) setTimeout(() => runCoach(), 120); });
   $('igLink').addEventListener('click', () => { sfx.tap(); setOpen(false); });
 }
-$('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.on); syncPixel(); sfx.tap(); });
+$('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.bug); syncPixel(); sfx.tap(); });
 { const vs = $('volSlider'); vs.value = Math.round(masterVol * 100);
   vs.addEventListener('input', () => setVolume(vs.value / 100));
   vs.addEventListener('change', () => sfx.tap());
@@ -1954,7 +1962,7 @@ detailBtn.addEventListener('click', () => {
   loadBrotli(specimens[index].model, ctrl.signal).then(group => {
     if (cache[index] !== slot){ dispose(group); return; }
     const old = slot.entry.group;
-    if (old === current){ scene.remove(old); scene.add(group); current = group; }
+    if (old === current){ scene.remove(old); bugLayer(group); scene.add(group); current = group; }
     dispose(old);
     slot.entry = { group, quality:'high' };
     if (active === index) syncDetail();
@@ -2487,7 +2495,7 @@ function show(i, opts){
     fitPhone();
     setSilhouette(current, !owned(i) || !!opts.quiz);
     if (owned(i) && !opts.quiz && shinyShown(i)) setShiny(current, tintOf(i)[1]);
-    scene.add(current);
+    bugLayer(current); scene.add(current);
     view.targetY = (current.userData.height || 1) * 0.45;
     appear = reduce ? 1 : 0;
     revealSpin = opts.reveal && !reduce ? 1 : 0;
