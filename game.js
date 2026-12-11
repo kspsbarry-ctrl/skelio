@@ -667,6 +667,15 @@ const backdrop = (function(){
     }
   });
   g.add(bakeGroup(trees));
+  // 中景：一圈 AI 樹木，比遠方的樹影近、顏色淡淡地融進霧色（等模型載入程式跑完才載）
+  setTimeout(() => {
+    for (let k = 0; k < 9; k++){
+      const a = k / 9 * Math.PI * 2 + 0.3, r = 15 + (k % 3) * 3.2, n = k % 2 ? 'tree_b' : 'tree_a';
+      propAt(g, n, 0, Math.cos(a) * r, GROUND_Y, Math.sin(a) * r, k * 1.9, n === 'tree_a' ? 5.2 + (k % 3) : 6.5 + (k % 3)).then(t => {
+        if (t) t.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); m.material.emissive = HZ.clone().multiplyScalar(0.38); m.material.color.lerp(HZ, 0.25); } });
+      });
+    }
+  }, 0);
   // 原本那隻展翅的大蟲：用跟草地同一種材質（一樣會被像素化、打網點），顏色深一點，像印在背景上的圖案。
   // 放在原本浮水印的位置，畫在地面之上、小島之下
   const emb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), solidCutout(new THREE.MeshBasicMaterial({ color:0xadc28c, alphaTest:0.5, depthTest:false, depthWrite:false, toneMapped:false, fog:false })));
@@ -2856,6 +2865,11 @@ const pupa3d = (function(){
   [['diglog', 2.8, -3.1, -2.6, 1.75], ['fernstump', 1.5, 3.3, -2.9, 2.2], ['rocks', 1.0, 2.3, -1.3, 0.6], ['shrooms', 0.6, -1.9, -1.1, 1.0],
    ['mound', 1.4, -4.3, -1.0, 0.3], ['branch', 1.5, 0.9, -3.3, -0.4], ['root', 2.2, 5.8, -4.4, 1.2], ['leaves', 1.3, -2.0, -3.9, 0.8], ['acorns', 0.45, 1.6, -0.9, 0]]
     .forEach(([n, w, x, z, ry]) => propAt(sc, n, w, x, 0, z, ry));
+  for (let k = 0; k < 8; k++){   // 土堆後方再多幾棵 AI 樹，跟低多邊形的樹混在一起
+    const a = Math.PI * (1.12 + k * 0.11), r = 7 + (k % 3) * 2.2, n = k % 2 ? 'tree_b' : 'tree_a';
+    propAt(sc, n, 0, Math.cos(a) * r, 0, Math.sin(a) * r, k * 2.3, (n === 'tree_a' ? 3.6 : 4.6) + (k % 3) * 0.5);
+  }
+  [[-2.6, -1.7, 0.9], [2.9, -1.9, 1.0], [-5.2, -2.6, 1.2], [4.6, -1.4, 0.8]].forEach(([x, z, w], k) => propAt(sc, 'fern', w, x, 0, z, k * 1.3));
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(60,40,20,0.45)'], [0.6, 'rgba(60,40,20,0.12)'], [1, 'rgba(60,40,20,0)']]), transparent:true, depthWrite:false }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = 0.004; sc.add(ground);
 
@@ -4442,6 +4456,9 @@ const arena = (function(){
   // AI 模型造景：木頭後方的獎盃台、觀眾菇、樹樁、石頭、另一根苔木（都在木頭兩側，不擋到比賽）
   [['trophy', 0, -4.6, -3.9, 0.5, 1.25], ['shrooms', 0.9, -2.6, -2.4, 0.4], ['shrooms', 0.8, 4.0, -2.4, 2.1], ['acorns', 0.5, -2.2, -2.0, 0], ['leaves', 1.3, 2.4, -2.1, 1.3],
    ['fernstump', 1.8, -6.6, -3.4, 0.6], ['rocks', 1.3, 6.4, -3.0, 2.4], ['root', 2.4, 9.0, -5.2, 0.9], ['arenalog', 4.2, -9.4, -5.6, 0.35], ['shrooms', 0.7, -7.6, 1.9, 1.5], ['rocks', 0.9, 7.8, 2.2, 0.2]]
+    .forEach(([n, w, x, z, ry, h]) => propAt(sc, n, w, x, 0, z, ry, h));
+  [['board', 0, 3.2, -4.6, -0.25, 1.9], ['flags', 0, -1.2, -5.4, Math.PI / 2, 1.6], ['flags', 0, 5.6, -5.0, Math.PI / 2 - 0.3, 1.5], ['fern', 1.3, -5.2, -2.6, 0.5], ['fern', 1.1, 5.2, 2.6, 1.4], ['fern', 1.2, -4.6, 2.8, 2.2],
+   ['tree_a', 0, -12, -9, 0.4, 5.5], ['tree_b', 0, -5, -11, 1.2, 6.5], ['tree_a', 0, 7, -10.5, 2.1, 5.8], ['tree_b', 0, 13, -8, 0.8, 6.2]]
     .forEach(([n, w, x, z, ry, h]) => propAt(sc, n, w, x, 0, z, ry, h));
   // 木頭：樹皮（直條紋 + 苔蘚斑）＋兩端的年輪
   const LOG_L = 11, LOG_R = 0.8, LOG_Y = LOG_R * 0.92, TOP = LOG_Y + LOG_R;
@@ -7094,6 +7111,7 @@ const makeBreedRoom = function(){
   // 下層置物板上的產卵木和甲蟲果凍（AI 模型）
   [['eggwood', 0, -3.45, -0.55, 0.4, 0.62], ['eggwood', 0, -3.0, -0.4, 1.9, 0.48], ['jelly', 0.32, -0.2, -0.25, 0], ['jelly', 0.32, 0.22, -0.45, 0.6], ['jelly', 0.32, 0.55, -0.2, 1.2]]
     .forEach(([n, w, x, z, ry, h]) => propAt(gearRoot, n, w, x, -1.44, z, ry, h));
+  [['potplant', 0, -4.9, -0.5, 0.6, 0.55], ['sack', 0, -2.35, -0.6, 0.3, 0.62]].forEach(([n, w, x, z, ry, h]) => propAt(gearRoot, n, w, x, -1.44, z, ry, h));
   const posterTex = new THREE.TextureLoader().load('assets/kv/beetle-lime-px.png'); posterTex.encoding = THREE.sRGBEncoding; posterTex.magFilter = THREE.NearestFilter;
   const poster = new THREE.Group(); poster.position.set(0.9, 3.05, -1.06); poster.rotation.z = -0.03; gearRoot.add(poster);
   poster.add(new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.82), M(0xf3ead2)));
