@@ -132,6 +132,44 @@ window.SKELIO.specimens = [
     cameraWaypoint: { yaw: 3.99, pitch: -0.04, radiusRatio: 0.68, heightOffset: -0.10 }
   },
   {
+    code: 'RGR',
+    no: '1100',
+    name: '彩虹紅綠',
+    latin: 'Phalacrognathus muelleri (Red-Green Morph)',
+    model: '彩虹紅綠.glb',
+    price: 1080,
+    size: '63 mm',
+    origin: '澳洲 昆士蘭（紅綠血統）',
+    summary: '前胸與鞘翅泛著紅銅與翠綠交錯的金屬光澤，轉個角度就換一種顏色。',
+    cameraWaypoint: { yaw: 3.99, pitch: -0.04, radiusRatio: 0.68, heightOffset: -0.10 }
+  },
+  {
+    code: 'JWL',
+    no: '3001',
+    name: '雙色琉璃吉丁',
+    short: '吉丁蟲',
+    latin: 'Megaloxantha bicolor',
+    model: '吉丁蟲.glb',
+    price: 2680,
+    size: '70 mm',
+    origin: '東南亞 印度至菲律賓',
+    summary: '世界最大型的吉丁蟲之一，琉璃般的金屬鞘翅配上兩道亮黃斑紋，古時被拿來當作飾品。',
+    cameraWaypoint: { yaw: 0.9, pitch: 0.22, radiusRatio: 0.72, heightOffset: 0.0 }
+  },
+  {
+    code: 'GRB',
+    no: '3101',
+    name: '紅裙步甲',
+    short: '紅裙步甲',
+    latin: 'Carabidae sp.',
+    model: '紅裙步甲.glb',
+    price: 550,
+    size: '40 mm',
+    origin: '熱帶森林地表',
+    summary: '在落葉間快跑獵食的步行蟲，橘紅鞘翅上散著一排排黑色圓斑，長腳和大顎都帶著紅色。',
+    cameraWaypoint: { yaw: 0.9, pitch: 0.22, radiusRatio: 0.72, heightOffset: 0.0 }
+  },
+  {
     code: 'REX',
     no: '2002',
     name: '傑森暴龍',
