@@ -5,6 +5,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>素樞 SKELIO</title>
+<meta name="description" content="素樞 SKELIO 標本圖鑑：開箱收集甲蟲標本，360° 轉動欣賞每一隻的 3D 模型。">
+<meta name="theme-color" content="#f6f7f1">
+<link rel="icon" type="image/png" href="assets/kv/icon-180.png">
+<link rel="apple-touch-icon" href="assets/kv/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="素樞 SKELIO 標本圖鑑">
+<meta property="og:description" content="開箱收集甲蟲標本，360° 轉動欣賞每一隻的 3D 模型。">
+<meta property="og:image" content="assets/kv/poster-green.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 字體：Huninn 粉圓（圓潤中文，呼應墨漬造型）＋ Macondo（新藝術風英文數字，呼應 Logo） -->
@@ -60,7 +68,8 @@
   #stage.dragging{ cursor:grabbing; }
   #stage canvas{ display:block; width:100%; height:100%; }
 
-  .ui{ position:fixed; inset:0; pointer-events:none; padding:clamp(16px, 3vw, 44px); display:flex; flex-direction:column; justify-content:space-between; z-index:2; }
+  .ui{ position:fixed; inset:0; pointer-events:none; --pad:clamp(16px, 3vw, 44px);
+    padding:max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left)); display:flex; flex-direction:column; justify-content:space-between; z-index:2; }
   .top, .info, .nav{ pointer-events:auto; }
 
   /* ── 上方：Logo、收集進度、設定 ── */
