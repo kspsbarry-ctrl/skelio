@@ -2636,3 +2636,6 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html body .card.find-off{ display:none !important; }
   html body #navCount{ position:relative; padding-bottom:7px; }
   html body #navCount::before{ content:''; position:absolute; left:6px; right:6px; bottom:0; height:4px; background:linear-gradient(90deg, #f2c443 var(--p, 0%), rgba(44,66,25,.25) 0); }
+  /* 大字模式 */
+  html.bigtxt body .modal .sheet, html.bigtxt body .rc, html.bigtxt body .setmenu, html.bigtxt body .toast, html.bigtxt body .sm-dock, html.bigtxt body .br-tip{ zoom:1.15; }
+  @media (min-width:761px){ html.bigtxt body .info, html.bigtxt body .nav{ zoom:1.12; } }
