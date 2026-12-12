@@ -36,6 +36,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
     '熱帶森林地表':'tropical forest floor', '秘魯':'Peru', '亞馬遜流域':'Amazon basin', '緬甸':'Myanmar', '欽邦高地':'Chin Hills', '菲律賓':'Philippines', '巴拉望島':'Palawan',
+    '🔬 實驗室':'🔬 Lab', '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
     '西非':'West Africa', '非洲及阿拉伯半島':'Africa & Arabia', '非洲':'Africa', '熱帶地區':'tropics'
   };
   const RX = [
@@ -5216,7 +5217,7 @@ function sumoStyle(spec){
 const specMm = spec => parseFloat(spec.size) || 80;
 function sumoPower(i, lv, r){
   const spec = specimens[i], mm = r ? r.mm : bestMm(spec) || specMm(spec);
-  return 10 + 2 * Math.sqrt(mm) + { R:0, SR:2, SSR:4 }[rarityOf(spec)] + 1.5 * lv + (r ? Math.min(2, 0.5 * ((r.gen || 1) - 1)) : 0);
+  return 10 + 2 * Math.sqrt(mm) + { R:0, SR:2, SSR:4 }[rarityOf(spec)] + 1.5 * lv + (r ? Math.min(2, 0.5 * ((r.gen || 1) - 1)) + (r.gn ? (r.gn.q.pw - 0.5) * 4 + (r.gn.q.st - 0.5) * 2 : 0) : 0);   // 力量、耐力基因
 }
 // 相撲用的「一隻」：標本卡（i）或飼育室養大的個體（r，有自己的體長和代數）
 function fighterOf(i, r){ return { i, r:r || null, mm:r ? r.mm : specMm(specimens[i]), tint:!r && shinyShown(i) ? tintOf(i)[1] : null, key:r ? 'r' + r.code + '@' + r.mm.toFixed(1) + (r.date || '') : keyOf(specimens[i]) }; }
@@ -5587,6 +5588,7 @@ function smLoad(side, f){
     if (f.sil) setSilhouette(entry.group, true);
     else if (f.tint) setShiny(entry.group, f.tint);
     arena.mount(side, f.i, entry.group, f.mm);
+    if (f.r && f.r.gn && !f.sil) applyGenes(entry.group, f.r.gn, arena.F[side] && arena.F[side].rig);
     smShown[side] = id;
     arena.place(0, true); sumoSnap = true;
   }).catch(() => { if (tok === smLoadTok[side]) toast('模型載入失敗，請檢查網路後再試一次', 2600); })
@@ -6259,6 +6261,7 @@ function openRates(){
     + '</table><p class="rt-note">卵和幼蟲放在卵盒裡（最多 ' + EGG_MAX + ' 個），滿了會換成 ' + FULL_EGG_SPORES + ' 孢子。優良卵體型 +' + Math.round(EGG_GRADES.g.bonus * 100) + '%、極品卵 +' + Math.round(EGG_GRADES.x.bonus * 100) + '% 的加成。</p>';
   $('ratesBody').innerHTML += '<div class="m-sec">個體與紀錄</div><p class="rt-note" style="margin-top:0">每隻抽到的成蟲都有自己的體長（小型～極大）。打破這一種的最大紀錄，R +' + RECORD_SPORES.R + '、SR +' + RECORD_SPORES.SR + '、SSR +' + RECORD_SPORES.SSR + ' 孢子。羽化時機越準，越容易抽到大的；最頂端的尺寸只有自己飼育才養得出來；養出破紀錄的個體，孢子獎勵加倍。</p>'
     + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在卡冊裡配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
+    + '<div class="m-sec">基因培養</div><p class="rt-note" style="margin-top:0">每隻個體都有一組基因，一半來自父、一半來自母。外觀基因有黑化（顯性）、紅化（隱性）、白化（隱性、稀有）、光澤（Gg 有光澤、GG 強光澤）；數值基因有體型潛力、大顎／角、體寬、力量、耐力。隱性性狀要父母都帶著才會出現。<br>定序（' + SEQ_COST + ' 孢子）可以看到隱性基因，配對前會顯示後代預測。卵盒的「🔬 實驗室」可以定序卵、誘變照射（' + MUT_COST + '）、把基因庫裡的等位基因剪接進卵（' + SPLICE_COST + '）。養出新性狀會收進基因圖鑑，每種 +' + GENE_DEX_REWARD + ' 孢子。</p>'
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
     + '</table><p class="rt-note">' + WOODS.map(w => 'Lv.' + w[2] + ' ' + w[1]).join('、') + '。點標本櫃右上角的館長牌換木材。</p>'
     + '<div class="m-sec">委託</div><p class="rt-note" style="margin-top:0">任務裡每天有三件委託：交出某種的卵、交出自己養到一定體長的成蟲、交出一顆優良以上的卵。交付後拿孢子和館長經驗，三件都交再 +50。多出來的卵和種蟲可以在這裡換成孢子。</p>'
@@ -6274,7 +6277,7 @@ function openRates(){
   // 分頁：抽到什麼＋點擊升級｜稀有度＋保底｜異色與卵｜長期目標
   {
     const body = $('ratesBody'), parts = body.innerHTML.split('<div class="m-sec">').filter(Boolean);
-    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '館長等級', '委託', '本週主題']], ['hist', '開箱紀錄', ['開箱紀錄']]];
+    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '基因培養', '館長等級', '委託', '本週主題']], ['hist', '開箱紀錄', ['開箱紀錄']]];
     const pick = t => parts.filter(p => TABS.find(x => x[0] === t)[2].some(n => p.startsWith(n + '<'))).map(p => '<div class="m-sec">' + p).join('');
     const cur = openRates.tab || 'stage';
     body.innerHTML = '<div class="rt-tabs" role="tablist">' + TABS.map(([k, t]) => '<button type="button" role="tab" data-rtab="' + k + '" aria-selected="' + (k === cur) + '">' + t + '</button>').join('') + '</div>'
@@ -6745,7 +6748,7 @@ const genCap = (info, gen) => info.max * (1 + 0.025 * Math.min(6, Math.max(0, (g
 function breedSize(b){
   const info0 = breedInfo(specByCode(b.code)), info = Object.assign({}, info0, { max:genCap(info0, b.gen) }), base = breedBase(info0);
   const care = Math.max(0, ((b.n ? b.nutr / b.n : 0.5) - 0.3) / 0.7);   // 平均照顧品質：0（放著不管）～1（完美）
-  let bonus = Math.min(1, Math.pow(care, 1.1) + EGG_GRADES[b.grade || 'n'].bonus + (b.pot || 0)) - Math.min(0.15, b.disturb * 0.04);
+  let bonus = Math.min(1, Math.pow(care, 1.1) + EGG_GRADES[b.grade || 'n'].bonus + (b.pot || 0) + (b.gn ? (b.gn.q.sz - 0.5) * 0.2 : 0)) - Math.min(0.15, b.disturb * 0.04);   // 體型潛力基因：±10%
   bonus = Math.max(0, bonus);
   let mm = base + (info.max - base) * bonus + Math.random() * 1.5;
   if (b.disturb >= DISTURB_BAD) mm = base - Math.random() * 1.5;   // 羽化不全：翅膀沒展開，只比基本體型小一點點
@@ -6861,9 +6864,191 @@ function cardDetail(r){
     + '<div class="bcd-size"><small>體長落點　' + info.min + '～' + info.max + ' mm</small><div class="bcd-bar"><i style="left:' + (pct * 100).toFixed(1) + '%"></i></div><b>' + r.mm.toFixed(1) + ' mm</b>' + (r.pct >= 0.9 ? '<em>大型個體</em>' : '') + '</div>'
     + (r.wts && r.wts.length ? weightChart(r.wts, r.code) : '<div class="m-sub">這隻沒有秤重紀錄。下次在飼育室用磅秤秤一秤，就會留下成長曲線。</div>')
     + (r.bad ? '<div class="m-sub">蛹期被打擾太多次，羽化不全。</div>' : '')
+    + geneHtml(r)
     + lineageHtml(r)
     + '</div>';
 }
+/* ── 基因培養 ──
+   每隻個體有一組基因（存在卵、飼育瓶、成蟲卡上，配對時一半來自父、一半來自母）：
+   ・外觀基因（孟德爾遺傳，一對等位基因）：黑化 M（顯性）、紅化 r（隱性）、白化 a（隱性，很稀有）、金屬光澤 G（不完全顯性：GG 強、Gg 中）
+   ・數值基因（多基因，取父母平均再加一點隨機）：體型潛力、大顎／角長、體寬、力量、耐力
+   沒有定序前只看得到外觀（表現型），定序後才知道帶了哪些隱性基因；定序過的等位基因會收進基因庫，實驗室可以把它剪接進卵裡 */
+const LOCI = [
+  { k:'M', name:'黑化', A:'M', a:'m', p:0.1, kind:'dom', tag:'黑化', desc:'顯性：只要帶一個 M 就會變黑' },
+  { k:'R', name:'紅化', A:'R', a:'r', p:0.72, kind:'rec', tag:'紅化', desc:'隱性：兩個 r 才會變紅' },
+  { k:'W', name:'白化', A:'W', a:'w', p:0.92, kind:'rec', tag:'白化', desc:'隱性而且稀有：兩個 w 才會變成乳白色' },
+  { k:'G', name:'光澤', A:'G', a:'g', p:0.25, kind:'inc', tag:'光澤', desc:'不完全顯性：Gg 有光澤、GG 強烈金屬光澤' }
+];
+const QG = [['sz', '體型潛力'], ['jw', '大顎／角'], ['bd', '體寬'], ['pw', '力量'], ['st', '耐力']];
+const GENE_DEX = [
+  ['黑化', '全身變成深黑色'], ['紅化', '帶紅褐色調'], ['白化', '乳白色的稀有個體'], ['光澤', '表面有金屬光澤'], ['強光澤', '像鍍了一層金屬'],
+  ['暗紅', '黑化＋紅化：深酒紅色'], ['珍珠', '白化＋強光澤：珍珠般的光'], ['巨顎', '大顎／角特別長'], ['寬體', '身體特別寬厚'], ['怪力', '力量基因頂尖']
+];
+const GENE_DEX_REWARD = 60, SEQ_COST = 40, MUT_COST = 80, SPLICE_COST = 150;
+const gRnd = () => { let s = 0; for (let k = 0; k < 4; k++) s += Math.random(); return (s - 2) / 2; };   // 近似常態分布，約 -1～1
+const clamp01 = x => Math.max(0, Math.min(1, x));
+function wildGenome(){
+  const gn = { q:{} };
+  LOCI.forEach(L => { gn[L.k] = [0, 1].map(() => Math.random() < L.p ? L.A : L.a).sort().join(''); });
+  QG.forEach(([k]) => { gn.q[k] = Math.round(clamp01(0.5 + gRnd() * 0.22) * 100) / 100; });
+  return gn;
+}
+function genome(o){ if (!o.gn){ o.gn = wildGenome(); persist(); } return o.gn; }
+// 配對：每個外觀基因從父母各隨機拿一個；1% 機率突變。數值基因＝父母平均＋隨機，偶爾大突變
+function crossGenome(a, b){
+  const gn = { q:{} };
+  LOCI.forEach(L => {
+    let x = a[L.k][Math.random() < 0.5 ? 0 : 1], y = b[L.k][Math.random() < 0.5 ? 0 : 1];
+    if (Math.random() < 0.01) x = x === L.A ? L.a : L.A;
+    gn[L.k] = [x, y].sort().join('');
+  });
+  QG.forEach(([k]) => { let v = (a.q[k] + b.q[k]) / 2 + gRnd() * 0.09; if (Math.random() < 0.04) v += (Math.random() < 0.5 ? -1 : 1) * 0.25; gn.q[k] = Math.round(clamp01(v) * 100) / 100; });
+  return gn;
+}
+// 表現型：這組基因看起來是什麼樣子
+function phenoOf(gn){
+  const has = (L, al) => gn[L].indexOf(al) >= 0, two = (L, al) => gn[L] === al + al;
+  const t = { mel:has('M', 'M'), red:two('R', 'r'), pale:two('W', 'w'), gloss:two('G', 'G') ? 2 : has('G', 'G') ? 1 : 0, q:gn.q };
+  const tags = [];
+  if (t.pale) tags.push(t.gloss === 2 ? '珍珠' : '白化');
+  else if (t.mel && t.red) tags.push('暗紅');
+  else { if (t.mel) tags.push('黑化'); if (t.red) tags.push('紅化'); }
+  if (t.gloss === 2 && !(t.pale)) tags.push('強光澤'); else if (t.gloss === 1) tags.push('光澤');
+  if (gn.q.jw >= 0.8) tags.push('巨顎');
+  if (gn.q.bd >= 0.8) tags.push('寬體');
+  if (gn.q.pw >= 0.85) tags.push('怪力');
+  t.tags = tags; return t;
+}
+// 沒定序時看得出來的基因型：隱性性狀表現出來＝一定是兩個隱性；其他的打問號
+function shownGeno(gn, seq){
+  return LOCI.map(L => {
+    const g = gn[L.k];
+    if (seq) return g;
+    if (L.kind === 'rec') return g === L.a + L.a ? g : L.A + '?';
+    if (L.kind === 'dom') return g.indexOf(L.A) >= 0 ? L.A + '?' : L.a + L.a;
+    return g;   // 不完全顯性：外觀就看得出來
+  });
+}
+// 一個親代在某個基因上「傳給下一代 A 的機率」：定序過就照實際；沒定序就用族群頻率推（顯性外觀時可能是 AA 或 Aa）
+function passA(gn, seq, L){
+  const g = gn[L.k];
+  if (seq || L.kind === 'inc') return (g[0] === L.A ? 0.5 : 0) + (g[1] === L.A ? 0.5 : 0);
+  if (L.kind === 'rec'){ if (g === L.a + L.a) return 0; const p = L.p, q = 1 - p, hom = p * p / (p * p + 2 * p * q); return hom + (1 - hom) * 0.5; }
+  if (g.indexOf(L.A) < 0) return 0;
+  const p = L.p, q = 1 - p, hom = p * p / (p * p + 2 * p * q); return hom + (1 - hom) * 0.5;
+}
+// 配對預測：每個外觀性狀出現的機率，數值基因的預估值
+function predictCross(a, b){
+  const ga = genome(a), gb = genome(b), out = [];
+  LOCI.forEach(L => {
+    const pa = passA(ga, a.seq, L), pb = passA(gb, b.seq, L), AA = pa * pb, aa = (1 - pa) * (1 - pb), Aa = 1 - AA - aa;
+    if (L.kind === 'dom') out.push([L.tag, AA + Aa]);
+    else if (L.kind === 'rec') out.push([L.tag, aa]);
+    else { out.push(['光澤', Aa]); out.push(['強光澤', AA]); }
+  });
+  const q = {}; QG.forEach(([k]) => { q[k] = (ga.q[k] + gb.q[k]) / 2; });
+  return { odds:out, q };
+}
+function geneBank(){
+  if (!save.genes){   // 第一次啟用基因系統：已經養過的個體也算進圖鑑（不另外發孢子）
+    save.genes = { bank:{}, dex:{} };
+    (save.breed && save.breed.raised || []).forEach(r => phenoOf(genome(r)).tags.forEach(t => { if (GENE_DEX.some(d => d[0] === t)) save.genes.dex[t] = save.genes.dex[t] || r.date || dayStr(0); }));
+    persist();
+  }
+  return save.genes;
+}
+function bankAlleles(gn){ const g = geneBank(); LOCI.forEach(L => { gn[L.k].split('').forEach(al => { g.bank[al] = 1; }); }); }
+// 收集基因圖鑑：新的表現型第一次出現時給孢子
+function noteGeneDex(gn){
+  const g = geneBank(), got = phenoOf(gn).tags.filter(t => !g.dex[t] && GENE_DEX.some(d => d[0] === t));
+  got.forEach(t => { g.dex[t] = dayStr(0); });
+  if (got.length){ persist(); setTimeout(() => { toast('🧬 基因圖鑑新收錄：' + got.join('、') + '　+' + GENE_DEX_REWARD * got.length + ' 孢子', 3400); addSpores(GENE_DEX_REWARD * got.length); }, 900); }
+}
+// 3D 外觀：體色、光澤、體寬、大顎長度（大顎要有骨架才能拉長）
+function applyGenes(g, gn, rig){
+  if (!g || !gn) return;
+  const t = phenoOf(gn);
+  g.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = (Array.isArray(o.material) ? o.material : [o.material]).map(m => {
+      if (!m.color) return m;
+      const c = m.clone();
+      if (t.pale){ c.color.setRGB(2.1, 1.95, 1.7); if (c.emissive) c.emissive.setRGB(0.09, 0.08, 0.065); }
+      else if (t.mel && t.red) c.color.setRGB(0.75, 0.22, 0.16);
+      else if (t.mel) c.color.multiplyScalar(0.32);
+      else if (t.red) c.color.setRGB(1.55, 0.6, 0.38);
+      if (t.gloss && c.roughness != null){ c.roughness *= t.gloss === 2 ? 0.3 : 0.6; c.metalness = Math.min(1, (c.metalness || 0) + (t.gloss === 2 ? 0.55 : 0.25)); if (c.envMapIntensity != null) c.envMapIntensity = (c.envMapIntensity || 1) * (t.gloss === 2 ? 1.8 : 1.3); }
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? mats : mats[0];
+  });
+  const bw = 0.92 + 0.16 * gn.q.bd;
+  if (rig && rig.fwd){ if (Math.abs(rig.fwd.x) > 0.5) g.scale.z *= bw; else g.scale.x *= bw; }
+  if (rig) rig.parts.forEach(p => { if (p.kind === 'jaw') p.b0.scale.setScalar(0.82 + 0.45 * gn.q.jw); });
+}
+const qBar = (k, v) => '<div class="gq"><small>' + QG.find(x => x[0] === k)[1] + '</small><span><i style="width:' + Math.round(v * 100) + '%"></i></span><b>' + Math.round(v * 100) + '</b></div>';
+const geneTags = t => t.tags.length ? t.tags.map(x => '<span class="g-tag">' + x + '</span>').join('') : '<span class="g-tag plain">野生型</span>';
+// 卡冊裡每隻的基因欄
+function geneHtml(r){
+  const gn = genome(r), t = phenoOf(gn), sg = shownGeno(gn, r.seq);
+  return '<div class="gene-box"><div class="gene-head"><span class="m-sec">🧬 基因</span>' + geneTags(t) + '</div>'
+    + '<div class="geno">' + LOCI.map((L, n) => '<span title="' + L.desc + '"><small>' + L.name + '</small><b>' + sg[n].split('').map(c => c === '?' ? '<i>?</i>' : c).join('') + '</b></span>').join('') + '</div>'
+    + '<div class="gqs">' + QG.map(([k]) => qBar(k, gn.q[k])).join('') + '</div>'
+    + (r.seq ? '<div class="m-sub">已定序：等位基因已收進基因庫，可以在實驗室剪接進卵裡。</div>'
+      : '<button type="button" class="btn" data-seq="' + save.breed.raised.indexOf(r) + '">定序基因（' + SEQ_COST + ' 孢子）</button><div class="m-sub">定序後會知道牠帶了哪些隱性基因（打問號的地方），配對預測也會更準。</div>')
+    + '</div>';
+}
+// 配對預測（在配對按鈕上方）
+function crossHtml(r, mate){
+  const pr = predictCross(r, mate), show = pr.odds.filter(x => x[1] >= 0.005);
+  return '<div class="gene-cross"><b>後代預測</b><div class="gc-odds">' + (show.length ? show.map(([t, p]) => '<span><em>' + t + '</em>' + (p >= 0.995 ? '100' : Math.max(1, Math.round(p * 100))) + '%</span>').join('') : '<span>大多是野生型外觀</span>') + '</div>'
+    + '<div class="gc-q">' + QG.map(([k, nm]) => nm + ' ≈' + Math.round(pr.q[k] * 100)).join(' · ') + '</div>'
+    + (!r.seq || !mate.seq ? '<div class="m-sub">有一方還沒定序，機率是用常見基因頻率估的。</div>' : '') + '</div>';
+}
+// 基因圖鑑
+function geneDexHtml(){
+  const g = geneBank(), n = GENE_DEX.filter(d => g.dex[d[0]]).length;
+  return '<details class="gene-dex"><summary>🧬 基因圖鑑 <b>' + n + '</b> / ' + GENE_DEX.length + '　·　基因庫 ' + Object.keys(g.bank).length + ' 種等位基因</summary><div class="gd-grid">'
+    + GENE_DEX.map(([t, d]) => '<span class="' + (g.dex[t] ? 'on' : '') + '"><b>' + (g.dex[t] ? t : '？？') + '</b><small>' + (g.dex[t] ? d : '還沒養出來') + '</small></span>').join('')
+    + '</div><div class="m-sub">養出新的性狀（出土時）就會收錄，每種第一次 +' + GENE_DEX_REWARD + ' 孢子。隱性性狀要父母都帶著才會出現：先定序，找出帶因的個體再配對。</div></details>';
+}
+// 實驗室：對卵操作（定序、誘變、剪接）
+let labEgg = -1, labMode = false;
+function labHtml(){
+  const e = save.breed.eggs[labEgg];
+  if (!e) return '';
+  const gn = genome(e), t = phenoOf(gn), s = specByCode(e.code), bank = geneBank().bank;
+  const sg = shownGeno(gn, e.seq);
+  return '<div class="gene-lab"><div class="gene-head"><span class="m-sec">🔬 基因實驗室</span><b>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' F' + e.gen : '') + '</b><button type="button" class="btn" data-labx="1">關閉</button></div>'
+    + '<div class="geno">' + LOCI.map((L, n) => '<span title="' + L.desc + '"><small>' + L.name + '</small><b>' + sg[n].split('').map(c => c === '?' ? '<i>?</i>' : c).join('') + '</b>'
+      + (e.seq ? '<em>' + [0, 1].map(slot => { const cur = gn[L.k][slot], alt = cur === L.A ? L.a : L.A; return bank[alt] ? '<button type="button" class="g-spl" data-spl="' + L.k + slot + '" title="把這一個 ' + cur + ' 換成 ' + alt + '（' + SPLICE_COST + ' 孢子）">' + cur + '→' + alt + '</button>' : ''; }).join('') + '</em>' : '') + '</span>').join('') + '</div>'
+    + '<div class="gene-head">預計外觀 ' + (e.seq ? geneTags(t) : '<span class="g-tag plain">定序後才知道</span>') + '</div>'
+    + (e.seq ? '<div class="gqs">' + QG.map(([k]) => qBar(k, gn.q[k])).join('') + '</div>' : '')
+    + '<div class="lab-acts">'
+    + (e.seq ? '' : '<button type="button" class="btn go" data-lab="seq">定序（' + SEQ_COST + ' 孢子）</button>')
+    + '<button type="button" class="btn" data-lab="mut">誘變照射（' + MUT_COST + ' 孢子）</button></div>'
+    + '<div class="m-sub">誘變：隨機改變一項數值基因（可能變好也可能變差），還有 15% 機率讓一個外觀基因突變。<br>剪接：定序後，把基因庫裡有的等位基因換進來（基因庫來自定序過的個體）。每次換一個，' + SPLICE_COST + ' 孢子。</div></div>';
+}
+function labAct(kind, arg){
+  const e = save.breed.eggs[labEgg]; if (!e) return;
+  const gn = genome(e), cost = kind === 'seq' ? SEQ_COST : kind === 'mut' ? MUT_COST : SPLICE_COST;
+  if (save.spores < cost){ sfx.wrong(); toast('需要 ' + cost + ' 孢子，還差 ' + (cost - save.spores), 2400); return; }
+  addSpores(-cost);
+  if (kind === 'seq'){ e.seq = 1; bankAlleles(gn); sfx.up(); toast('定序完成，等位基因收進基因庫了', 2200); }
+  else if (kind === 'mut'){
+    const [k, nm] = QG[Math.floor(Math.random() * QG.length)], d = gRnd() * 0.3;
+    gn.q[k] = Math.round(clamp01(gn.q[k] + d) * 100) / 100;
+    let msg = nm + (d >= 0 ? ' +' : ' ') + Math.round(d * 100);
+    if (Math.random() < 0.15){ const L = LOCI[Math.floor(Math.random() * LOCI.length)], slot = Math.random() < 0.5 ? 0 : 1, al = gn[L.k].split(''); al[slot] = al[slot] === L.A ? L.a : L.A; gn[L.k] = al.sort().join(''); msg += '，' + L.name + '基因突變了！'; }
+    bugVoice.buzz(0, 0.5); bell(1800, 0.3, 0.6, 0.03); toast('照射完成：' + msg, 2600);
+  } else {
+    const L = LOCI.find(x => x.k === arg[0]), slot = +arg[1], al = gn[L.k].split(''), alt = al[slot] === L.A ? L.a : L.A;
+    if (!geneBank().bank[alt]){ addSpores(cost); return; }
+    al[slot] = alt; gn[L.k] = al.sort().join(''); sfx.up(); toast(L.name + '基因剪接完成：現在是 ' + gn[L.k], 2400);
+  }
+  persist(); renderBreed();
+}
+
 /* ── 累代飼育：同種的 ♂ 和 ♀ 配對產卵，下一代（F2、F3…）體型上限更高；父母越大，卵越好 ── */
 // 舊紀錄沒有公母：用這張卡自己的資料算出固定的公母，不會每次打開都變
 function sexOf(r){
@@ -6882,7 +7067,7 @@ function lineageHtml(r){
   let act;
   if (r.bad) act = '<div class="m-sub">羽化不全的個體不能配對。</div>';
   else if (r.used) act = '<div class="m-sub">這隻已經配對產過卵了。</div>';
-  else if (mate) act = '<button type="button" class="btn go" data-pair="' + save.breed.raised.indexOf(r) + '">和 ' + (mate.sex === 'f' ? '♀' : '♂') + ' ' + mate.mm.toFixed(1) + ' mm 配對產卵 → F' + next + '</button>'
+  else if (mate) act = crossHtml(r, mate) + '<button type="button" class="btn go" data-pair="' + save.breed.raised.indexOf(r) + '">和 ' + (mate.sex === 'f' ? '♀' : '♂') + ' ' + mate.mm.toFixed(1) + ' mm 配對產卵 → F' + next + '</button>'
     + '<div class="m-sub">會產下 2～4 顆 F' + next + ' 的卵。F' + next + ' 最大可以長到 ' + genCap(info, next).toFixed(1) + ' mm。</div>';
   else act = '<div class="m-sub">再養出一隻' + (sexOf(r) === 'm' ? ' ♀ 母' : ' ♂ 公') + '的同種，就能配對產下一代。</div>';
   return '<div class="bcd-line"><span class="sx sx-' + sexOf(r) + '">' + SEX[sexOf(r)] + '</span><span class="gen">F' + gen + '</span><small>第 ' + gen + ' 代</small>' + (r.sh != null ? '<span class="sh-tag">✦ ' + SHINY_TINTS[r.sh][0] + '異色</span>' : '') + '</div>'
@@ -6901,7 +7086,7 @@ function pairBreed(r){
   for (let k = 0; k < n; k++){
     const x = Math.random() * 0.25 + avg;
     const dad = sexOf(r) === 'm' ? r : mate, mom = dad === r ? mate : r;
-    const egg = { code:r.code, par:[dad.mm, mom.mm], grade:x > 0.95 ? 'x' : x > 0.7 ? 'g' : 'n', gen, pot:Math.round(Math.max(0, Math.min(0.15, (avg - 0.5) * 0.3)) * 100) / 100 };
+    const egg = { code:r.code, par:[dad.mm, mom.mm], grade:x > 0.95 ? 'x' : x > 0.7 ? 'g' : 'n', gen, pot:Math.round(Math.max(0, Math.min(0.15, (avg - 0.5) * 0.3)) * 100) / 100, gn:crossGenome(genome(dad), genome(mom)) };
     // 異色遺傳：父母有一隻是異色 30%、兩隻都是 55% 會遺傳到其中一隻的顏色；都不是也有 2% 突變
     const tints = [r.sh, mate.sh].filter(t => t != null);
     if (tints.length && Math.random() < (tints.length > 1 ? 0.55 : 0.3)){ egg.sh = tints[Math.floor(Math.random() * tints.length)]; shEggs++; }
@@ -6925,14 +7110,14 @@ function cardsHtml(){
   const summary = '<div class="bc-sum"><button type="button" class="bc-big" data-card="' + save.breed.raised.indexOf(big) + '" title="看這隻的紀錄"><small>最大一隻 ›</small><b>' + big.mm.toFixed(1) + '<i>mm</i></b><em>' + esc(bs ? bs.name : big.code) + '</em></button>'
     + '<span><small>平均花了</small><b>' + (avgD != null ? avgD + '<i>天</i>' : '—') + '</b><em>' + (dl.length ? dl.length + ' 隻有紀錄' : '之後收的才有') + '</em></span>'
     + '<span><small>養過</small><b>' + kinds + '<i>種</i></b><em>共 ' + save.breed.raised.length + ' 隻</em></span></div>';
-  return summary + '<div class="bc-sort"><span>共 ' + list.length + ' 張 · 點卡片看紀錄</span><span class="bc-sort-btns">' + CARD_SORTS.map(([k, t]) => '<button type="button" data-csort="' + k + '" class="' + (k === breedSort ? 'on' : '') + '" aria-pressed="' + (k === breedSort) + '">' + t + '</button>').join('') + '</span></div>' + (sel ? cardDetail(sel) : '') + '<div class="bcards">' + stackList(list).map(({ r, n, s, cnt, head }) => {
+  return summary + geneDexHtml() + '<div class="bc-sort"><span>共 ' + list.length + ' 張 · 點卡片看紀錄</span><span class="bc-sort-btns">' + CARD_SORTS.map(([k, t]) => '<button type="button" data-csort="' + k + '" class="' + (k === breedSort ? 'on' : '') + '" aria-pressed="' + (k === breedSort) + '">' + t + '</button>').join('') + '</span></div>' + (sel ? cardDetail(sel) : '') + '<div class="bcards">' + stackList(list).map(({ r, n, s, cnt, head }) => {
     if (head) return '<button type="button" class="bc-stack-head" data-stack="' + r.code + '"><b>' + esc(s.spec ? s.spec.name : r.code) + '</b> · ' + cnt + ' 張<span>收起 ▴</span></button>';
     const i = s.spec ? specimens.indexOf(s.spec) : -1, best = save.breed.best[r.code] === r.mm;
     return '<button type="button" ' + (cnt > 1 ? 'data-stack="' + r.code + '" aria-label="' + esc(s.spec ? s.spec.name : r.code) + '，' + cnt + ' 張，點一下展開"' : 'data-card="' + n + '"') + ' class="bcard' + (r.bad ? ' bad' : '') + (cnt > 1 ? ' stacked' : '') + (n === breedCard ? ' sel' : '') + '" style="--rc:' + RARITY[s.rar].color + '">' + (cnt > 1 ? '<span class="bc-count">×' + cnt + '</span>' : '')
       + '<div class="bc-top"><span class="bc-rar">' + s.rar + '</span><span class="bc-grade">' + '★'.repeat(s.grade) + '<i>' + '★'.repeat(5 - s.grade) + '</i></span></div>'
       + '<i class="ico bc-ico" style="--i:url(assets/icons/icon-' + (i >= 0 ? iconOf(s.spec, i) : '44') + '.png)"></i>'
       + '<b class="bc-name">' + esc(s.spec ? s.spec.name : r.code) + (best ? ' <em>最大</em>' : '') + '</b>'
-      + '<span class="bc-line"><i class="sx-' + sexOf(r) + '">' + (sexOf(r) === 'm' ? '♂' : '♀') + '</i><i class="g">F' + (r.gen || 1) + '</i>' + (r.used ? '<i class="u">已配對</i>' : !r.bad && mateFor(r) ? '<i class="ok">可配對</i>' : '') + '</span>'
+      + '<span class="bc-line"><i class="sx-' + sexOf(r) + '">' + (sexOf(r) === 'm' ? '♂' : '♀') + '</i><i class="g">F' + (r.gen || 1) + '</i>' + (phenoOf(genome(r)).tags.length ? '<i class="gt">' + phenoOf(genome(r)).tags[0] + '</i>' : '') + (r.used ? '<i class="u">已配對</i>' : !r.bad && mateFor(r) ? '<i class="ok">可配對</i>' : '') + '</span>'
       + '<span class="bc-sub">' + esc(s.group) + ' · ' + r.date + '</span>'
       + '<div class="bc-stats"><span><small>力量</small>' + s.pow + '</span><span><small>體長</small>' + r.mm.toFixed(1) + '<small>mm</small></span><span><small>活力</small>' + s.vig + '</span></div>'
       + (r.bad ? '<span class="bc-stamp">羽化不全</span>' : '')
@@ -7145,14 +7330,16 @@ const makeBreed3d = function(){
     if (beetleGroup){ beetle.remove(beetleGroup); dispose(beetleGroup); beetleGroup = null; }
     beetleCode = '';
   }
-  function setBeetle(spec){
-    if (beetleCode === spec.code) return;
+  function setBeetle(spec, gn){
+    const code = spec.code + (gn ? JSON.stringify(gn) : '');
+    if (beetleCode === code) return;
     releaseBeetle();
-    beetleCode = spec.code;
+    beetleCode = code;
     const req = beetleReq;
     loadModel(spec).then(({ group }) => {
       if (req !== beetleReq){ dispose(group); return; }
       group.rotation.y = 0;
+      if (gn) applyGenes(group, gn, null);
       beetleGroup = group; beetle.add(group);
     }).catch(() => {});
   }
@@ -7202,7 +7389,7 @@ const makeBreed3d = function(){
     const showBeetle = sid === 'out' || (sid === 'adult' && o.peek);
     beetle.visible = showBeetle;
     if (showBeetle){
-      setBeetle(o.spec);
+      setBeetle(o.spec, b && b.gn);
       if (sid === 'out'){
         const s = 0.13 + 0.25 * Math.min(1, b.mm / o.info.max);   // 越大隻，在箱子裡看起來越大
         beetle.scale.setScalar(s); beetle.position.set(0.15, HS + 0.02, 0.1); beetle.rotation.set(0, 0, 0);
@@ -7345,11 +7532,12 @@ function renderBreed(){
         ? (a, b) => nm(a.e).localeCompare(nm(b.e), 'zh-Hant') || (b.e.si || 0) - (a.e.si || 0) || GR[a.e.grade] - GR[b.e.grade]
         : (a, b) => (b.e.si || 0) - (a.e.si || 0) || GR[a.e.grade] - GR[b.e.grade] || nm(a.e).localeCompare(nm(b.e), 'zh-Hant'));
       const nL = save.breed.eggs.filter(e => e.stage === 'larva').length, left = EGG_MAX - save.breed.eggs.length;
-      html += '<div class="egg-head"><span class="m-sec">我的卵和幼蟲</span><span class="egg-cap' + (left <= 5 ? ' low' : '') + '">卵 ' + (save.breed.eggs.length - nL) + ' · 幼蟲 ' + nL + ' · 還能放 ' + left + '</span></div>'
+      if (labMode) html += labEgg >= 0 && save.breed.eggs[labEgg] ? labHtml() : '<div class="gene-lab pick">🔬 實驗室模式：點一顆卵來定序、誘變或剪接基因</div>';
+      html += '<div class="egg-head"><span class="m-sec">我的卵和幼蟲</span><button type="button" class="btn lab-tg' + (labMode ? ' on' : '') + '" data-labmode="1" aria-pressed="' + labMode + '">🔬 實驗室</button><span class="egg-cap' + (left <= 5 ? ' low' : '') + '">卵 ' + (save.breed.eggs.length - nL) + ' · 幼蟲 ' + nL + ' · 還能放 ' + left + '</span></div>'
         + '<div class="bc-sort-btns egg-sort">' + [['grade', '齡期 / 等級'], ['kind', '種類']].map(([k, t]) => '<button type="button" data-esort="' + k + '" class="' + (eggSort === k ? 'on' : '') + '" aria-pressed="' + (eggSort === k) + '">' + t + '</button>').join('') + '</div>'
         + '<div class="eggs">' + order.map(({ e, n }) => {
         const s = specByCode(e.code), i = specimens.indexOf(s);
-        return '<button type="button" draggable="true" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + '</small></button>';
+        return '<button type="button" draggable="true" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + (e.seq ? ' <em class="egg-dna">DNA</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + '</small></button>';
       }).join('') + '</div>';
     }
     else html += '<div class="fact">還沒有卵。開箱大多會抽到卵或幼蟲，也可以在下面用孢子領養收藏過的種類。</div>';
@@ -7455,7 +7643,7 @@ function rollEggs(results, j){
 }
 function startBox(code, grade, si, from){
   si = si || 0;
-  save.breed.boxes[breedSel] = { code, grade, start:Date.now(), si, seen:si, prog:0, last:Date.now(), food:{ type:'wood', amt:100 }, temp:22, nutr:0, n:0, disturb:0, gen:(from && from.gen) || 1, pot:(from && from.pot) || 0, par:(from && from.par) || null, sh:from && from.sh != null ? from.sh : null };
+  save.breed.boxes[breedSel] = { code, grade, start:Date.now(), si, seen:si, prog:0, last:Date.now(), food:{ type:'wood', amt:100 }, temp:22, nutr:0, n:0, disturb:0, gen:(from && from.gen) || 1, pot:(from && from.pot) || 0, gn:(from && from.gn) || wildGenome(), seq:(from && from.seq) || 0, par:(from && from.par) || null, sh:from && from.sh != null ? from.sh : null };
   persist();
   sfx.up();
   renderBreed(); renderBreedBadge();
@@ -7492,7 +7680,7 @@ const makeBreedRoom = function(){
   const draw = pixelPass(r, { px:ROOM_PX, soft:true, crisp:true, outline:true });   // 跟首頁同一套像素處理（色階、明暗線），另外可互動的東西描邊
   const curtain = document.createElement('div'); curtain.className = 'br-curtain'; curtain.setAttribute('aria-hidden', 'true');
   // 進場時的小知識（每次換一則），不要只有一個標誌乾等
-  const ROOM_TIPS = ['幼蟲吃的是發酵木屑，吃完要記得換新', '鍬形蟲幼蟲大多喜歡菌絲瓶', '兜蟲幼蟲吃腐植土長得最快', '溫度太高或太低，幼蟲都長不好', '同種的 ♂ 和 ♀ 可以配對產卵', '秤重可以知道幼蟲長得好不好', '有蟎或發霉時要清理飼育瓶'];
+  const ROOM_TIPS = ['幼蟲吃的是發酵木屑，吃完要記得換新', '鍬形蟲幼蟲大多喜歡菌絲瓶', '兜蟲幼蟲吃腐植土長得最快', '溫度太高或太低，幼蟲都長不好', '同種的 ♂ 和 ♀ 可以配對產卵', '秤重可以知道幼蟲長得好不好', '有蟎或發霉時要清理飼育瓶', '隱性的紅化、白化要父母都帶因才會出現', '先定序再配對，後代預測會更準', '實驗室可以把基因剪接進卵裡'];
   curtain.innerHTML = '<img src="assets/kv/logo-px.png" alt=""><span>飼育室</span><i class="br-load"><i></i></i><small class="br-tip"></small>'; el.appendChild(curtain);
   const roomTipEl = curtain.querySelector('.br-tip');
   let curtainN = 0;
@@ -8914,6 +9102,7 @@ const makeBreedRoom = function(){
         g.traverse(o => { if (o.isMesh){ o.frustumCulled = true; o.userData.bug = bug; } });
         if (!window.__noRig){ bug.rig = rigBeetle(g);   // 自動加骨架；順便確認頭朝前走（不是倒退走）
           if (bug.rig){ const f = bug.rig.fwd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y); if (f.x < 0) g.rotation.y += Math.PI; } }
+        applyGenes(g, genome(r), bug.rig);   // 基因：體色、光澤、體寬、大顎長度
         bug.model = g; holder.add(g);
       }).catch(() => {});
     });
@@ -9250,7 +9439,7 @@ const makeBreedRoom = function(){
           m.scale.multiplyScalar(0.7 / Math.max(size.x, size.z, 0.001));
           const box2 = new THREE.Box3().setFromObject(m); m.position.y = H + 0.13 - box2.min.y;
           j.modelY = m.position.y; j.modelS = m.scale.x;
-          j.model = m; j.g.add(m); j.rig = window.__noRig ? null : rigBeetle(m);
+          j.model = m; j.g.add(m); j.rig = window.__noRig ? null : rigBeetle(m); if (b.gn) applyGenes(m, b.gn, j.rig);
         }).catch(() => {});
       }
       if (j.model){
@@ -9533,7 +9722,7 @@ const makeBreedRoom = function(){
     if (mode === 'focus' && Math.abs(dx) > 60){ sfx.tap(); focus(stepJar(dx < 0 ? 1 : -1)); return; }
     if (moved > 10) return;
     if (mode === 'show'){ const bg = showHit(e); if (bg){ const s = specByCode(bg.r.code); tone(560, 0, 0.05, 'triangle', 0.03); buzz(6);
-      tip((s ? s.name : bg.r.code) + ' ' + (sexOf(bg.r) === 'm' ? '♂' : '♀') + ' · ' + bg.r.mm.toFixed(1) + ' mm · 第 ' + (bg.r.gen || 1) + ' 代' + (bg.r.days ? ' · 養了 ' + bg.r.days + ' 天' : '') + (save.breed.best[bg.r.code] === bg.r.mm ? ' · ★ 最大紀錄' : '')); bg.wait = 2.5; bg.tx = bg.x; bg.tz = bg.z; } return; }
+      tip((s ? s.name : bg.r.code) + ' ' + (sexOf(bg.r) === 'm' ? '♂' : '♀') + ' · ' + bg.r.mm.toFixed(1) + ' mm · 第 ' + (bg.r.gen || 1) + ' 代' + (phenoOf(genome(bg.r)).tags.length ? ' · ' + phenoOf(genome(bg.r)).tags.join('、') : '') + (bg.r.days ? ' · 養了 ' + bg.r.days + ' 天' : '') + (save.breed.best[bg.r.code] === bg.r.mm ? ' · ★ 最大紀錄' : '')); bg.wait = 2.5; bg.tx = bg.x; bg.tz = bg.z; } return; }
     if (mode === 'focus' && climate.visible){ hitJar(e); const ch = ray.intersectObjects(climHit, false)[0]; if (ch){ nudgeTemp(ch.object.userData.d); return; } }
     if (mode === 'focus' && pokeGrub(e)) return;
     const n = hitJar(e);
@@ -9715,6 +9904,22 @@ breedModal.addEventListener('click', e => {
   } else if (t.dataset.pair != null){
     const r = save.breed.raised[+t.dataset.pair];
     if (r) pairBreed(r);
+  } else if (t.dataset.seq != null){
+    const r = save.breed.raised[+t.dataset.seq];
+    if (!r || r.seq) return;
+    if (save.spores < SEQ_COST){ sfx.wrong(); toast('定序需要 ' + SEQ_COST + ' 孢子，還差 ' + (SEQ_COST - save.spores), 2400); return; }
+    addSpores(-SEQ_COST); r.seq = 1; bankAlleles(genome(r)); persist(); sfx.up(); toast('定序完成：' + LOCI.map(L => L.name + ' ' + r.gn[L.k]).join('　'), 3200); renderBreed();
+  } else if (t.dataset.labmode){
+    labMode = !labMode; labEgg = -1; sfx.tap(); renderBreed();
+  } else if (t.dataset.labx){
+    labEgg = -1; sfx.tap(); renderBreed();
+  } else if (t.dataset.lab){
+    labAct(t.dataset.lab);
+  } else if (t.dataset.spl){
+    labAct('spl', t.dataset.spl);
+  } else if (t.dataset.egg != null && labMode){
+    labEgg = +t.dataset.egg; sfx.tap(); renderBreed();
+    const lb = breedModal.querySelector('.gene-lab'); if (lb) lb.scrollIntoView({ block:'nearest', behavior:'smooth' });
   } else if (t.dataset.egg != null){
     const egg = save.breed.eggs.splice(+t.dataset.egg, 1)[0];
     if (egg) startBox(egg.code, egg.grade, egg.si || 0, egg);
@@ -9778,7 +9983,8 @@ breedModal.addEventListener('click', e => {
     const pct = (b.mm - info.min) / (info.max - info.min);
     const prevBest = bestMm(spec), rec = prevBest > 0 && b.mm > prevBest, recSp = rec ? (RECORD_SPORES[rarityOf(spec)] || 20) * 2 : 0;
     addXp(20 + 10 * Math.min(6, (b.gen || 1) - 1) + (rec ? 15 : 0));
-    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), sex:Math.random() < 0.5 ? 'm' : 'f', gen:b.gen || 1, par:b.par || null, bad:b.disturb >= DISTURB_BAD, grade:b.grade || 'n', days:b.start ? Math.max(1, Math.round((Date.now() - b.start) / 864e5)) : null, wts:b.wts ? slimWts(b.wts) : null, disturb:b.disturb || 0, sh:b.sh != null ? b.sh : undefined });
+    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), sex:Math.random() < 0.5 ? 'm' : 'f', gen:b.gen || 1, par:b.par || null, bad:b.disturb >= DISTURB_BAD, grade:b.grade || 'n', days:b.start ? Math.max(1, Math.round((Date.now() - b.start) / 864e5)) : null, wts:b.wts ? slimWts(b.wts) : null, disturb:b.disturb || 0, sh:b.sh != null ? b.sh : undefined, gn:b.gn || wildGenome(), seq:b.seq || 0 });
+    noteGeneDex(save.breed.raised[0].gn);
     // 帶著異色血統的個體羽化成異色：顏色算進圖鑑；夜裡羽化的有機會變成月光
     let shTxt = '';
     if (b.sh != null){ const t = timeBuff().night && Math.random() < 0.25 ? MOON_TINT : b.sh; save.breed.raised[0].sh = t; save.shinyT[k] = shinyMask(i) | (1 << t); save.shinyPick[k] = t; save.shiny[k] = (save.shiny[k] || 0) + 1; delete save.shinyOff[k]; shTxt = '✦ ' + SHINY_TINTS[t][0] + '異色！'; }
