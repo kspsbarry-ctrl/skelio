@@ -1922,7 +1922,9 @@ function homeActPet(line, angry, look){
 // 每格：回傳給 rig.drive 的參數，並更新身體的轉向／位移／仰角
 function homeActStep(dt, T, rig){
   const A = homeAct, c = { idle:true, antYaw:0.15, antLift:0.1 };
-  if (!A.cur || A.cur.t >= A.cur.d){ A.cur = A.q.shift() || homeActPick(); A.cur.t = 0; if (A.cur.n === 'look' && A.cur.look != null) A.cur.to = Math.max(-1.1, Math.min(1.1, A.cur.look - A.yaw)); }
+  if (!A.cur || A.cur.t >= A.cur.d){ A.cur = A.q.shift() || homeActPick(); A.cur.t = 0;
+    if (rig.legs.length < 4 && /^(walk|back|turn)$/.test(A.cur.n) && Math.abs(A.off) < 0.01) A.cur.n = A.cur.n === 'turn' ? 'rest' : 'sense';   // 腳收在身體下面、偵測不到幾隻腳的模型（像吉丁蟲）：不走路不轉身，免得看起來像在滑
+ if (A.cur.n === 'look' && A.cur.look != null) A.cur.to = Math.max(-1.1, Math.min(1.1, A.cur.look - A.yaw)); }
   const s = A.cur; s.t += dt; const u = Math.min(1, s.t / s.d), env = Math.sin(Math.PI * u), ease = u * u * (3 - 2 * u);
   let pitch = 0, crouch = 0, roll = 0;
   const turnTo = to => { const want = s.y0 == null ? (s.y0 = A.yaw) : s.y0; const tgt = want + to * ease, w = (tgt - A.yaw) / Math.max(dt, 1e-3); A.yaw = tgt; c.w = w; };
