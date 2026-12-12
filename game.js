@@ -6105,12 +6105,33 @@ const board = (function(){
     const p = new THREE.Group(), s = new THREE.Mesh(pinGeo, steel), hd = new THREE.Mesh(headGeo, mat);
     hd.position.y = 0.575 * 2 - 0.32; p.add(s, hd); return p;
   }
-  {
-    const cush = new THREE.Mesh(new THREE.SphereGeometry(0.9, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:lin(0xb2443a), roughness:0.95 }));
-    cush.scale.y = 0.6; cush.position.set(-BW / 2 - 1.6, -0.62, -BD / 2 + 1.2); sc.add(cush);
-    for (let k = 0; k < 9; k++){ const p = makePin(headMats[k % headMats.length]), a = k / 9 * Math.PI * 2; p.position.set(cush.position.x + Math.cos(a) * 0.45, -0.3, cush.position.z + Math.sin(a) * 0.45); p.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); sc.add(p); }
-    [[-BW / 2 + 0.8, BD / 2 - 0.8, 0.4], [-BW / 2 + 1.2, BD / 2 - 0.6, 1.1], [BW / 2 - 0.7, -BD / 2 + 0.9, 2.2]].forEach(([x, z, r], k) => { const p = makePin(headMats[(k + 1) % 6]); p.rotation.set(Math.PI / 2, r, 0); p.position.set(x, 0.03, z); p.rotation.order = 'YXZ'; p.rotation.set(Math.PI / 2, r, 0); sc.add(p); });
+  // 桌上的工具（AI 模型）：第一次打開整姿台才下載，不拖慢開場
+  let decorOn = false, tweez = null;
+  function decor(){
+    if (decorOn) return; decorOn = true;
+    // [模型, 寬, x, z, 轉向, 底部高度]：都放在保麗龍板的角落和邊緣，甲蟲在中間不會被擋到
+    [['p_cushion', 1.15, -6.1, -3.1, 0.4, 0], ['p_pinbox', 1.35, 6.1, -3.1, -0.25, 0],
+     ['p_lens', 2.0, -6.0, 1.9, 0.7, 0], ['p_notebook', 2.6, BW / 2 + 2.2, BD / 2 - 3.6, 0.15, -0.62],
+     ['p_jar', 1.5, -BW / 2 - 1.4, -BD / 2 + 3.4, 0, -0.62], ['p_lamp', 2.6, BW / 2 + 1.9, -BD / 2 - 0.4, -2.3, -0.62]]
+      .forEach(([n, w, x, z, ry, y]) => propAt(sc, n, w, x, y, z, ry));
+    // 鑷子：拖曳腳的時候夾在腳尖上；平常斜放在板子右邊
+    propAt(sc, 'p_tweezers', 3.0, 6.1, 0.01, 0.9, Math.PI / 2 + 0.12).then(g => { if (!g) return; tweez = g;
+      g.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.material.color.setRGB(0.2, 0.21, 0.24); o.material.roughness = 0.5; } });   // 銀色在白板上看不見，調深一點
+      const sz = new THREE.Box3().setFromObject(g.children[0]).getSize(new THREE.Vector3()); Object.assign(g.userData, { rest:g.position.clone(), ry:g.rotation.y, len:Math.max(sz.x, sz.z), ax:sz.x >= sz.z }); });
   }
+  // 鑷子跟著拖曳中的部位末端走；放開就回到原位
+  const twTgt = new THREE.Vector3();
+  function tweezersTo(tip, dir, dt){   // tip：腳尖（世界座標）；dir：從根部指向腳尖的水平方向
+    if (!tweez) return;
+    const u = tweez.userData;
+    if (tip){
+      const ang = u.ax ? Math.atan2(-dir.z, dir.x) : Math.atan2(dir.x, dir.z);
+      twTgt.copy(tip).addScaledVector(dir, u.len * 0.42); twTgt.y = 0.3;   // 鑷子尖端夾在腳尖，柄往外伸
+      tweez.position.lerp(twTgt, Math.min(1, dt * 18)); tweez.rotation.y += wrapAng(ang - tweez.rotation.y) * Math.min(1, dt * 12);
+    }
+    else { tweez.position.lerp(u.rest, Math.min(1, dt * 6)); tweez.rotation.y += wrapAng(u.ry - tweez.rotation.y) * Math.min(1, dt * 6); }
+  }
+  const wrapAng = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
   // 腳尖的提示環：越接近自然姿勢越綠
   const ringGeo = new THREE.RingGeometry(0.11, 0.16, 24); ringGeo.rotateX(-Math.PI / 2);
   const shadowTex = radialTexture([[0, 'rgba(40,30,15,0.38)'], [1, 'rgba(40,30,15,0)']]);
@@ -6168,7 +6189,7 @@ const board = (function(){
     // 珠針落下
     pins.forEach(p => { const u = p.userData; if (u.t < 1){ u.t = Math.min(1, u.t + dt / 0.14); p.position.y = u.y1 + u.y0 * (1 - u.t * u.t); } });
   }
-  return { sc, cam, mount, unmount, frame, addPin, removePin, clearPins, addRings, get cur(){ return cur; }, pins };
+  return { sc, cam, mount, unmount, frame, addPin, removePin, clearPins, addRings, decor, tweezersTo, get cur(){ return cur; }, pins };
 })();
 
 /* ── 整姿頁面 ── */
@@ -6224,6 +6245,11 @@ function pinFrame(now, dt){
       const sel = g.drag && g.drag.p === p; r.scale.setScalar(sel ? 1.5 : 1);
     });
   }
+  if (g && g.drag && g.drag.moved && !g.drag.p.pz.pin){
+    pinTipWorld(g.drag.p, pnV); g.drag.p.b0.getWorldPosition(pnV2);
+    const d = pnV2.subVectors(pnV, pnV2).setY(0); if (d.lengthSq() > 1e-6) d.normalize();
+    board.tweezersTo(pnV, d, dt);
+  } else board.tweezersTo(null, null, dt);
   board.frame(dt, pinInsets(), pinSnap);
   pinSnap = false;
   renderMain(board.sc, board.cam);
@@ -6305,6 +6331,7 @@ function openPin(){
   requestAnimationFrame(() => pinEl.classList.add('on'));
   document.body.classList.add('sumo-on', 'pin-on');
   pinWallet();
+  board.decor();
   pinShowPick();
   setTimeout(() => $('pnStart').focus({ preventScroll:true }), 60);
 }
@@ -6512,7 +6539,7 @@ $('pnRoster').addEventListener('click', e => {
 });
 window.addEventListener('popstate', () => { if (!pinEl.hidden) closePin(true); });
 $('pinBtn').addEventListener('click', openPin);
-if (/[?&]pindbg/.test(location.search)) window.__skPin = { g:() => pinG, info:() => pinG && pinG.parts.map(p => ({ k:p.kind, y:p.pz.y, kn:p.pz.k, pin:!!p.pz.pin, c:pinProject(p.b0.getWorldPosition(new THREE.Vector3())), t:pinProject(pinTipWorld(p, new THREE.Vector3())) })), body:() => { const rg = board.cur.rig, rt = new THREE.Vector3().crossVectors(rg.fwd, rg.up); return pinProject(rg.base.localToWorld(rg.bodyC.clone().addScaledVector(rt, rg.hw * 0.42).addScaledVector(rg.fwd, -rg.halfLen * 0.12).setY(rg.bodyTop * 0.92))); } };
+if (/[?&]pindbg/.test(location.search)) window.__skPin = { board, g:() => pinG, info:() => pinG && pinG.parts.map(p => ({ k:p.kind, y:p.pz.y, kn:p.pz.k, pin:!!p.pz.pin, c:pinProject(p.b0.getWorldPosition(new THREE.Vector3())), t:pinProject(pinTipWorld(p, new THREE.Vector3())) })), body:() => { const rg = board.cur.rig, rt = new THREE.Vector3().crossVectors(rg.fwd, rg.up); return pinProject(rg.base.localToWorld(rg.bodyC.clone().addScaledVector(rt, rg.hw * 0.42).addScaledVector(rg.fwd, -rg.halfLen * 0.12).setY(rg.bodyTop * 0.92))); } };
 renderPinBtn();
 renderSumoBtn();
 
