@@ -1162,9 +1162,11 @@ function rigAttr(a, i, c){
 function rigBeetle(g){
   try {
     g.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), meshes = [];
+    const base = g.userData.spin || g;   // 骨頭掛在 spin 底下：首頁的轉身、抖一下、羽化旋轉都作用在 spin 上，模型要跟著
+    const inv = new THREE.Matrix4().copy(base.matrixWorld).invert(), meshes = [];
     g.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && o.geometry.attributes.position) meshes.push(o); });
     if (!meshes.length) return null;
+    if (meshes.reduce((n, m) => n + m.geometry.attributes.position.count, 0) > 450000) return null;   // 太大的模型不做，免得卡住
     const v = new THREE.Vector3(), pts = meshes.map(m => {   // 每個頂點換到 g 的座標
       const P = m.geometry.attributes.position, n = P.count, a = new Float32Array(n * 3), M2 = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
       for (let i = 0; i < n; i++){ v.set(rigAttr(P, i, 0), rigAttr(P, i, 1), rigAttr(P, i, 2)).applyMatrix4(M2); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; }
@@ -1224,11 +1226,13 @@ function rigBeetle(g){
       const t = new THREE.Vector3(p.tx - p.px, 0, p.tz - p.pz);
       p.sw = Math.sign(new THREE.Vector3(t.z, 0, -t.x).dot(fwd)) || 1;               // 繞 y 轉正角度時腳尖往前還是往後
       p.lf = Math.sign(new THREE.Vector3().crossVectors(fwd, t).dot(up)) || 1;        // 繞前進軸轉時腳尖往上還是往下
+      const out = alongX ? new THREE.Vector3(0, 0, p.side) : new THREE.Vector3(p.side, 0, 0);
+      p.op = Math.sign(new THREE.Vector3(t.z, 0, -t.x).dot(out)) || 1;                // 繞 y 轉正角度時尖端往外（張開）還是往內
     });
     const legs = parts.filter(p => p.kind === 'leg');
     [-1, 1].forEach(s => legs.filter(p => p.side === s).sort((a, b) => b.u - a.u).forEach((p, i) => { p.grp = (i + (s > 0 ? 1 : 0)) % 2; p.ord = i; }));
     // 骨頭：0 號是身體，其他每一根一根
-    const root = new THREE.Group(); g.add(root);
+    const root = new THREE.Group(); base.add(root);
     const bones = [new THREE.Bone()]; root.add(bones[0]);
     parts.forEach(p => { const b = new THREE.Bone(); b.position.set(p.px, p.py, p.pz); root.add(b); p.bone = b; bones.push(b); });
     root.updateMatrixWorld(true);
@@ -1248,18 +1252,33 @@ function rigBeetle(g){
       const par = m.parent; par.add(sm); par.remove(m); sm.updateMatrixWorld(true); sm.bind(skel, sm.matrixWorld.clone());
     });
     const rig = { parts, legs, fwd, ph:0, walk:0, nLeg:legs.length };
-    rig.tick = (dt, moving, T, speed) => {   // speed：每秒走幾個身長，決定腳擺多快
+    // tick(dt, 走路中?, 時間, 每秒幾個身長, { idle:待命小動作, jaw:大顎用力 0~1, flail:翻肚亂踢 })
+    rig.st = { leg:-1, u:0, wait:1 + Math.random() * 2, clap:0, clapWait:3 + Math.random() * 4 };
+    rig.tick = (dt, moving, T, speed, o) => {
+      o = o || {};
+      const st = rig.st;
       rig.walk += ((moving ? 1 : 0) - rig.walk) * Math.min(1, dt * 6);
-      if (moving) rig.ph += dt * (6 + 10 * Math.min(1, speed || 0.3));
+      if (moving) rig.ph += dt * (6 + 10 * Math.min(1, speed || 0.3)) * (o.flail ? 2.2 : 1);
+      // 待命：每隔幾秒挑一隻腳抬起來挪一下；大顎偶爾開合一次
+      if (o.idle && !moving){
+        if (st.leg < 0 && (st.wait -= dt) <= 0 && legs.length){ st.leg = Math.floor(Math.random() * legs.length); st.u = 0; }
+        if (st.leg >= 0){ st.u += dt / 0.55; if (st.u >= 1){ st.leg = -1; st.wait = 0.8 + Math.random() * 2.6; } }
+        if (st.clap <= 0 && (st.clapWait -= dt) <= 0){ st.clap = 1; st.clapWait = 4 + Math.random() * 6; }
+      } else st.leg = -1;
+      if (st.clap > 0) st.clap = Math.max(0, st.clap - dt / 0.9);
       const q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
       parts.forEach((p, i) => {
         let yaw = 0, lift = 0;
         if (p.kind === 'leg'){
-          const ph = rig.ph + p.grp * Math.PI, w = rig.walk;
-          yaw = p.sw * Math.sin(ph) * 0.32 * w;
-          lift = p.lf * Math.max(0, Math.cos(ph)) * 0.22 * w;
-        } else {   // 觸角、大顎：輕輕晃
-          yaw = Math.sin(T * 1.7 + i * 1.9) * 0.08 * p.side; lift = Math.sin(T * 1.1 + i) * 0.05;
+          const ph = rig.ph + p.grp * Math.PI + (o.flail ? p.ord * 1.3 : 0), w = rig.walk;
+          yaw = p.sw * Math.sin(ph) * (o.flail ? 0.45 : 0.32) * w;
+          lift = p.lf * Math.max(0, Math.cos(ph)) * (o.flail ? 0.4 : 0.22) * w;
+          if (st.leg >= 0 && legs[st.leg] === p){ const e = Math.sin(Math.PI * st.u); lift += p.lf * e * 0.28; yaw += p.sw * e * 0.12; }
+          if (o.brace) yaw += p.sw * -0.12 * o.brace * (p.ord === 0 ? -1 : 1);   // 用力推時腳撐開
+        } else {   // 觸角、大顎：輕輕晃；開合一次；相撲時用力夾
+          const clap = Math.sin(Math.PI * st.clap) * 0.22, jaw = (o.jaw || 0) * (0.5 + 0.5 * Math.sin(T * 9)) * 0.35;
+          yaw = p.op * (Math.sin(T * 1.7 + i * 1.9) * 0.06 + clap + jaw) + Math.sin(T * 2.3 + i) * 0.03;
+          lift = Math.sin(T * 1.1 + i) * 0.05;
         }
         q.setFromAxisAngle(up, yaw); q2.setFromAxisAngle(fwd, lift); p.bone.quaternion.copy(q2).multiply(q);
       });
@@ -5050,6 +5069,7 @@ const arena = (function(){
     sc.add(holder);
     F[side] = { holder, pivot, model:group, shadow:sh, half, width, height, i, side, dir:side === 'me' ? 1 : -1,
       x:holder.position.x, tx:holder.position.x, lunge:0, pitch:0, yaw:0, hop:0, fall:null, pose:null };
+    F[side].rig = window.__noRig ? null : rigBeetle(group);   // 腳會撐地、大顎會夾、翻肚會亂踢
   }
   function unmount(side){
     const f = F[side];
@@ -5173,6 +5193,7 @@ const arena = (function(){
       }
       f.holder.position.set(f.x, fl.y, 0);
       f.holder.rotation.x = fl.roll;
+      if (f.rig) f.rig.tick(dt, true, now / 1000, 1, { flail:true });
       f.shadow.visible = false;
       return;
     }
@@ -5181,6 +5202,11 @@ const arena = (function(){
     f.holder.position.set(f.x + f.dir * f.lunge, TOP - 0.05 + f.hop, 0);
     f.pivot.rotation.z = f.pitch; f.pivot.rotation.y = f.yaw;
     f.holder.rotation.x = 0;
+    if (f.rig){
+      const cl = clash && clash[f.side], ct = clash ? (now - clash.t0) / 1000 : 9, fight = cl && ct < 1.15;
+      const moving = f.pose === 'push' || fight, mv = cl ? cl.move : f.pose;
+      f.rig.tick(dt, moving, now / 1000, fight ? 1 : 0.5, { idle:!moving, jaw:mv === 'pinch' ? 1 : mv === 'lift' ? 0.3 : 0, brace:mv === 'push' ? 1 : 0 });
+    }
     f.shadow.visible = true;
     f.shadow.position.x = f.x + f.dir * (f.lunge - f.half);
     f.shadow.material.opacity = 1 - Math.min(0.7, f.hop * 2);
@@ -8896,14 +8922,14 @@ const makeBreedRoom = function(){
         j.modelCode = b.code;
         if (j.model){ j.g.remove(j.model); j.model = null; }
         const i = specimens.findIndex(s => s.code === b.code), want = b.code;
-        Promise.resolve(ensure(i)).then(entry => {
+        (i >= 0 && specimens[i].model ? loadLite(specimens[i].model) : Promise.reject()).then(m0 => ({ group:m0 })).then(entry => {   // 另外載一份輕量版（首頁那份加了骨架，不能直接複製）
           if (j.modelCode !== want || !entry || !entry.group) return;
-          const m = entry.group.clone(true), size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+          const m = entry.group, size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
           m.position.set(0, 0, 0); m.rotation.set(0, 0, 0);
           m.scale.multiplyScalar(0.7 / Math.max(size.x, size.z, 0.001));
           const box2 = new THREE.Box3().setFromObject(m); m.position.y = H + 0.13 - box2.min.y;
           j.modelY = m.position.y; j.modelS = m.scale.x;
-          j.model = m; j.g.add(m);
+          j.model = m; j.g.add(m); j.rig = window.__noRig ? null : rigBeetle(m);
         }).catch(() => {});
       }
       if (j.model){
@@ -8914,9 +8940,10 @@ const makeBreedRoom = function(){
         j.model.rotation.z = e > 0 ? Math.sin(T * 16) * 0.1 * e : 0;
         j.model.rotation.y += dt * (lift > 0 ? (j.liftSpin || 0) : 0.4);
         j.model.scale.setScalar(j.modelS * (1 + lift * 0.35));
+        if (j.rig) j.rig.tick(dt, e > 0.02, T, 0.8, { idle:true });   // 爬出木屑時腳在扒，出來後待命
         if (e > 0.15 && Math.random() < 0.35) spawnChunk(new THREE.Vector3(gx + rnd(-0.2, 0.2), j.top.position.y + 0.05, rnd(-0.15, 0.2)), new THREE.Vector3(rnd(-0.9, 0.9), rnd(1.2, 2.4), rnd(-0.2, 0.8)), FOODS[food].color);
       }
-    } else if (j.model){ j.g.remove(j.model); j.model = null; j.modelCode = ''; }
+    } else if (j.model){ j.g.remove(j.model); j.model = null; j.rig = null; j.modelCode = ''; }
   }
 
   // ── 換木屑：①打開蓋子、幼蟲先移到旁邊 ②往上撥，把舊木屑挖出來 ③按住，倒入新的 ④幼蟲放回去、蓋上蓋子
@@ -9777,6 +9804,13 @@ function tick(now){
       sp.scale.set(1 - br * 0.4, 1 + br, 1 - br * 0.4);
     }
     if (revealSpin && appear >= 1) revealSpin = 0;
+    // 待命動作：標本出現後才自動加骨架（大模型要零點幾秒，不擋住出場動畫）；之後腳偶爾挪一下、觸角晃、大顎開合
+    const ud = current.userData;
+    if (ud.rig === undefined && appear >= 1 && !revealSpin && !window.__noRig){
+      ud.rig = null; const g0 = current;
+      setTimeout(() => { if (current !== g0){ delete g0.userData.rig; return; } g0.userData.rig = rigBeetle(g0) || false; }, 600);
+    }
+    if (ud.rig && !reduce) ud.rig.tick(dt, false, now / 1000, 0, { idle:true });
     if (revealGlow > 0){
       revealGlow = Math.max(0, revealGlow - dt * 0.75);
       setRevealGlow(current, Math.pow(revealGlow, 1.5) * 0.9);
