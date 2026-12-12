@@ -1333,7 +1333,15 @@ const hintEl = document.getElementById('hint');
 let hinted = false;
 try { hinted = localStorage.getItem('skelio.hinted') === '1'; } catch (e){}
 if (hinted) hintEl.classList.add('off');
-else { try { localStorage.setItem('skelio.hinted', '1'); } catch (e){} setTimeout(() => hintEl.classList.add('off'), 12000); }
+else {
+  try { localStorage.setItem('skelio.hinted', '1'); } catch (e){}
+  // 手機沒有鍵盤：提示改成手勢，並顯示出來（原本手機上整條隱藏）
+  if (matchMedia('(pointer:coarse)').matches || innerWidth <= 760){ hintEl.textContent = '單指拖曳旋轉 · 雙指縮放 · 下方卡片換標本'; hintEl.classList.add('touch'); }
+  setTimeout(() => hintEl.classList.add('off'), 12000);
+  // 第一次來：展台自己轉一下，讓人知道可以轉
+  const demo = () => { if (performance.now() - lastInput > 2500 && !document.body.classList.contains('modal-open')) view.vTheta = 0.085; };
+  setTimeout(demo, 4200); setTimeout(() => { if (performance.now() - lastInput > 4000) view.vTheta = -0.085; }, 6400);
+}
 function touched(){
   lastInput = performance.now();
   if (typeof partFocus !== 'undefined' && partFocus) partFocus = null;
@@ -1683,6 +1691,11 @@ function renderDex(){
   const left = PITY - save.pity;
   $('pity').textContent = PULL_COST + ' 孢子 · ' + (left <= 1 ? '下一抽保底 SR' : '再 ' + left + ' 抽保底');
   $('pull').setAttribute('aria-label', '開箱，' + $('pity').textContent.replace(' · ', '，'));
+  // 保底進度條：開箱按鈕底下一條細線，越接近保底越滿、最後一抽會發亮
+  let pb = $('pull').querySelector('.pity-bar');
+  if (!pb){ pb = document.createElement('i'); pb.className = 'pity-bar'; pb.setAttribute('aria-hidden', 'true'); pb.innerHTML = '<b></b>'; $('pull').appendChild(pb); }
+  pb.firstChild.style.width = Math.min(100, save.pity / (PITY - 1) * 100) + '%';
+  pb.classList.toggle('full', left <= 1);
   renderWallet();
   [...cardsEl.children].slice(0, N).forEach((card, i) => {
     const spec = specimens[i], has = owned(i), k = keyOf(spec);
@@ -4539,7 +4552,7 @@ const arena = (function(){
   // 地面：一片苔蘚，邊緣淡出到網頁背景
   const moss = canvasTex(512, 512, (g, w, h) => {
     const grd = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    grd.addColorStop(0, 'rgba(112,150,62,1)'); grd.addColorStop(0.6, 'rgba(96,138,54,0.95)'); grd.addColorStop(0.85, 'rgba(96,138,54,0.45)'); grd.addColorStop(1, 'rgba(96,138,54,0)');
+    grd.addColorStop(0, 'rgba(146,172,104,1)'); grd.addColorStop(0.6, 'rgba(132,162,94,0.95)'); grd.addColorStop(0.85, 'rgba(150,176,112,0.45)'); grd.addColorStop(1, 'rgba(170,190,135,0)');   // 調淡：跟首頁的淡綠一致
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
     for (let k = 0; k < 900; k++){ const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * w * 0.42; g.fillStyle = Math.random() < 0.5 ? 'rgba(150,190,90,0.35)' : 'rgba(55,90,30,0.35)'; g.fillRect(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, rnd(2, 6), rnd(2, 6)); }
   });
@@ -4555,13 +4568,13 @@ const arena = (function(){
     const cap = new THREE.Mesh(new THREE.SphereGeometry(s * 0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:lin(0x6a9238), roughness:1, flatShading:true }));
     cap.position.set(x, s * 0.78, z); cap.scale.set(1.05, 0.4, 1.05); sc.add(cap);
   });
-  const grassMat = new THREE.MeshStandardMaterial({ color:lin(0x5f9a2e), roughness:1, side:THREE.DoubleSide });
+  const grassMat = new THREE.MeshStandardMaterial({ color:lin(0x7a9e52), roughness:1, side:THREE.DoubleSide });
   const freeAt = (x, z) => !(Math.abs(z) < 1.3 && Math.abs(x) < 6.5);
   {
     // 草：同一片草葉畫很多次，一叢叢長在木頭四周
     const bladeG = new THREE.ConeGeometry(0.06, 0.6, 3); bladeG.translate(0, 0.3, 0);
     const gI = new THREE.InstancedMesh(bladeG, grassMat, 420), o = new THREE.Object3D(), c = new THREE.Color();
-    const gCols = [0x5f9a2e, 0x6fae3a, 0x4f8a28, 0x86b84a].map(lin);
+    const gCols = [0x7a9e52, 0x88ac5e, 0x6c9048, 0x9cbc6c].map(lin);
     let n = 0;
     for (let t = 0; t < 2000 && n < 420; t++){
       const a = Math.random() * Math.PI * 2, r = rnd(1.6, 8), cx = Math.cos(a) * r * 1.5, cz = Math.sin(a) * r * 0.75;
@@ -7291,9 +7304,9 @@ const makeBreedRoom = function(){
     const c = document.createElement('canvas'); c.width = 192; c.height = 64; const g = c.getContext('2d');
     g.fillStyle = '#d9b77a'; g.fillRect(8, 6, 176, 52); g.fillStyle = '#f4dfae'; g.fillRect(12, 10, 168, 44);
     g.fillStyle = '#7a5418'; g.fillRect(8, 54, 176, 4);
-    g.fillStyle = '#3a2808'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 96, 33);
+    g.fillStyle = '#3a2808'; g.font = 'bold 30px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 96, 33);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false, transparent:true })); s.scale.set(0.56, 0.19, 1); s.renderOrder = 9; return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false, transparent:true })); const k = innerWidth / innerHeight < 0.8 ? 1.55 : 1; s.scale.set(0.56 * k, 0.19 * k, 1); s.renderOrder = 9; return s;   // 手機直式：價格牌放大，才看得清楚
   }
   function addGear(k, g, pos, hit, tagY, look){
     g.position.copy(pos); gearRoot.add(g);
