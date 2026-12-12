@@ -1226,7 +1226,8 @@ function rigBeetle(g){
       const front = (tu > 0.95 && dl > 0 && Math.atan2(dw, dl) < 0.66 && (p.u > 0.55 || (p.u > 0.3 && Math.abs(lat) < hw * 0.6))) || (p.u > 0.5 && Math.abs(lat) < hw * 0.55 && tu > p.u + 0.05);
       const thick = p.cells.length * cs / p.len;   // 平均粗細（格子）
       p.kind = !front ? 'leg' : thick < 3.2 ? 'ant' : 'jaw'; p.thick = thick;
-      if (p.len < (b1 - b0) * 0.15) p.kind = p.u > 0.6 ? 'ant' : 'tiny';   // 很短的碎片：頭前面的是觸角，其他（腳尖斷開的小段）跟著身體不動
+      if (p.len < (b1 - b0) * 0.15) p.kind = p.u > 0.6 ? 'ant' : 'tiny';   // 很短的碎片：頭兩側的是觸角，其他（腳尖斷開的小段）跟著身體不動
+      if (p.kind === 'ant' && p.u > 0.95 && Math.abs(lat) < hw * 0.6) p.kind = 'jaw';   // 長在頭最前端正中間的是大顎（天牛的大顎短，也要像鍬形蟲一樣開合，不是觸角）
       const t = new THREE.Vector3(p.dx, 0, p.dz);
       p.tan = new THREE.Vector3().crossVectors(up, t);             // 繞 y 轉正角度時，腳尖移動的方向
       p.ax = new THREE.Vector3().crossVectors(t, up).normalize();  // 繞這個軸轉正角度＝腳尖往上
