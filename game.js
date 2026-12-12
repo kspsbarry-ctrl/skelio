@@ -152,7 +152,9 @@ try {
   if (raw && typeof raw === 'object') save = Object.assign(freshSave(), raw);
   if (save.breed && !save.breed.boxes){ save.breed.boxes = [save.breed.box || null, null, null]; delete save.breed.box; }
 } catch (e){}
-function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e){} }
+// saveLocked：匯入備份後要重新整理，這段時間不能再寫入舊存檔（否則切到背景時會把剛匯入的蓋掉）
+let saveLocked = false;
+function persist(){ if (saveLocked) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e){} }
 const owned = i => (save.owned[keyOf(specimens[i])] || 0) > 0;
 const ownedCount = () => specimens.filter((s, i) => owned(i)).length;
 const level = i => Math.min(save.owned[keyOf(specimens[i])] || 0, MAX_LV);
@@ -520,7 +522,7 @@ pixelHooks.push(() => { renderer.setPixelRatio(mainRatio()); resize(); });
 setTimeout(() => { let n = 0, t0 = 0;
   const f = t => { if (document.hidden){ n = 0; t0 = 0; requestAnimationFrame(f); return; } if (!t0) t0 = t; n++;
     if (t - t0 < 4000) return requestAnimationFrame(f);
-    if (n / ((t - t0) / 1000) < 22 && !lowPerf){ lowPerf = true; renderer.setPixelRatio(mainRatio()); resize(); } };
+    if (n / ((t - t0) / 1000) < 22 && !lowPerf && !/[?&]perf=hi/.test(location.search)){ lowPerf = true; renderer.setPixelRatio(mainRatio()); resize(); } };
   requestAnimationFrame(f); }, 9000);
 bugHooks.push(() => { renderer.setPixelRatio(mainRatio()); bugLayer(current); resize(); });
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -4210,6 +4212,38 @@ function flyToDex(results){
 /* ── 羽化結果卡 ── */
 const resultEl = $('result'), rcEl = $('rc');
 let afterResult = null;   // 結果卡關掉後要做的事：關掉開箱畫面、回首頁展示這隻
+// 結果卡上的 3D 甲蟲：單抽抽到成蟲時，在圓框裡慢慢轉（用一個小的獨立畫布，卡頓的手機不開）
+const rc3d = (function(){
+  let r = null, sc, cam, holder, raf = 0, tok = 0, host = null;
+  function init(){
+    r = new THREE.WebGLRenderer({ antialias:true, alpha:true, powerPreference:'low-power' });
+    r.outputEncoding = THREE.sRGBEncoding; r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.setSize(176, 176, false);
+    r.domElement.className = 'rc-3d'; r.domElement.setAttribute('aria-hidden', 'true');
+    sc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.5, 3.6); cam.lookAt(0, 0, 0);
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x6a7a52, 1.5));
+    const k = new THREE.DirectionalLight(0xfff1d8, 2.0); k.position.set(-2, 4, 3); sc.add(k);
+    const m = new THREE.DirectionalLight(0xffe3b0, 1.0); m.position.set(3, 2, -3); sc.add(m); const f = new THREE.DirectionalLight(0xffffff, 0.8); f.position.set(0, 1, 4); sc.add(f);
+    holder = new THREE.Group(); sc.add(holder);
+  }
+  function loop(){ raf = requestAnimationFrame(loop); holder.rotation.y += 0.012; r.render(sc, cam); }
+  return {
+    show(spec, el){
+      if (!el || lowPerf || !spec.model) return;
+      try { if (!r) init(); } catch (e){ return; }
+      const my = ++tok; host = el;
+      (LEAN_MODELS ? loadLite(spec.model) : loadLite(spec.model).catch(() => loadModel(spec).then(x => x.group))).then(g => {
+        if (my !== tok) return;
+        while (holder.children.length) holder.remove(holder.children[0]);
+        const b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+        const k = 2.4 / Math.max(sz.x, sz.z, sz.y * 1.4); g.scale.multiplyScalar(k); g.position.set(-c.x * k, -c.y * k, -c.z * k);
+        holder.rotation.y = 0.6; holder.add(g);
+        el.appendChild(r.domElement); el.classList.add('has3d');
+        cancelAnimationFrame(raf); loop();
+      }).catch(() => {});
+    },
+    hide(){ tok++; cancelAnimationFrame(raf); raf = 0; if (r && r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); if (host) host.classList.remove('has3d'); host = null; if (holder) while (holder.children.length) holder.remove(holder.children[0]); }
+  };
+})();
 let resultClose = null, flipRest = null;
 // 抽到卵或幼蟲：結果卡畫卵／幼蟲本身，成蟲圖示縮到角落當「長大後」的提示
 function stageSvg(st){
@@ -4335,7 +4369,9 @@ function showResult(results, best){
   if (refundTotal) setTimeout(() => addSpores(refundTotal, rcEl), 900);
   resultEl.classList.add('on');
   resultEl.setAttribute('aria-hidden', 'false');
+  if (!multi && best.stage === 'adult') rc3d.show(spec, rcEl.querySelector('.rc-art'));
   resultClose = again => {
+    rc3d.hide();
     resultClose = null; flipRest = null;
     if (afterResult){ const home = afterResult; afterResult = null; home(); }
     if (!again) flyToDex(results);
@@ -5766,7 +5802,7 @@ $('bkApply').addEventListener('click', async () => {
   const old = hasBreed && data.roomTut == null && !(br.boxes || []).some(b => b && (b.start || b.wts)) && !(br.raised || []).some(r => r.days != null || r.wts);
   const note = old ? '\n\n這份備份來自比較舊的版本，裡面沒有：飼育天數、體重曲線、蟲害紀錄、飼育室教學進度。這些會從還原之後開始記錄，原本的收藏、孢子和飼育卡都會保留。' : '';
   if (!(await askSure('用備份還原？', '還原後會覆蓋目前這個瀏覽器的進度（備份裡收藏了 ' + n + ' 種）。' + esc(note).replace(/\n/g, '<br>'), '還原', true))) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e){ toast('瀏覽器不允許寫入存檔', 2600); return; }
+  saveLocked = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e){ saveLocked = false; toast('瀏覽器不允許寫入存檔', 2600); return; }
   location.reload();
 });
 achModal.addEventListener('click', e => { if (e.target === achModal) closeAch(); });
@@ -5782,6 +5818,38 @@ function goTask(id){
 }
 $('taskList').addEventListener('click', e => { const li = e.target.closest('li[data-go]'); if (li) goTask(li.dataset.go); });
 $('taskList').addEventListener('keydown', e => { const li = e.target.closest('li[data-go]'); if (li && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); goTask(li.dataset.go); } });
+// 轉移連結：把存檔壓縮進網址（#sk=…），在別的裝置打開就能匯入。沒有伺服器，資料只在網址裡
+const b64u = u8 => { let s = ''; for (let k = 0; k < u8.length; k += 8192) s += String.fromCharCode.apply(null, u8.subarray(k, k + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const ub64u = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k); return u; };
+async function skPack(){
+  const raw = new TextEncoder().encode(JSON.stringify(save));
+  if (window.CompressionStream){ const z = await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer(); return 'z' + b64u(new Uint8Array(z)); }
+  return 'r' + b64u(raw);
+}
+async function skUnpack(t){
+  const u = ub64u(t.slice(1));
+  const raw = t[0] === 'z' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : u;
+  const data = JSON.parse(new TextDecoder().decode(raw));
+  if (!data || typeof data !== 'object' || !data.owned) throw new Error('shape');
+  return data;
+}
+$('bkLink').addEventListener('click', async () => {
+  sfx.tap(); save.bkAt = Date.now(); persist(); hideBkNag();
+  const url = location.origin + location.pathname + '#sk=' + await skPack();
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title:'素樞 SKELIO 轉移連結', text:'在新的裝置打開這個連結，就能接著玩（不要傳給別人）', url }).catch(() => {});
+  const t = $('bkText'); t.hidden = false; $('bkApplyRow').hidden = true; t.readOnly = true; t.value = url; t.focus(); t.select();
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('轉移連結已複製：在新的裝置打開它就能接著玩', 3000), () => {});
+});
+if (location.hash.startsWith('#sk=')){
+  const t = location.hash.slice(4);
+  history.replaceState(null, '', location.pathname + location.search);
+  setTimeout(async () => {
+    let data; try { data = await skUnpack(t); } catch (e){ toast('這個轉移連結壞掉了，請重新產生一次', 3000); return; }
+    if (!(await askSure('從轉移連結匯入進度？', '會覆蓋這個瀏覽器目前的進度（連結裡收藏了 ' + Object.keys(data.owned).length + ' 種、' + (data.spores || 0) + ' 孢子）。', '匯入', true))) return;
+    saveLocked = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e){ saveLocked = false; toast('瀏覽器不允許寫入存檔', 2600); return; }
+    location.reload();
+  }, 1500);
+}
 const bkModal = $('bkModal');
 function bkLastText(){
   if (!save.bkAt) return '還沒有備份過' + ((save.pulls || 0) >= 5 ? '，建議現在備份一次' : '');
