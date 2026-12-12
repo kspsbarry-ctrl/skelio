@@ -2594,3 +2594,19 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   button, .btn, .tool, .card, .pull, .pull10{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   canvas{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   html body .setmenu .tool[hidden]{ display:none !important; }
+  @media (max-width:760px){ html body .hint.touch{ display:block; top:calc(env(safe-area-inset-top, 0px) + 66px); font-size:12px; letter-spacing:.06em; } }
+  /* 保底進度條 */
+  html body .pull .pity-bar{ position:absolute; left:22%; right:12%; bottom:3px; height:3px; background:rgba(44,66,25,.22); pointer-events:none; overflow:hidden; }
+  html body .pull .pity-bar b{ display:block; height:100%; width:0; background:#2c4219; transition:width .5s; }
+  html body .pull .pity-bar.full b{ background:#f2c443; animation:pityGlow 1.2s ease-in-out infinite; }
+  @keyframes pityGlow{ 50%{ background:#fff3b0; } }
+  @media (prefers-reduced-motion: reduce){ html body .pull .pity-bar.full b{ animation:none; } }
+  /* 飼育室手機：下方三張瓶子卡片縮小，不擋住架子 */
+  @media (max-width:520px){
+    html body .br-strip{ gap:6px; }
+    html body .bs-card{ padding:5px 8px 5px; gap:1px; }
+    html body .bs-card b{ font-size:12px; }
+    html body .bs-card small{ font-size:10px; }
+    html body .bs-card.empty em{ display:none; }
+    html body .bs-card .bs-bar{ height:4px; }
+  }
