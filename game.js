@@ -1343,7 +1343,7 @@ if (hinted) hintEl.classList.add('off');
 else {
   try { localStorage.setItem('skelio.hinted', '1'); } catch (e){}
   // 手機沒有鍵盤：提示改成手勢，並顯示出來（原本手機上整條隱藏）
-  if (matchMedia('(pointer:coarse)').matches || innerWidth <= 760){ hintEl.textContent = '單指拖曳旋轉 · 雙指縮放 · 下方卡片換標本'; hintEl.classList.add('touch'); }
+  if (matchMedia('(pointer:coarse)').matches || innerWidth <= 760){ hintEl.textContent = '拖曳旋轉 · 點兩下推近 · 名稱那裡左右滑換標本'; hintEl.classList.add('touch'); }
   setTimeout(() => hintEl.classList.add('off'), 12000);
   // 第一次來：展台自己轉一下，讓人知道可以轉
   const demo = () => { if (performance.now() - lastInput > 2500 && !document.body.classList.contains('modal-open')) view.vTheta = 0.085; };
@@ -2009,6 +2009,13 @@ function syncPixel(){
   $('igLink').addEventListener('click', () => { sfx.tap(); setOpen(false); });
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.bug); syncPixel(); sfx.tap(); });
+// 手機：在下方名稱那一區左右滑，換上一隻／下一隻（展台本身拖曳是旋轉）
+{ const el = $('info'); let sx = 0, sy = 0, st = 0;
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = performance.now(); }, { passive:true });
+  el.addEventListener('touchend', e => { const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (performance.now() - st < 600 && Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6 && !e.target.closest('button, a, input')) $(dx < 0 ? 'next' : 'prev').click();
+    // 上滑展開介紹、下滑收起
+    else if (performance.now() - st < 600 && Math.abs(dy) > 50 && Math.abs(dx) < Math.abs(dy) * 0.6 && innerWidth <= 760){ const open = el.classList.contains('open'); if (dy < 0 && !open) setInfoOpen(true); else if (dy > 0 && open) setInfoOpen(false); } }, { passive:true }); }
 // 大字模式：文字、按鈕、視窗放大一號（存在這台裝置上）
 { let big = false; try { big = localStorage.getItem('skelio.big') === '1'; } catch (e){}
   const sync = () => { document.documentElement.classList.toggle('bigtxt', big); const b = $('bigBtn'); b.querySelector('span').textContent = big ? '大字 開' : '大字 關'; b.setAttribute('aria-pressed', big ? 'true' : 'false'); };
@@ -3993,12 +4000,20 @@ function pull(count){
     const t = tipEl.querySelector('.dig-t'); if (!t || p < 0.03) return;
     const st = p >= 0.7 ? 2 : p >= 0.35 ? 1 : 0;
     if (st !== tipStage){ tipStage = st; tipEl.classList.add('going');
-      t.innerHTML = '<b>' + ['繼續撥開泥土', '看到蛹室了', '快挖開了！'][st] + '</b><span class="dig-bar"><i></i></span>'; }
-    const bar = t.querySelector('.dig-bar i'); if (bar) bar.style.width = Math.round(p * 100) + '%';
+      t.innerHTML = '<b>' + ['繼續撥開泥土', '看到蛹室了', '快挖開了！'][st] + '</b><em class="dig-pct"></em>'; }
+    const pc = t.querySelector('.dig-pct'); if (pc) pc.textContent = Math.round(p * 100) + '%';   // 進度看土堆本身，這裡只留一個小數字
   };
   const spin = wait(manual ? 0 : 350).then(() => {
     const p = spinReel(i, reduce ? 300 : 4200, manual);
-    if (manual) soil.start(prog => { hint(prog); if (reelSet) reelSet(prog); digTip(prog); });
+    if (manual){
+      soil.start(prog => { hint(prog); if (reelSet) reelSet(prog); digTip(prog); });
+      // 跳過：不想挖的時候，一下子把土全部撥開
+      const sk = document.createElement('button'); sk.type = 'button'; sk.className = 'dig-skip'; sk.textContent = '跳過 ›'; sk.setAttribute('aria-label', '跳過挖土，直接撥開');
+      gachaEl.appendChild(sk);
+      sk.addEventListener('pointerdown', e => e.stopPropagation());   // 不要被土堆的拖曳抓走
+      sk.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); soil.dig(8); sk.remove(); });
+      const gone = () => { if (!soil.on){ sk.remove(); return; } requestAnimationFrame(gone); }; requestAnimationFrame(gone);
+    }
     return p;
   });
 
@@ -4596,11 +4611,11 @@ const SUMO_TELL = {
   push:'六隻腳抓緊樹皮，整個身體往前傾'
 };
 const SUMO_STAGES = [   // 道場的五位對手：code、力量倍率、架勢有多老實、時機多準、指針多快、第一次贏的孢子和經驗
-  { code:'1100', title:'見習', mult:0.84, honest:0.85,  skill:0.55, speed:1.0,  spores:80,  xp:20 },
-  { code:'1500', title:'初段', mult:0.97, honest:0.72,  skill:0.62, speed:1.12, spores:120, xp:30 },
-  { code:'JBF',  title:'二段', mult:1.03, honest:0.64, skill:0.7,  speed:1.25, spores:160, xp:40 },
-  { code:'0800', title:'三段', mult:0.99, honest:0.57, skill:0.77, speed:1.38, spores:220, xp:50 },
-  { code:'1200', title:'道場主', mult:0.92, honest:0.5,  skill:0.84, speed:1.5, spores:400, xp:100 }
+  { code:'1100', title:'見習', nick:'小彩', hi:'「我才剛來道場，請多指教！」', taunt:'「欸？我贏了？」', sad:'「下次我會更努力的……」', mult:0.84, honest:0.85,  skill:0.55, speed:1.0,  spores:80,  xp:20 },
+  { code:'1500', title:'初段', nick:'阿勇', hi:'「我的角可是很硬的！」', taunt:'「再練練吧！」', sad:'「可惡，被看穿了。」', mult:0.97, honest:0.72,  skill:0.62, speed:1.12, spores:120, xp:30 },
+  { code:'JBF',  title:'二段', nick:'黑鐵', hi:'「……（夾子張開，一言不發）」', taunt:'「……哼。」', sad:'「……你很強。」', mult:1.03, honest:0.64, skill:0.7,  speed:1.25, spores:160, xp:40 },
+  { code:'0800', title:'三段', nick:'金甲', hi:'「三段的實力，讓你見識一下。」', taunt:'「離道場主還早得很。」', sad:'「好，你有資格去見道場主了。」', mult:0.99, honest:0.57, skill:0.77, speed:1.38, spores:220, xp:50 },
+  { code:'1200', title:'道場主', nick:'老泰', hi:'「這根木頭，我守了很多年。」', taunt:'「年輕人，木頭不是用蠻力推的。」', sad:'「好！道場交給你了。」', mult:0.92, honest:0.5,  skill:0.84, speed:1.5, spores:400, xp:100 }
 ];
 const SUMO_ROUNDS = 6, SUMO_DAILY = 5, SUMO_REPEAT = { spores:30, xp:8 };
 function sumoState(){
@@ -4888,6 +4903,7 @@ const arena = (function(){
     if (f.fall){
       const fl = f.fall;
       fl.t += dt;
+      dt *= fl.t < 0.7 ? 0.28 : 1;   // 最後一擊：被推下木頭的前 0.7 秒用慢動作
       if (!fl.landed){
         fl.vy -= 11 * dt; f.x += fl.vx * dt; fl.y += fl.vy * dt;
         fl.roll = Math.min(Math.PI, fl.roll + dt * 5.2);
@@ -5164,7 +5180,7 @@ function startBout(){
     arena.intro();
     sumoDraw();
     // 開場：鏡頭繞過來推近，「預備……開始！」
-    smSfx.drum(); $('smSay').textContent = '兩隻甲蟲在木頭上面對面……';
+    smSfx.drum(); $('smSay').textContent = g.kind === 'stage' && SUMO_STAGES[g.n].hi ? SUMO_STAGES[g.n].title + '「' + SUMO_STAGES[g.n].nick + '」：' + SUMO_STAGES[g.n].hi.replace(/^「|」$/g, '') : '兩隻甲蟲在木頭上面對面……';   // 道場對手有自己的個性和台詞
     setTimeout(() => { if (sumo === s){ smPopShow('<b>預備……</b>', ''); smSfx.drum(); } }, 500);
     setTimeout(() => { if (sumo === s){ smPopShow('<b>開始！</b>', 'good'); smSfx.go(); } }, 1450);
     setTimeout(() => { if (sumo === s) nextRound(); }, 2050);
@@ -5297,12 +5313,13 @@ function endBout(out){
     const fname = foeHidden(s.g) ? '「？？？」（收集到牠就能看清真面目）' : '「' + esc(fspec.short || fspec.name) + '」';
     html = '<b class="ok">' + (out ? '推下去了！' : '判定勝！') + '</b>'
       + '<span>' + (!first ? '贏了一場練習賽' : k === 'week' ? '打贏本週挑戰者' + fname + '，下週一會換新的挑戰者！' : k === 'friend' ? '打贏朋友的' + fname + '！把戰績傳回去給他看看' : '打贏' + s.g.title + fname + (st.clear >= SUMO_STAGES.length ? '，整個道場都被你踢完了！' : '，下一位對手解鎖！')) + '</span>'
+      + (k === 'stage' && SUMO_STAGES[s.g.n] && SUMO_STAGES[s.g.n].sad ? '<span class="sm-line">' + SUMO_STAGES[s.g.n].nick + '：' + SUMO_STAGES[s.g.n].sad + '</span>' : '')
       + (reward ? '<em>+' + reward + ' 孢子 · 館長經驗 +' + xp + '</em>' : '<em>今天的勝場獎勵拿完了</em>');
     sfx.open(first ? 'SSR' : 'SR'); setTimeout(smSfx.cheer, 350);
     if (first && k === 'stage' && sumoStage < SUMO_STAGES.length - 1) sumoStage++;
   } else {
     const counter = Object.keys(SUMO_MOVES).find(k => SUMO_MOVES[k].beats === s.foeSty);
-    html = '<b class="bad">' + (draw ? '平手' : out ? '被推下去了…' : '判定輸了') + '</b><span>牠最常用拿手的「' + SUMO_MOVES[s.foeSty].name + '」，用「' + SUMO_MOVES[counter].name + '」剛好剋牠。看架勢、抓時機再來一次！</span>' + (s.foePow - s.mePow >= 2 ? '<span class="sm-grow">力量比牠少 ' + Math.round(s.foePow - s.mePow) + '：抽到體長更大的個體、重複抽到升等級、或在飼育室養出大隻的，力量都會變強</span>' : '');
+    html = '<b class="bad">' + (draw ? '平手' : out ? '被推下去了…' : '判定輸了') + '</b><span>牠最常用拿手的「' + SUMO_MOVES[s.foeSty].name + '」，用「' + SUMO_MOVES[counter].name + '」剛好剋牠。看架勢、抓時機再來一次！</span>' + (s.g.kind === 'stage' && SUMO_STAGES[s.g.n].taunt ? '<span class="sm-line">' + SUMO_STAGES[s.g.n].nick + '：' + SUMO_STAGES[s.g.n].taunt + '</span>' : '') + (s.foePow - s.mePow >= 2 ? '<span class="sm-grow">力量比牠少 ' + Math.round(s.foePow - s.mePow) + '：抽到體長更大的個體、重複抽到升等級、或在飼育室養出大隻的，力量都會變強</span>' : '');
     sfx.wrong();
   }
   persist();
@@ -5429,7 +5446,7 @@ function checkTasks(){
   if (!s.got.bonus && TASKS.every(t => s.got[t.id])){
     s.got.bonus = 1;
     persist();
-    setTimeout(() => { sfx.open('SR'); toast('今日任務全部完成！寶箱 +' + TASK_BONUS + ' 孢子', 3200); addSpores(TASK_BONUS); }, 700);
+    setTimeout(() => { sfx.open('SR'); exLoot('今日任務全部完成！', ['寶箱 +' + TASK_BONUS + ' 孢子'], true, 1); addSpores(TASK_BONUS); }, 700);
   }
   renderAchCount();
 }
@@ -5803,10 +5820,10 @@ function exSend(slot, site, i){
   renderEx(); renderExBtn();
 }
 // 遠征收穫：一張卡片，收穫一項一項跳出來；點一下或 2.6 秒後收起
-function exLoot(site, got, gold){
+function exLoot(title, got, gold, icon){
   const m = document.createElement('div'); m.className = 'ex-loot' + (gold ? ' gold' : ''); m.setAttribute('role', 'status');
-  m.innerHTML = '<b>' + esc(site.name) + '遠征回來了</b><ul>' + got.map((g, k) => '<li style="--d:' + (k * 220 + 250) + 'ms">' + esc(g) + '</li>').join('') + '</ul><small>點一下收下</small>';
-  document.body.appendChild(m); srSay(site.name + '遠征回來了：' + got.join('、'));
+  m.innerHTML = (icon ? '<i class="ex-chest" aria-hidden="true"></i>' : '') + '<b>' + esc(title) + '</b><ul>' + got.map((g, k) => '<li style="--d:' + (k * 220 + 250) + 'ms">' + esc(g) + '</li>').join('') + '</ul><small>點一下收下</small>';
+  document.body.appendChild(m); srSay(title + '：' + got.join('、'));
   got.forEach((g, k) => setTimeout(() => tone(660 + k * 180, 0, 0.12, 'triangle', 0.04), k * 220 + 250));
   let done = false; const end = () => { if (done) return; done = true; m.classList.add('out'); setTimeout(() => m.remove(), 300); };
   m.addEventListener('click', end); setTimeout(end, 2600 + got.length * 400);
@@ -5837,7 +5854,7 @@ function exClaim(slot){
   persist();
   addSpores(spores + bonus); addXp(Math.round(s.hrs * 6));
   sfx.open(bonus ? 'SSR' : 'SR');
-  exLoot(s, got, !!bonus);
+  exLoot(s.name + '遠征回來了', got, !!bonus);
   if (typeof renderBreedBadge === 'function') renderBreedBadge();
   renderEx(); renderExBtn(); checkAch();
 }
@@ -5953,6 +5970,8 @@ function renderEx(){
   } else if (exTab === 'museum'){
     const sc = museumScore(), rate = visRate(), pend = visPending(), v = visState(), cap = rate * VIS_CAP_H;
     h += '<div class="ex-intro">' + exArt('museum', 'ex-hero') + '<p class="m-sub">標本收得越多、等級越高、異色越多、系列收齊，標本館的名氣就越大。參觀者會留下門票錢，最多累積 ' + VIS_CAP_H + ' 小時，記得常回來收。</p></div>';
+    // 參觀人潮：名氣越高，走過的小人越多（最多 8 個）
+    { const nv = Math.max(1, Math.min(8, Math.round(rate / 6) + 1)); h += '<div class="mu-walk" aria-hidden="true">' + Array.from({ length:nv }, (x, k) => '<i style="--d:' + (-k * 1.7).toFixed(1) + 's;--s:' + (9 + (k * 7) % 5) + 's;--c:' + ['#c0442a', '#3a7bc8', '#e2a326', '#7a4fc0', '#58a63a'][k % 5] + '"></i>').join('') + '</div>'; }
     h += '<div class="mu-stats"><span><b>' + sc + '</b><small>名氣</small></span><span><b>' + rate + '</b><small>每小時孢子</small></span><span><b>' + (v.total || 0).toLocaleString('en-US') + '</b><small>累計門票</small></span></div>';
     h += '<div class="ex-slot' + (pend >= 1 ? ' done' : '') + '"><div class="ex-mid"><b>門票箱 ' + pend + ' / ' + cap + '</b><div class="ex-bar"><i style="width:' + Math.min(100, pend / cap * 100).toFixed(1) + '%"></i></div><small>' + (pend >= cap ? '箱子滿了，再不收就浪費了！' : '大約有 ' + Math.max(1, Math.round(pend / 3)) + ' 位參觀者來過') + '</small></div>'
       + '<button type="button" class="btn go" id="visClaim"' + (pend < 1 ? ' disabled' : '') + '>收門票</button></div>';
