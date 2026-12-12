@@ -2564,15 +2564,14 @@ const diorama = (function(){
   function fadeTo(){
     const goal = Math.min(1, Math.max(0, (0.95 - view.zoom) / 0.35));   // zoom 越小鏡頭越近：0.95 開始淡，0.6 最淡
     fadeK += (goal - fadeK) * 0.12;
-    if (fadeK < 0.003 && !cur.userData.faded) return;
-    cur.userData.faded = fadeK >= 0.003;
     fc.copy(camera.position).setY(0).normalize();
     cur.traverse(o => {
       if (!o.isMesh || o.userData.keep || !o.visible) return;
       if (!o.userData.fadeMat){ o.userData.fadeMat = true; o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; }); }
       o.getWorldPosition(fp); fp.y = 0;
       const front = fp.lengthSq() > 0.01 ? Math.max(0, fp.normalize().dot(fc)) : 0;   // 1 = 正擋在鏡頭和標本之間
-      const a = 1 - fadeK * (0.55 + 0.4 * front);
+      const block = front > 0.55 ? Math.min(1, (front - 0.55) / 0.3) * 0.55 : 0;   // 平常：正擋在甲蟲前面的也半透明，不會遮住標本
+      const a = 1 - Math.max(block, fadeK * (0.55 + 0.4 * front));
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
         m.opacity = m.userData.op0 * a; m.transparent = a < 0.999 || m.userData.tr0; m.depthWrite = a > 0.97;
       });
