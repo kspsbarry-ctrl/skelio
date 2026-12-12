@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261216b">
+<link rel="stylesheet" href="game.css?v=20261216d">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -294,6 +294,7 @@
     <div class="m-sub" style="margin-bottom:10px">進度只存在這個瀏覽器裡。換手機、換瀏覽器或清除瀏覽資料前，先匯出備份碼存起來；在新的裝置貼上就能接著玩。</div>
     <div class="bk-last" id="bkLast"></div>
     <div class="bk-row"><button class="btn go" id="bkExport" type="button">匯出備份碼</button><button class="btn" id="bkImport" type="button">匯入備份碼</button></div>
+    <div class="bk-row"><button class="btn" id="bkLink" type="button" title="產生一個網址，在另一支手機或電腦打開就能把進度搬過去">產生轉移連結</button></div>
     <textarea class="bk-text" id="bkText" hidden spellcheck="false" autocomplete="off" aria-label="備份碼" placeholder="把備份碼貼在這裡"></textarea>
     <div class="bk-row" id="bkApplyRow" hidden><button class="btn go" id="bkApply" type="button">用這個備份碼還原</button></div>
   </div>
@@ -404,6 +405,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261216c"></script>
+<script defer src="game.js?v=20261216e"></script>
 </body>
 </html>
