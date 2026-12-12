@@ -7150,6 +7150,30 @@ const makeBreedRoom = function(){
   const matMats = {};
   const topMats = {};
   Object.keys(FOODS).forEach(k => { matMats[k] = new THREE.MeshStandardMaterial({ map:grainTex(FOODS[k].color, k === 'fungus'), roughness:1 }); topMats[k] = new THREE.MeshStandardMaterial({ map:matMats[k].map, roughness:1, flatShading:true }); });
+  // 木屑表面改用 Tripo AI 做的土（菌絲瓶的白色菌絲、朽木屑的碎片、腐植土的黑色碎屑）：壓成一片薄薄的蓋在最上面
+  //（瓶壁看到的剖面還是程式畫的，因為幼蟲挖的通道要即時畫上去）
+  const SOIL_AI = { fungus:['soil_fungus', 0], wood:['soil_wood', Math.PI / 2], humus:['soil_humus', 0] };
+  let soilW = 0;
+  function soilAI(j, food, dirtF){
+    if (!soilW){ j.top.geometry.computeBoundingBox(); const bb = j.top.geometry.boundingBox; soilW = Math.min(bb.max.x - bb.min.x, bb.max.y - bb.min.y) * 0.99; }
+    if (j.soilKey !== food){
+      j.soilKey = food; const want = food;
+      loadProp(SOIL_AI[food][0]).then(m => {
+        if (j.soilKey !== want) return;
+        m.traverse(q => { if (q.isMesh){ q.material = q.material.clone(); q.material.roughness = 0.95; } });
+        m.rotation.z = SOIL_AI[want][1]; const a = new THREE.Group(); a.add(m); a.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(a), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+        a.position.set(-c.x, -box.max.y, -c.z);
+        const g = new THREE.Group(); g.add(a); g.scale.set(soilW / sz.x, 0.07 / sz.y, soilW / sz.z);
+        if (j.soil) j.g.remove(j.soil);
+        j.soil = g; j.soilMats = []; g.traverse(q => { if (q.isMesh) j.soilMats.push(q.material); }); j.g.add(g);
+      }).catch(() => {});
+    }
+    if (j.soil){
+      j.top.visible = false; j.soil.position.y = j.top.position.y + 0.025;
+      if (j.soilDirt !== dirtF){ j.soilDirt = dirtF; j.soilMats.forEach(mt => mt.color.setRGB(1, 1, 1).lerp(DIRT, dirtF * 0.75)); }
+    }
+  }
   // 方形飼育箱：把圓柱的頂點往外推到正方形上（貼圖、深度圖、壁面上的路徑都照用，只是變成方的）
   const SQF = th => 1 / Math.max(Math.abs(Math.sin(th)), Math.abs(Math.cos(th)));
   const faceA = th => Math.round(th / (Math.PI / 2)) * (Math.PI / 2);   // 東西貼在哪一面，就朝那一面
@@ -8669,6 +8693,7 @@ const makeBreedRoom = function(){
     j.mat.scale.y = Math.max(0.02, j.level); j.mat.position.y = j.mat.scale.y / 2 + 0.03;
     j.mat.material[1] = j.mat.material[2] = matMats[food];
     j.top.material.map = topMats[food].map; j.top.material.color.setRGB(1, 1, 1).lerp(DIRT, dirtF * 0.75); j.top.position.y = 0.03 + j.mat.scale.y + 0.001;
+    soilAI(j, food, dirtF);
     const pk = j.n + ':' + (b ? b.code : '');
     if (j.pathKey !== pk){ let s = j.n * 131 + 7; for (const ch of (b ? b.code : '')) s = s * 31 + ch.charCodeAt(0); j.pathKey = pk; j.path = makePath(s); j.chamI = j.path.reduce((m, p, k, a) => p.v < a[m].v ? k : m, Math.floor(j.path.length * 0.4));
       // 蛹室要整個放得進瓶子：把蛹室那一點和旁邊幾點往上抬，通道平順地接過去
