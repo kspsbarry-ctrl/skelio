@@ -2016,6 +2016,36 @@ $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.bug); syncPixel(
     if (performance.now() - st < 600 && Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6 && !e.target.closest('button, a, input')) $(dx < 0 ? 'next' : 'prev').click();
     // 上滑展開介紹、下滑收起
     else if (performance.now() - st < 600 && Math.abs(dy) > 50 && Math.abs(dx) < Math.abs(dy) * 0.6 && innerWidth <= 760){ const open = el.classList.contains('open'); if (dy < 0 && !open) setInfoOpen(true); else if (dy > 0 && open) setInfoOpen(false); } }, { passive:true }); }
+// 出土提醒：飼育瓶裡有甲蟲出土時跳系統通知。沒有伺服器，所以只在網頁開著（包括切到背景）時有效
+if ('Notification' in window){
+  const btn = $('ntfBtn'); btn.hidden = false;
+  let want = false; try { want = localStorage.getItem('skelio.ntf') === '1'; } catch (e){}
+  const on = () => want && Notification.permission === 'granted';
+  const sync = () => { btn.querySelector('span').textContent = on() ? '出土提醒 開' : '出土提醒 關'; btn.setAttribute('aria-pressed', on() ? 'true' : 'false'); };
+  sync();
+  btn.addEventListener('click', () => {
+    sfx.tap();
+    if (on()){ want = false; try { localStorage.setItem('skelio.ntf', '0'); } catch (e){} sync(); toast('出土提醒關了', 1400); return; }
+    Notification.requestPermission().then(p => {
+      want = p === 'granted'; try { localStorage.setItem('skelio.ntf', want ? '1' : '0'); } catch (e){} sync();
+      toast(want ? '出土提醒開了：網頁開著或在背景時，甲蟲出土會通知你' : '瀏覽器沒有允許通知，可以到瀏覽器設定打開', 3200);
+    });
+  });
+  const told = new Set();
+  setTimeout(() => { try { save.breed.boxes.forEach((b, n) => { if (b && STAGES[b.si].id === 'out') told.add(n + ':' + b.start); }); } catch (e){} }, 3000);   // 打開網頁時已經出土的不用再通知
+  setInterval(() => {
+    if (!on() || !save.breed) return;
+    try { breedSim(Date.now()); } catch (e){}
+    save.breed.boxes.forEach((b, n) => {
+      if (!b || STAGES[b.si].id !== 'out') return;
+      const k = n + ':' + b.start; if (told.has(k)) return; told.add(k);
+      if (!document.hidden) return;   // 畫面開著的時候遊戲裡本來就看得到
+      const s = specByCode(b.code), title = '素樞 SKELIO · 出土了！', body = '飼育瓶 ' + (n + 1) + ' 的' + (s ? s.short || s.name : '甲蟲') + '出土了，快來看看牠有多大';
+      const opt = { body, icon:'assets/kv/app-180.png', tag:'skelio-out-' + n };
+      (navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(r => r.showNotification(title, opt)) : Promise.reject()).catch(() => { try { new Notification(title, opt); } catch (e){} });
+    });
+  }, 60000);
+}
 // 大字模式：文字、按鈕、視窗放大一號（存在這台裝置上）
 { let big = false; try { big = localStorage.getItem('skelio.big') === '1'; } catch (e){}
   const sync = () => { document.documentElement.classList.toggle('bigtxt', big); const b = $('bigBtn'); b.querySelector('span').textContent = big ? '大字 開' : '大字 關'; b.setAttribute('aria-pressed', big ? 'true' : 'false'); };
@@ -6662,6 +6692,16 @@ function weightChart(list, code){
     + '</svg><div class="wc-foot"><span>' + (n > 1 && first.s === last.s ? '第 1 次' : first.s) + '</span><span class="wc-key">' + (apts.length ? '<i></i>你養的　<i class="a"></i>一般照顧' : n + ' 次紀錄') + '</span><span>' + (n > 1 && first.s === last.s ? '第 ' + n + ' 次 · ' + last.s : last.s) + '</span></div></div>';
 }
 const roomOn = () => typeof breedRoom !== 'undefined' && breedRoom && breedRoom.on;
+// 卵拖到上面的空飼育瓶分頁：直接放進那一瓶（電腦用滑鼠拖；手機照舊點一下）
+{ let dragEgg = null;
+  document.addEventListener('dragstart', e => { const t = e.target.closest && e.target.closest('#breedBody [data-egg]'); if (!t) return; dragEgg = +t.dataset.egg; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'egg'); } catch (err){}
+    document.querySelectorAll('#breedBody [data-box]').forEach(x => { if (!save.breed.boxes[+x.dataset.box]) x.classList.add('drop-ok'); }); });
+  document.addEventListener('dragend', () => { dragEgg = null; document.querySelectorAll('#breedBody .drop-ok, #breedBody .drop-on').forEach(x => x.classList.remove('drop-ok', 'drop-on')); });
+  document.addEventListener('dragover', e => { const t = e.target.closest && e.target.closest('#breedBody [data-box]'); if (t && dragEgg != null && !save.breed.boxes[+t.dataset.box]){ e.preventDefault(); t.classList.add('drop-on'); } });
+  document.addEventListener('dragleave', e => { const t = e.target.closest && e.target.closest('#breedBody [data-box]'); if (t) t.classList.remove('drop-on'); });
+  document.addEventListener('drop', e => { const t = e.target.closest && e.target.closest('#breedBody [data-box]'); if (!t || dragEgg == null) return; e.preventDefault();
+    const n = +t.dataset.box; if (save.breed.boxes[n]) return;
+    breedSel = n; breedView = 'box'; const egg = save.breed.eggs.splice(dragEgg, 1)[0]; dragEgg = null; if (egg) startBox(egg.code, egg.grade, egg.si || 0, egg); }); }
 function renderBreed(){
   const body = $('breedBody'), b = save.breed.boxes[breedSel];
   let html = '<div class="bx-tabs">' + save.breed.boxes.map((x, n) => {
@@ -6695,7 +6735,7 @@ function renderBreed(){
         + '<div class="bc-sort-btns egg-sort">' + [['grade', '齡期 / 等級'], ['kind', '種類']].map(([k, t]) => '<button type="button" data-esort="' + k + '" class="' + (eggSort === k ? 'on' : '') + '" aria-pressed="' + (eggSort === k) + '">' + t + '</button>').join('') + '</div>'
         + '<div class="eggs">' + order.map(({ e, n }) => {
         const s = specByCode(e.code), i = specimens.indexOf(s);
-        return '<button type="button" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + '</small></button>';
+        return '<button type="button" draggable="true" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + '</small></button>';
       }).join('') + '</div>';
     }
     else html += '<div class="fact">還沒有卵。開箱大多會抽到卵或幼蟲，也可以在下面用孢子領養收藏過的種類。</div>';
@@ -7919,12 +7959,14 @@ const makeBreedRoom = function(){
     const cards = save.breed.boxes.map((b, n) => {
       if (!b) return { n, cls:'empty' + (save.breed.eggs.length || freeAdopt() ? ' can' : ''), t:'飼育瓶 ' + (n + 1), s:save.breed.eggs.length || freeAdopt() ? '可以放卵' : '空瓶', p:0, need:'' };
       const st = STAGES[b.si], spec = specByCode(b.code), need = boxNeed(b);
-      return { n, cls:need ? 'need' : '', t:spec ? (spec.short || spec.name) : '飼育瓶 ' + (n + 1), s:st.short, p:st.id === 'out' ? 1 : Math.min(1, (b.si + (b.prog || 0)) / (STAGES.length - 1)), need:NEED[need] || '' };
+      // 狀態小圖示：溫度、濕度（噴霧）、食物，綠色是剛好、紅色要處理、灰色是普通
+      const ic = st.id === 'out' ? '' : '<span class="bs-ic"><i class="' + (need === 'temp' ? 'bad' : 'ok') + '" title="溫度">溫</i><i class="' + (b.mist && b.mist > Date.now() ? 'ok' : '') + '" title="濕度（噴霧後 20 分鐘）">濕</i><i class="' + (need === 'food' ? 'bad' : 'ok') + '" title="木屑">食</i></span>';
+      return { n, cls:need ? 'need' : '', t:spec ? (spec.short || spec.name) : '飼育瓶 ' + (n + 1), s:st.short, p:st.id === 'out' ? 1 : Math.min(1, (b.si + (b.prog || 0)) / (STAGES.length - 1)), need:NEED[need] || '', ic };
     });
-    const key = JSON.stringify(cards.map(c => [c.cls, c.t, c.s, Math.round(c.p * 40), c.need]));
+    const key = JSON.stringify(cards.map(c => [c.cls, c.t, c.s, Math.round(c.p * 40), c.need, c.ic]));
     if (key === stripKey) return;
     stripKey = key;
-    strip.innerHTML = cards.map(c => '<button type="button" class="bs-card ' + c.cls + '" data-n="' + c.n + '"><b>' + esc(c.t) + '</b><small>' + esc(c.s) + '</small>'
+    strip.innerHTML = cards.map(c => '<button type="button" class="bs-card ' + c.cls + '" data-n="' + c.n + '"><b>' + esc(c.t) + '</b><small>' + esc(c.s) + (c.ic || '') + '</small>'
       + '<i class="bs-bar"><i style="width:' + (c.p * 100).toFixed(0) + '%"></i></i><em>' + esc(c.need || (c.cls.startsWith('empty') ? '點一下開始' : '長得很好')) + '</em></button>').join('');
   }
   strip.addEventListener('click', e => { const c = e.target.closest('.bs-card'); if (!c || busy) return; sfx.tap(); focus(+c.dataset.n); });
