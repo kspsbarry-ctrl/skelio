@@ -600,11 +600,15 @@ const propCache = {};
 const propsGo = Promise.resolve();
 // 開場時把所有造景模型一次載好（加載畫面的進度條跟著跑），之後切換畫面就不會再等
 const PROP_ALL = ['ped2','leaves','rocks','shrooms','acorns','branch','diglog','fernstump','mound','root','trophy','arenalog','eggwood','jelly','potplant','sack','board','flags','fern','tree_a','tree_b',
-  'rock1','palm','bamboo','bracket','rosette','creek','buttress','lamp','cabinet','backpack','g_books','g_radio','g_lens','g_mist','g_hygro','g_plants','g_feed'];
+  'rock1','palm','bamboo','bracket','rosette','creek','buttress','lamp','cabinet','backpack'];
+// 飼育室的裝備模型不擋開場：首頁載好之後，閒下來再慢慢下載（進飼育室時多半已經好了）
+const PROP_LATER = ['g_books','g_radio','g_lens','g_mist','g_hygro','g_plants','g_feed'];
 const propLoad = { done:0, total:PROP_ALL.length, ready:false };
-setTimeout(() => { Promise.all(PROP_ALL.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true; }); }, 0);
+setTimeout(() => { Promise.all(PROP_ALL.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true;
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  setTimeout(() => PROP_LATER.reduce((p, n) => p.then(() => new Promise(r => idle(() => loadProp(n).catch(() => {}).then(r)))), Promise.resolve()), 4000); }); }, 0);
 function loadProp(name){
-  if (!propCache[name]) propCache[name] = propsGo.then(() => new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=1', g => {
+  if (!propCache[name]) propCache[name] = propsGo.then(() => new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=2', g => {
     g.scene.traverse(o => { if (o.isMesh){ o.material.roughness = 0.9; o.material.metalness = 0; if (o.material.map) o.material.map.anisotropy = 2; } });
     res(g.scene);
   }, undefined, rej)));
