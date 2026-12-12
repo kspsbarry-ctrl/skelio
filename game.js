@@ -427,17 +427,18 @@ const ambient = {
 /* ── 配樂：用 Web Audio 即時生成，不需要音檔
    旋律：先做一個一小節的動機，再重複、移到下一個和弦、變化，最後落在和弦音上收尾（A A B A），聽起來才像有主題的曲子
    樂器：撥弦（Karplus-Strong）、電鋼琴（FM）、溫暖的鋪底和弦、撥奏貝斯、輕的沙鈴和刷鼓，全部進共用的殘響
-   標本室：明亮的撥弦＋電鋼琴；飼育室：慢、溫暖的夜晚；開箱：加快、加鼓 ── */
+   標本室、飼育室、森林台：空靈（長音、玻璃鈴、大廳殘響）；爵士、雨天台：撥弦＋電鋼琴；開箱：加快、加鼓 ── */
 let bgmOff = false, radioSt = 'room';
 try { radioSt = localStorage.getItem('skelio.radio') || 'room'; } catch (e){}
 try { bgmOff = localStorage.getItem('skelio.bgm') === '0'; } catch (e){}
 // keys：用哪種樂器彈和弦（ep 電鋼琴／pad 鋪底）；lead：旋律用撥弦（pluck）或鈴（bell）；swing：搖擺的程度；bass：貝斯型態
 const BGM = {
-  home:{ bpm:84, root:62, prog:[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]], scale:[0,2,4,7,9], dens:0.6, vol:0.5, keys:'ep', lead:'pluck', swing:0.12, bass:'pulse', shaker:1 },
-  room:{ bpm:64, root:57, prog:[[0,3,7,10],[8,12,15,19],[3,7,10,14],[10,14,17,21]], scale:[0,3,5,7,10], dens:0.4, vol:0.42, keys:'pad', lead:'pluck', swing:0, bass:'long' },
+  // 空靈：慢、大和弦（大七、九、升十一）、長長的殘響尾巴、玻璃般的鈴聲旋律、低音持續音、偶爾像風鈴的亮點
+  home:{ bpm:54, root:60, prog:[[0,4,11,14],[9,12,16,23],[5,9,16,18],[7,11,14,21]], scale:[0,2,4,7,9], dens:0.22, vol:0.5, keys:'air', lead:'glass', swing:0, bass:'drone', ether:1 },
+  room:{ bpm:50, root:57, prog:[[0,3,10,14],[5,9,12,19],[8,12,15,22],[7,10,14,19]], scale:[0,3,5,7,10], dens:0.2, vol:0.45, keys:'air', lead:'glass', swing:0, bass:'drone', ether:1 },
   jazz:{ bpm:92, root:55, prog:[[2,5,9,12],[7,11,14,17],[0,4,7,11],[9,12,16,19]], scale:[0,2,3,5,7,9,10], dens:0.55, vol:0.45, keys:'ep', lead:'pluck', swing:0.3, bass:'walk', brush:1 },
   rain:{ bpm:58, root:57, prog:[[0,3,7,10],[5,8,12,15],[3,7,10,14],[7,10,14,17]], scale:[0,3,5,7,10], dens:0.28, vol:0.38, keys:'ep', lead:'bell', swing:0, bass:'long' },
-  forest:{ bpm:54, root:60, prog:[[0,4,7,14],[9,12,16,19],[5,9,12,16],[7,11,14,19]], scale:[0,2,4,7,9], dens:0.26, vol:0.36, keys:'pad', lead:'pluck', swing:0, bass:'long' },
+  forest:{ bpm:48, root:55, prog:[[0,7,11,16],[5,9,14,19],[9,12,16,23],[7,11,14,21]], scale:[0,2,4,7,9], dens:0.18, vol:0.4, keys:'air', lead:'glass', swing:0, bass:'drone', ether:1 },
   off:{ bpm:60, root:60, prog:[[0],[0],[0],[0]], scale:[0], dens:0, vol:0 },
   pull:{ bpm:116, root:62, prog:[[0,5,7,12],[2,7,9,14],[4,7,11,16],[7,12,14,19]], scale:[0,2,4,7,9], dens:0.8, vol:0.55, keys:'ep', lead:'bell', swing:0, bass:'pulse', shaker:1, kick:1 }
 };
@@ -454,6 +455,11 @@ const bgm = {
     this.bus.connect(lp); lp.connect(audioOut());
     // 殘響送出：曲子進共用殘響，另加一點點節拍回音
     this.verb = actx.createGain(); const r = revSend(); if (r) this.verb.connect(r);
+    // 空靈用的大廳殘響（5 秒多的尾巴）＋慢的回音，聲音像飄在很大的空間裡
+    this.hall = actx.createGain();
+    try { const cv = actx.createConvolver(); cv.buffer = makeIR(5.5, 1.9); const ret = actx.createGain(); ret.gain.value = 0.9; this.hall.connect(cv); cv.connect(ret); ret.connect(this.bus);
+      const d2 = actx.createDelay(2), f2 = actx.createGain(), w2 = actx.createGain(), lp2 = actx.createBiquadFilter(); d2.delayTime.value = 0.82; f2.gain.value = 0.42; w2.gain.value = 0.35; lp2.type = 'lowpass'; lp2.frequency.value = 2800;
+      this.hall.connect(d2); d2.connect(lp2); lp2.connect(f2); f2.connect(d2); lp2.connect(w2); w2.connect(cv); } catch (e){}
     const dl = actx.createDelay(1), fb = actx.createGain(), wet = actx.createGain();
     dl.delayTime.value = 0.36; fb.gain.value = 0.22; wet.gain.value = 0.12;
     this.verb.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.bus);
@@ -499,8 +505,21 @@ const bgm = {
     o.start(t); o.stop(t + dur + 0.05);
   },
   // 旋律：撥弦或鈴
+  // 玻璃鈴：FM 調變比 2、很輕，尾巴很長；八度上方再輕輕回一聲
+  glass(m, t, vol, pan){
+    const f = this.hz(m);
+    [[f, vol, 0], [f * 2, vol * 0.25, 0.42]].forEach(([fq, vv, dt]) => {
+      const c = actx.createOscillator(), mo = actx.createOscillator(), mg = actx.createGain(), g = actx.createGain(), s0 = t + dt;
+      c.frequency.value = fq; mo.frequency.value = fq * 2; mg.gain.setValueAtTime(fq * 0.5, s0); mg.gain.exponentialRampToValueAtTime(fq * 0.01, s0 + 1.2);
+      mo.connect(mg); mg.connect(c.frequency);
+      g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, s0); g.gain.exponentialRampToValueAtTime(vv, s0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s0 + 4.5);
+      const d = this.out(this.bus, pan); c.connect(g); g.connect(d); const hs = actx.createGain(); hs.gain.value = 0.9; g.connect(hs); hs.connect(this.hall);
+      c.start(s0); mo.start(s0); c.stop(s0 + 4.6); mo.stop(s0 + 4.6);
+    });
+  },
   lead(S, m, t, v){
     const f = this.hz(m);
+    if (S.lead === 'glass'){ this.glass(m, t, 0.05 * v, (Math.random() - 0.5) * 0.6); return; }
     if (S.lead === 'bell'){ this.ep(m + 12, t, 1.6, 0.05 * v, 0.25, 0.6); return; }
     const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = pluckBuf(f, 0); g.gain.value = 0.12 * v;
     const d = this.out(this.bus, 0.18); s.connect(g); g.connect(d); const sg = actx.createGain(); sg.gain.value = 0.45; g.connect(sg); sg.connect(this.verb);
@@ -526,6 +545,19 @@ const bgm = {
   },
   chord(S, ch, t, beat, v){
     const vo = this.voicing(S, ch);
+    if (S.keys === 'air'){   // 空氣般的長音：每個和弦音加上高八度的泛音，慢慢浮上來、和下一個和弦交疊著淡出，帶一點點顫音
+      const len = beat * 8;
+      vo.concat(vo.slice(1, 3).map(m => m + 12)).forEach((m, k) => {
+        const o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
+        o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = this.hz(m); o2.frequency.value = this.hz(m); o2.detune.value = 5;
+        lfo.frequency.value = 0.2 + Math.random() * 0.3; lg.gain.value = 4; lfo.connect(lg); lg.connect(o.detune); lg.connect(o2.detune);
+        const vol = (k >= 4 ? 0.005 : 0.009) * v;
+        g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + len * 1.35);
+        const d = this.out(this.bus, ((k % 4) - 1.5) * 0.4); o.connect(g); o2.connect(g); g.connect(d); const hs = actx.createGain(); hs.gain.value = 0.7; g.connect(hs); hs.connect(this.hall);
+        [o, o2, lfo].forEach(x => { x.start(t); x.stop(t + len * 1.4); });
+      });
+      return;
+    }
     if (S.keys === 'ep'){
       vo.forEach((m, k) => this.ep(m, t + k * 0.012, beat * 6, 0.022 * v, (k - 1.5) * 0.25));
       if (S.swing) vo.slice(1).forEach((m, k) => this.ep(m, t + beat * 3 + S.swing * beat, beat * 2, 0.012 * v, (k - 1) * 0.25));   // 反拍再輕輕補一下
@@ -594,9 +626,15 @@ const bgm = {
         if (this.step === 3 && Math.random() < 0.18) this.frog(t);
         if (this.step === 0 && this.bar % 4 === 2 && Math.random() < 0.35) this.owl(t);
       }
+      if (S.ether && this.step === 0 && this.bar % 4 === 0){   // 低音持續音：根音和五度，四小節慢慢起伏
+        [0, 7].forEach((iv, k) => { const o = actx.createOscillator(), g = actx.createGain(), len = beat * 32;
+          o.frequency.value = this.hz(S.root - 24 + iv); g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((k ? 0.012 : 0.022) * v, t + len * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + len * 1.05);
+          o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + len * 1.1); });
+      }
+      if (S.ether && Math.random() < 0.05) this.glass(this.midi(S, 10 + Math.floor(Math.random() * 5)), t + Math.random() * beat, 0.012 * v, (Math.random() - 0.5) * 1.6);   // 遠處的風鈴
       if (this.step === 0){
         this.chord(S, ch, t, beat, v * (bar16 < 4 && this.bar < 16 ? 0.8 : 1));
-        this.bassNote(S.root - 24 + ch[0], t, beat * (S.bass === 'long' ? 7 : 3), v);
+        if (S.bass !== 'drone') this.bassNote(S.root - 24 + ch[0], t, beat * (S.bass === 'long' ? 7 : 3), v);
       }
       if (S.bass === 'pulse' && this.step === 4) this.bassNote(S.root - 24 + ch[(this.bar & 1) ? 2 : 0], t, beat * 2.5, v * 0.8);
       if (S.bass === 'pulse' && this.step === 7 && Math.random() < 0.4) this.bassNote(S.root - 24 + ch[1], t, beat * 0.9, v * 0.5);
@@ -607,7 +645,6 @@ const bgm = {
       if (S.brush && (this.step === 3 || this.step === 7)) this.noiseHit(t, 8000, 0.04, 0.006 * v, 0.2);
       if (S.kick && this.step % 4 === 0) this.kick(t, v);
       if (S.kick && (this.step === 4)) this.noiseHit(t, 1500, 0.12, 0.02 * v);   // 拍手
-      if (this.sc === 'room' && this.step === 6 && Math.random() < 0.3) this.ep(S.root + 24 + ch[1], t, 2.4, 0.01, 0.5, 0.8);   // 夜裡遠遠的鈴聲
       this.next += beat;
       if (++this.step >= 8){ this.step = 0; this.bar++; }
     }
