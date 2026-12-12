@@ -7317,24 +7317,56 @@ const makeBreedRoom = function(){
   const tunnelMat = new THREE.MeshBasicMaterial({ color:0x2a1a0e, transparent:true, opacity:0.75, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
 
   // ── 瓶壁：每瓶一張自己的木屑貼圖，上面畫出幼蟲一路鑽過的通道（越大鑽得越長越粗），最後是蛹室
-  const TW = 512, TH = 196, grainCv = {};   // 寬高比和瓶身展開後一樣，通道才不會被拉扁
+  const TW = 1024, TH = 392, TK = TW / 512, grainCv = {};   // 寬高比和瓶身展開後一樣；解析度加倍，顆粒、通道邊緣才看得清楚
+  const SR = R0 => seeded(R0);
+  // 木屑壁面：一層層壓實的紋理、粗細不一的木纖維和樹皮碎塊、底部比較濕比較深；菌絲瓶是一整片白色菌絲網；腐植土多了黑色碎屑和葉片
   function grainCanvas(k){
     if (grainCv[k]) return grainCv[k];
     const c = document.createElement('canvas'); c.width = TW; c.height = TH;
-    const g = c.getContext('2d'); g.fillStyle = FOODS[k].color; g.fillRect(0, 0, TW, TH);
-    for (let i = 0; i < 2600; i++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(40,25,10,.3)' : 'rgba(255,240,210,.2)'; g.fillRect(Math.random() * TW, Math.random() * TH, 2 + (Math.random() < 0.25 ? 2 : 0), 2); }
+    const g = c.getContext('2d'), rn = SR(k.length * 977 + 13), base = FOODS[k].color;
+    g.fillStyle = base; g.fillRect(0, 0, TW, TH);
+    // 一層層的壓實紋（裝瓶時一層一層壓進去）
+    for (let y = 0; y < TH;){ const h = (5 + rn() * 16) * TK, dark = rn() < 0.5; g.fillStyle = dark ? 'rgba(40,24,10,' + (0.03 + rn() * 0.07).toFixed(3) + ')' : 'rgba(255,240,215,' + (0.03 + rn() * 0.06).toFixed(3) + ')';
+      g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= TW; x += 32) g.lineTo(x, y + Math.sin(x * 0.011 + y) * 2.5 * TK); for (let x = TW; x >= 0; x -= 32) g.lineTo(x, y + h + Math.sin(x * 0.013 + y * 1.3) * 2.5 * TK); g.fill(); y += h; }
+    // 上面乾、下面濕：越往下越深
+    const vg = g.createLinearGradient(0, 0, 0, TH); vg.addColorStop(0, 'rgba(255,245,225,.10)'); vg.addColorStop(0.55, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(30,16,6,.28)'); g.fillStyle = vg; g.fillRect(0, 0, TW, TH);
+    // 細顆粒
+    for (let i = 0; i < 14000; i++){ const v = rn(); g.fillStyle = v < 0.45 ? 'rgba(35,20,8,' + (0.18 + rn() * 0.25).toFixed(2) + ')' : v < 0.9 ? 'rgba(255,238,205,' + (0.12 + rn() * 0.2).toFixed(2) + ')' : 'rgba(120,80,40,.5)'; const s = (1 + rn() * 1.6) * TK * 0.75; g.fillRect(rn() * TW, rn() * TH, s, s); }
+    // 木纖維：短短的細條，大多橫躺（被壓平）
+    g.lineCap = 'round';
+    for (let i = 0; i < (k === 'humus' ? 900 : 2200); i++){ const x = rn() * TW, y = rn() * TH, a = (rn() - 0.5) * (rn() < 0.7 ? 0.8 : 3), l = (3 + rn() * 9) * TK;
+      g.strokeStyle = rn() < 0.5 ? 'rgba(255,232,190,' + (0.18 + rn() * 0.25).toFixed(2) + ')' : 'rgba(60,36,16,' + (0.2 + rn() * 0.25).toFixed(2) + ')'; g.lineWidth = (0.6 + rn() * 1.1) * TK;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    // 樹皮碎塊：不規則的小多邊形，上緣亮、下緣暗
+    for (let i = 0; i < (k === 'fungus' ? 70 : 160); i++){ const x = rn() * TW, y = rn() * TH, r0 = (2 + rn() * 4.5) * TK, n = 5 + Math.floor(rn() * 3), pts = [];
+      for (let q = 0; q < n; q++){ const a = q / n * 6.283 + rn() * 0.6, rr = r0 * (0.6 + rn() * 0.5); pts.push([x + Math.cos(a) * rr * 1.4, y + Math.sin(a) * rr]); }
+      const poly = (dx, dy, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([px, py], q) => q ? g.lineTo(px + dx, py + dy) : g.moveTo(px + dx, py + dy)); g.fill(); };
+      poly(0, 1.2 * TK, 'rgba(25,14,5,.45)'); poly(0, -0.8 * TK, 'rgba(255,235,200,.3)'); poly(0, 0, k === 'humus' ? 'rgba(28,18,10,.9)' : rn() < 0.5 ? 'rgba(92,58,30,.85)' : 'rgba(140,96,54,.8)'); }
+    if (k === 'humus'){
+      for (let i = 0; i < 240; i++){ const x = rn() * TW, y = rn() * TH; g.fillStyle = rn() < 0.6 ? 'rgba(15,9,4,.75)' : 'rgba(150,90,40,.55)'; g.beginPath(); g.ellipse(x, y, (1.5 + rn() * 3) * TK, (1 + rn() * 2) * TK, rn() * 3, 0, 7); g.fill(); }   // 黑色腐植碎屑、半爛的葉片
+    }
     if (k === 'fungus'){
-      // 一團團的白色菌絲斑塊
-      for (let i = 0; i < 16; i++){ const x = Math.random() * TW, y = Math.random() * TH, rr = 12 + Math.random() * 26, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(250,246,234,.7)'); gr.addColorStop(1, 'rgba(250,246,234,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); } g.strokeStyle = 'rgba(255,255,250,.45)'; g.lineWidth = 2; for (let i = 0; i < 40; i++){ g.beginPath(); let x = Math.random() * TW, y = Math.random() * TH; g.moveTo(x, y); for (let s = 0; s < 4; s++){ x += (Math.random() - 0.5) * 34; y += (Math.random() - 0.5) * 24; g.lineTo(x, y); } g.stroke(); } }
+      // 菌絲：一大片白色的網，貼著瓶壁長得最密；中間夾著沒被包住的木屑
+      for (let i = 0; i < 46; i++){ const x = rn() * TW, y = rn() * TH, rr = (18 + rn() * 46) * TK, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(252,250,242,.82)'); gr.addColorStop(0.6, 'rgba(250,246,234,.42)'); gr.addColorStop(1, 'rgba(250,246,234,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
+      g.strokeStyle = 'rgba(255,255,250,.55)';
+      for (let i = 0; i < 520; i++){ let x = rn() * TW, y = rn() * TH, a = rn() * 6.28; g.lineWidth = (0.5 + rn() * 0.9) * TK; g.beginPath(); g.moveTo(x, y);
+        for (let s = 0; s < 5; s++){ a += (rn() - 0.5) * 1.2; x += Math.cos(a) * 5 * TK; y += Math.sin(a) * 5 * TK; g.lineTo(x, y); } g.stroke(); }
+      for (let i = 0; i < 1800; i++){ g.fillStyle = 'rgba(255,255,248,' + (0.3 + rn() * 0.4).toFixed(2) + ')'; g.fillRect(rn() * TW, rn() * TH, TK, TK); }
+    }
+    // 瓶壁上方的水珠（隔著玻璃看起來像一顆顆小亮點）
+    for (let i = 0; i < 70; i++){ const x = rn() * TW, y = rn() * TH * 0.14, r0 = (1 + rn() * 2.4) * TK;
+      g.fillStyle = 'rgba(20,12,4,.18)'; g.beginPath(); g.arc(x, y + r0 * 0.3, r0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(x - r0 * 0.3, y - r0 * 0.3, r0 * 0.45, 0, 7); g.fill(); }
     return grainCv[k] = c;
   }
   let dGrain = null;
   function depthGrain(){
     if (dGrain) return dGrain;
     const c = document.createElement('canvas'); c.width = TW; c.height = TH;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, TW, TH);
-    for (let i = 0; i < 2400; i++){ const v = 200 + Math.floor(Math.random() * 50); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(Math.random() * TW, Math.random() * TH, 2 + Math.random() * 4, 2 + Math.random() * 3); }
-    for (let i = 0; i < 40; i++){ const v = 150 + Math.floor(Math.random() * 40); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.beginPath(); g.arc(Math.random() * TW, Math.random() * TH, 2 + Math.random() * 3, 0, 7); g.fill(); }   // 小坑洞
+    const g = c.getContext('2d'), rn = SR(4242); g.fillStyle = '#fff'; g.fillRect(0, 0, TW, TH);
+    for (let i = 0; i < 90; i++){ const x = rn() * TW, y = rn() * TH, rr = (10 + rn() * 26) * TK, v = 205 + Math.floor(rn() * 30), gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',.8)'); gr.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2); }   // 大一點的高低起伏
+    for (let i = 0; i < 3600; i++){ const v = 196 + Math.floor(rn() * 56); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(rn() * TW, rn() * TH, (2 + rn() * 4) * TK * 0.8, (1.5 + rn() * 3) * TK * 0.8); }
+    for (let i = 0; i < 70; i++){ const v = 140 + Math.floor(rn() * 50); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.beginPath(); g.arc(rn() * TW, rn() * TH, (2 + rn() * 3) * TK, 0, 7); g.fill(); }   // 小坑洞
     return dGrain = c;
   }
   function seeded(s){ return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -7353,54 +7385,65 @@ const makeBreedRoom = function(){
   }
   const fracOf = (b, st) => Math.round((st === 'egg' ? 0 : st === 'l1' ? 0.12 + 0.23 * b.prog : st === 'l2' ? 0.35 + 0.3 * b.prog : st === 'l3' ? 0.65 + 0.35 * b.prog : 1) * 20) / 20;
   const CHAMBER = ['pre', 'pupa', 'adult', 'out'];
+  // 貼圖上一個像素等於多少公尺：瓶子是方的（把圓柱推成方形），越靠近側邊，同樣的角度拉得越寬
+  const PXW = u => { const th = (u - 0.5) * Math.PI * 2, c = Math.cos(Math.min(0.78, Math.abs(th))); return (TW / (Math.PI * 2)) * c * c / (R - 0.02); };
+  const PXH = TH / 1.05;
+  // 沿著路徑一顆一顆蓋章（每一點寬度可以不同、邊緣有一點抖動），比一條等寬線條自然
+  function stampPath(pts, widthAt, fn){
+    for (let k = 0; k < pts.length - 1; k++){
+      const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / (1.6 * TK)));
+      for (let q = 0; q < n; q++){ const t = q / n; fn(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, widthAt(k + t), k + t); }
+    }
+  }
   function drawJar(j, food, b, st, show){
-    const fr = show ? fracOf(b, st) : 0, w = show ? Math.round(28 * (CHAMBER.includes(st) ? 1 : stageScale(st)) * grubScale(b)) : 0;
+    const fr = show ? fracOf(b, st) : 0, w = show ? 28 * TK * (CHAMBER.includes(st) ? 1 : stageScale(st)) * grubScale(b) : 0;
     const dirt = show && STAGES[b.si].eats ? Math.round((1 - b.food.amt / 100) * 5) / 5 : 0;
-    const room = show && CHAMBER.includes(st), key = [food, fr, w, room, j.pathKey, dirt, st].join('|');
+    const room = show && CHAMBER.includes(st), ps = show ? 1.3 * Math.min(1.15, Math.max(0.85, grubScale(b))) : 1;
+    const key = [food, fr, Math.round(w), room, j.pathKey, dirt, st, ps.toFixed(2)].join('|');
     if (key === j.tex.key) return;
     j.tex.key = key;
-    const g = j.tex.c.getContext('2d'), P = j.path, n = Math.round(P.length * fr), xy = p => [p.u * TW, (1 - p.v) * TH];
+    const g = j.tex.c.getContext('2d'), P = j.path, n = Math.round(P.length * fr), xy = p => [p.u * TW, (1 - p.v) * TH], rn = seeded(j.n * 71 + 3);
     g.drawImage(grainCanvas(food), 0, 0);
-    // 深度圖：土面本身有細細的顆粒起伏
     const d = j.tex.d.getContext('2d');
     d.drawImage(depthGrain(), 0, 0);
-    const dline = (pts, lw, col) => { d.strokeStyle = col; d.lineWidth = lw; d.lineCap = d.lineJoin = 'round'; d.beginPath(); pts.forEach((p, k) => { const [x, y] = xy(p); if (k) d.lineTo(x, y); else d.moveTo(x, y); }); d.stroke(); };
-    const groove = (pts, lw) => { dline(pts, lw + 8, '#d2d2d2'); dline(pts, lw + 2, '#a2a2a2'); dline(pts, lw * 0.7, '#7a7a7a'); dline(pts, lw * 0.35, '#626262'); };
-    if (n > 1) groove(P.slice(0, n), w);
-    if (show && st === 'out'){ const c = P[j.chamI], ex = []; for (let k = 0; k <= 14; k++) ex.push({ u:c.u + Math.sin(k * 0.8) * 0.012, v:c.v + (0.97 - c.v) * k / 14 }); groove(ex, 30); }
-    if (show && st === 'egg'){
-      const [x, y] = xy(P[0]);
-      [[26, 30, '#bcbcbc'], [21, 25, '#7a7a7a'], [16, 20, '#4a4a4a']].forEach(([rx, ry, col]) => { d.fillStyle = col; d.beginPath(); d.ellipse(x, y, rx, ry, 0.5, 0, 7); d.fill(); });
-      g.fillStyle = 'rgba(46,29,16,.85)'; g.beginPath(); g.ellipse(x, y, 22, 26, 0.5, 0, 7); g.fill();
-    }
+    if (dirt){ g.fillStyle = 'rgba(42,26,12,' + (dirt * 0.45).toFixed(2) + ')'; g.fillRect(0, 0, TW, TH); }
+    const blob = (ctx, x, y, rx, ry, stops, oy) => { ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); const gr = ctx.createRadialGradient(0, (oy || 0) * rx, 0, 0, 0, rx); stops.forEach(([o, c]) => gr.addColorStop(o, c)); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore(); };
+    // ── 幼蟲吃出來的通道：前面（最近挖的）是空的、比較深；後面塞滿牠自己排出的糞便，顏色深、表面一粒一粒；剛開始的那段比較細（當時牠還小）
+    const tun = (pts, wd, tailFill) => {
+      const N = pts.length - 1, jit = pts.map(() => 0.88 + rn() * 0.24);
+      const wAt = t => wd * (0.5 + 0.5 * Math.pow(Math.min(1, t / Math.max(1, N)), 0.6)) * (jit[Math.floor(t)] + (jit[Math.min(N, Math.ceil(t))] - jit[Math.floor(t)]) * (t % 1));
+      const fresh = t => tailFill === 'open' ? true : tailFill ? t > N - 5 : false;
+      // 菌絲瓶：被吃掉的地方菌絲不見了，留下一大片褐色的「食痕」
+      if (food === 'fungus') stampPath(pts, wAt, (x, y, r) => blob(g, x, y, r * 1.6, r * 1.45, [[0, 'rgba(130,86,44,.18)'], [1, 'rgba(130,86,44,0)']]));
+      stampPath(pts, wAt, (x, y, r) => blob(g, x, y + r * 0.08, r * 0.62, r * 0.6, [[0.72, 'rgba(255,238,205,.22)'], [1, 'rgba(255,238,205,0)']]));   // 被身體壓實、比較亮的邊
+      stampPath(pts, wAt, (x, y, r, t) => blob(g, x, y, r * 0.5, r * 0.48, fresh(t) ? [[0, '#7a5230'], [0.55, '#3c2412'], [1, '#170c05']] : [[0, '#5a3a1e'], [0.7, '#3e2814'], [1, '#24150a']], fresh(t) ? 0.38 : 0.1));
+      // 塞在後段的糞便：一粒粒橢圓形
+      stampPath(pts, wAt, (x, y, r, t) => { if (fresh(t) || rn() < 0.45) return; const a = rn() * 6.28, rr = r * 0.32 * rn(); g.fillStyle = rn() < 0.5 ? 'rgba(20,11,4,.7)' : 'rgba(120,82,46,.55)'; g.beginPath(); g.ellipse(x + Math.cos(a) * rr, y + Math.sin(a) * rr, 1.6 * TK, 1.1 * TK, rn() * 3, 0, 7); g.fill(); });
+      // 深度：空的那段挖得深，塞滿的那段淺淺凹下去
+      stampPath(pts, wAt, (x, y, r, t) => blob(d, x, y, r * 0.62, r * 0.6, fresh(t) ? [[0, 'rgba(30,30,30,1)'], [0.6, 'rgba(90,90,90,1)'], [1, 'rgba(255,255,255,0)']] : [[0, 'rgba(165,165,165,1)'], [0.7, 'rgba(200,200,200,1)'], [1, 'rgba(255,255,255,0)']]));
+    };
+    if (n > 1) tun(P.slice(0, n).map(xy), w, !room);   // 化蛹之後通道全部塞滿，只剩蛹室是空的
+    // ── 蛹室：大小跟著蛹（長約 1.4 倍、高約 2 倍），內壁被幼蟲用身體和糞便抹得光滑，顏色比旁邊的木屑深；上方背光、底部受光
+    const chamber = (x, y, rx, ry) => {
+      blob(g, x, y, rx * 1.28, ry * 1.38, [[0.6, 'rgba(56,34,16,.6)'], [0.82, 'rgba(56,34,16,.35)'], [1, 'rgba(56,34,16,0)']]);   // 抹過的外圈牆
+      blob(g, x, y, rx * 1.08, ry * 1.1, [[0.86, 'rgba(255,232,196,.35)'], [1, 'rgba(255,232,196,0)']]);                     // 邊緣受光
+      blob(g, x, y, rx, ry, [[0, '#9a7048'], [0.45, '#6e4a28'], [0.8, '#3e2612'], [1, '#1c0f06']], 0.42);                     // 內壁：底部亮、頂部暗
+      g.save(); g.translate(x, y); g.scale(1, ry / rx);
+      g.strokeStyle = 'rgba(255,236,206,.35)'; g.lineWidth = 2 * TK; g.beginPath(); g.arc(0, 0, rx * 0.9, Math.PI * 0.18, Math.PI * 0.82); g.stroke();   // 光滑內壁的反光
+      g.strokeStyle = 'rgba(255,230,190,.10)'; g.lineWidth = TK; for (let q = 1; q < 4; q++){ g.beginPath(); g.arc(0, 0, rx * (0.9 - q * 0.17), Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }   // 抹壁留下的弧紋
+      g.restore();
+      blob(g, x, y + ry * 0.62, rx * 0.72, ry * 0.2, [[0, 'rgba(20,10,4,.5)'], [1, 'rgba(20,10,4,0)']]);                     // 蛹下面的影子
+      blob(d, x, y, rx * 1.06, ry * 1.08, [[0, '#2a2a2a'], [0.5, '#3a3a3a'], [0.8, '#808080'], [0.95, '#d4d4d4'], [1, 'rgba(255,255,255,0)']]);   // 平滑的碗狀凹陷
+      blob(d, x, y + ry * 0.7, rx * 0.7, ry * 0.25, [[0, 'rgba(60,60,60,.8)'], [1, 'rgba(60,60,60,0)']]);                    // 底部墊高一點
+    };
     if (room){
-      const [x, y] = xy(P[j.chamI]), del = (rx, ry, col) => { d.fillStyle = col; d.beginPath(); d.ellipse(x, y, rx, ry, 0, 0, 7); d.fill(); };
-      // 蛹室：又大又深、內壁光滑的橢圓空間（幼蟲用身體壓實了牆面）
-      del(100, 56, '#b0b0b0'); del(94, 51, '#6a6a6a'); del(88, 47, '#2a2a2a'); del(82, 43, '#080808'); del(74, 38, '#000');
-      d.fillStyle = 'rgba(40,40,40,1)'; d.beginPath(); d.ellipse(x, y + 33, 64, 8, 0, 0, 7); d.fill();   // 底部墊著一層壓實的木屑
+      const c = P[j.chamI], [x, y] = xy(c), rx = (0.2 * ps + 0.03) * PXW(c.u), ry = (0.085 * ps + 0.03) * PXH;
+      if (st === 'out'){ const ex = []; for (let k = 0; k <= 14; k++) ex.push(xy({ u:c.u + Math.sin(k * 0.8) * 0.01, v:c.v + (1.03 - c.v) * k / 14 })); tun(ex, ry * 1.5, 'open'); }   // 成蟲往上挖出去的出口
+      chamber(x, y, rx, ry);
     }
-    d.fillStyle = '#fff'; d.fillRect(0, 0, TW, 3); d.fillRect(0, TH - 3, TW, 3);   // 上下邊緣貼齊，土和瓶蓋、瓶底之間不會有縫
+    if (show && st === 'egg'){ const [x, y] = xy(P[0]); chamber(x, y, 0.07 * PXW(P[0].u), 0.06 * PXH); }   // 母蟲挖的小卵室
+    d.fillStyle = '#fff'; d.fillRect(0, 0, TW, 3 * TK); d.fillRect(0, TH - 3 * TK, TW, 3 * TK);   // 上下邊緣貼齊，土和瓶蓋、瓶底之間不會有縫
     j.tex.dt.needsUpdate = true;
-    if (dirt){ g.fillStyle = 'rgba(42,26,12,' + (dirt * 0.5).toFixed(2) + ')'; g.fillRect(0, 0, TW, TH); }
-    if (n > 1){
-      const line = (col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.slice(0, n).forEach((p, k) => { const [x, y] = xy(p); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); };
-      line('rgba(255,236,200,.4)', w + 6); line('#2e1d10', w); line('rgba(84,56,32,.9)', w * 0.4);
-    }
-    if (show && st === 'out'){
-      // 成蟲從蛹室往上挖出去的出口
-      const c = P[j.chamI], ex = []; for (let k = 0; k <= 14; k++) ex.push({ u:c.u + Math.sin(k * 0.8) * 0.012, v:c.v + (1.03 - c.v) * k / 14 });
-      [['rgba(255,236,200,.4)', 40], ['#2e1d10', 34], ['rgba(84,56,32,.9)', 14]].forEach(([col, lw]) => { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = 'round'; g.beginPath(); ex.forEach((p, k) => { const [x, y] = xy(p); if (k) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); });
-    }
-    if (room){
-      const [x, y] = xy(P[j.chamI]), ell = (rx, ry, dy, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y + dy, rx, ry, 0, 0, 7); g.fill(); };
-      ell(104, 60, 0, 'rgba(255,236,200,.4)');   // 邊緣受光
-      const wall = g.createRadialGradient(x, y - 10, 8, x, y, 98);
-      wall.addColorStop(0, '#7a5532'); wall.addColorStop(0.55, '#5e3f22'); wall.addColorStop(0.85, '#432a14'); wall.addColorStop(1, '#2e1c0c');
-      g.fillStyle = wall; g.beginPath(); g.ellipse(x, y, 96, 54, 0, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(255,230,190,.12)'; g.lineWidth = 2;   // 內壁被壓出來的弧線
-      for (let q = 0; q < 5; q++){ g.beginPath(); g.ellipse(x, y, 80 - q * 9, 44 - q * 5, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-      ell(66, 9, 33, 'rgba(120,84,48,.9)'); ell(50, 8, 24, 'rgba(18,10,4,.45)');   // 底部的木屑墊、蛹下面的影子
-    }
     j.tex.t.needsUpdate = true;
   }
 
@@ -7427,7 +7470,7 @@ const makeBreedRoom = function(){
     tex.d = document.createElement('canvas'); tex.d.width = TW; tex.d.height = TH; tex.dt = new THREE.CanvasTexture(tex.d);   // 深度圖：白＝貼著玻璃的土，黑＝挖進去的通道
     // thetaStart = π：貼圖正中央剛好朝向鏡頭
     // 土是立體的：用深度圖把通道和蛹室真的往裡面壓，平面著色讓凹槽有明暗
-    const mat = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 1, 160, 64, false, Math.PI, Math.PI * 2)), [new THREE.MeshStandardMaterial({ map:tex.t, roughness:1, flatShading:true, displacementMap:tex.dt, displacementScale:DIG, displacementBias:-DIG }), matMats.wood, matMats.wood]); g.add(mat);
+    const mat = new THREE.Mesh(squarify(new THREE.CylinderGeometry(R - 0.02, R - 0.02, 1, 288, 110, false, Math.PI, Math.PI * 2)), [new THREE.MeshStandardMaterial({ map:tex.t, roughness:1, flatShading:true, displacementMap:tex.dt, displacementScale:DIG, displacementBias:-DIG }), matMats.wood, matMats.wood]); g.add(mat);
     const top = new THREE.Mesh(topGeo(), topMats.wood.clone()); top.rotation.x = -Math.PI / 2; g.add(top);
     const frass = new THREE.InstancedMesh(frassGeo, frassMat, 40), o = new THREE.Object3D();
     for (let k = 0; k < 40; k++){ const a = rnd(-1.1, 1.1); o.position.set(Math.sin(a) * (R - 0.012) * SQF(a), rnd(0.08, FULL - 0.06), Math.cos(a) * (R - 0.012) * SQF(a)); o.updateMatrix(); frass.setMatrixAt(k, o.matrix); }
@@ -8398,7 +8441,7 @@ const makeBreedRoom = function(){
     const pk = j.n + ':' + (b ? b.code : '');
     if (j.pathKey !== pk){ let s = j.n * 131 + 7; for (const ch of (b ? b.code : '')) s = s * 31 + ch.charCodeAt(0); j.pathKey = pk; j.path = makePath(s); j.chamI = j.path.reduce((m, p, k, a) => p.v < a[m].v ? k : m, Math.floor(j.path.length * 0.4));
       // 蛹室要整個放得進瓶子：把蛹室那一點和旁邊幾點往上抬，通道平順地接過去
-      for (let k = Math.max(0, j.chamI - 4); k <= Math.min(j.path.length - 1, j.chamI + 4); k++) j.path[k].v = Math.max(j.path[k].v, 0.38 - Math.abs(k - j.chamI) * 0.035);
+      for (let k = Math.max(0, j.chamI - 4); k <= Math.min(j.path.length - 1, j.chamI + 4); k++) { j.path[k].v = Math.max(j.path[k].v, 0.38 - Math.abs(k - j.chamI) * 0.035); j.path[k].u = 0.5 + (j.path[k].u - 0.5) * Math.min(1, 0.3 + Math.abs(k - j.chamI) * 0.17); }   // 蛹室拉到正面中間，不會卡在瓶子轉角
     }
     drawJar(j, food, b, st, !!b && !mine);
     j.frass.count = b && STAGES[b.si].eats && !mine ? Math.round((1 - amt / 100) * 40) : 0;
