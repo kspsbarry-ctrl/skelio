@@ -1512,6 +1512,14 @@ function srSay(text){
   clearTimeout(sayT); el.textContent = '';
   sayT = setTimeout(() => { el.textContent = text; }, 60);
 }
+// 可以安裝成 App 的瀏覽器：設定選單多一顆「加到主畫面」
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = document.getElementById('installBtn'); if (b) b.hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; const b = document.getElementById('installBtn'); if (b) b.hidden = true; toast('已加到主畫面'); });
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#installBtn') || !installEvt) return; installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; e.target.closest('#installBtn').hidden = true; }); });
+// 網路斷線／恢復：提醒一下，模型可能載不出來
+addEventListener('offline', () => toast('目前離線：看過的標本還能看，新的模型要等網路恢復', 3600));
+addEventListener('online', () => toast('網路恢復了', 1800));
 function toast(text, ms){
   toastQueue.push([text, ms || 2400]);
   if (!toasting) nextToast();

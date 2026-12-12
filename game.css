@@ -2588,3 +2588,9 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
     #taskList .ser b, #seriesList .ser b{ font-size:14px !important; }
     #taskList .ser .ico{ width:20px !important; height:20px !important; }
   }
+
+  /* ── 觸控細節：挖土、拖曳時不會觸發下拉重新整理；長按按鈕不會跳出選字／選單 ── */
+  html, body{ overscroll-behavior:none; }
+  button, .btn, .tool, .card, .pull, .pull10{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  canvas{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  html body .setmenu .tool[hidden]{ display:none !important; }
