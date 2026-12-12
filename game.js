@@ -31,7 +31,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '本週主題':'This week', '機率提高':'boosted', '開箱紀錄':'Pull history', '抽到什麼':'What you get', '稀有度與保底':'Rarity & pity', '異色與卵':'Shinies & eggs', '長期目標':'Long-term',
     '未收集':'Not owned', '尚未發現':'Not found yet', '？？？':'???', '今天的勝場獎勵拿完了':'No more win rewards today', '平手':'Draw', '判定勝！':'Win on points!', '推下去了！':'Pushed off!', '被推下去了…':'Pushed off…', '判定輸了':'Lost on points',
     '繼續撥開泥土':'Keep brushing the soil', '看到蛹室了':'Pupal chamber in sight', '快挖開了！':'Almost there!', '標本埋在土裡':'The specimen is buried',
-    '產地':'Origin', '持有':'Owned', '等級':'Rarity', '收藏':'Level', '學名':'Latin', '已滿級':'Max level', '體長與產地':'size & origin', '標本介紹':'specimen notes', '金框圖鑑卡':'gold card', '滿級光效':'max-level glow',
+    '成蟲展示缸 ›':'Display tank ›', '放果凍':'Add jelly', '今天餵過了':'Fed today', '‹ 回層架':'‹ Shelf', '牆面顏色':'Wall colour', '買過的可以隨時換':'switch any time once bought', '使用中':'In use', '換上':'Use', '鼠尾草綠':'Sage', '奶茶米':'Latte', '霧藍':'Mist blue', '乾燥玫瑰':'Dusty rose', '深林':'Forest', '產地':'Origin', '持有':'Owned', '等級':'Rarity', '收藏':'Level', '學名':'Latin', '已滿級':'Max level', '體長與產地':'size & origin', '標本介紹':'specimen notes', '金框圖鑑卡':'gold card', '滿級光效':'max-level glow',
     '再抽到會換成孢子':'duplicates turn into spores', '未收集':'Not owned', '拖曳移位':'drag to move', '貼兩下歸位':'double-tap to reset', '點兩下歸位':'double-tap to reset',
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
@@ -6223,6 +6223,16 @@ const BREED_TOOLS = {
   thermo: { name:'恆溫墊',     cost:200, color:'#e0915a', desc:'溫度飄得比較慢，少調幾次', use:'墊在瓶子底下，溫度不容易亂飄。' },
   lamp:   { name:'生長燈',     cost:300, color:'#e8c95a', desc:'所有瓶子長得快 25%', use:'掛在牆架下面，三個瓶子都長得比較快。' }
 };
+// 飼育室的牆面顏色：用孢子買，買過的可以隨時換回來
+const WALL_THEMES = {
+  sage:  { name:'鼠尾草綠', cost:0,   wall:'#c3d1a2', wains:0x9fb27c, strip:0x95a876 },
+  cream: { name:'奶茶米',   cost:150, wall:'#e6d6b6', wains:0xb89a72, strip:0xa98c66 },
+  mist:  { name:'霧藍',     cost:150, wall:'#bccbd6', wains:0x7f97a6, strip:0x7590a0 },
+  rose:  { name:'乾燥玫瑰', cost:200, wall:'#ddbfb2', wains:0xa8786a, strip:0x9a6e60 },
+  forest:{ name:'深林',     cost:250, wall:'#8fa486', wains:0x56704f, strip:0x4d6547 }
+};
+const wallNow = () => WALL_THEMES[save.roomWall] ? save.roomWall : 'sage';
+const wallOwn = k => k === 'sage' || !!(save.walls && save.walls[k]);
 function buyTool(k){
   const tl = BREED_TOOLS[k];
   if (hasTool(k)){ toast(tl.name + '已經在用了', 1600); return false; }
@@ -6942,6 +6952,10 @@ function renderBreed(){
     return '<button class="food' + (own ? ' on' : '') + '" type="button" data-tool="' + k + '" style="--fc:' + t.color + '"' + (own ? ' aria-disabled="true"' : '') + '><i></i>' + t.name
       + '<small>' + t.desc + '</small><b class="tb-price">' + (own ? '已擁有' : t.cost + ' 孢子') + '</b></button>';
   }).join('') + '</div>';
+  html += '<div class="m-sec">牆面顏色<small style="font-weight:400;color:var(--mute);margin-left:6px">買過的可以隨時換</small></div><div class="walls">' + Object.keys(WALL_THEMES).map(k => {
+    const t = WALL_THEMES[k], own = wallOwn(k), cur = wallNow() === k;
+    return '<button class="wall-sw' + (cur ? ' on' : '') + '" type="button" data-wall="' + k + '" style="--wc:' + t.wall + ';--wd:#' + t.wains.toString(16).padStart(6, '0') + '" aria-pressed="' + cur + '"><i></i>' + t.name + '<small>' + (cur ? '使用中' : own ? '換上' : t.cost + ' 孢子') + '</small></button>';
+  }).join('') + '</div>';
   if (save.breed.raised.length){
     html += '<div class="m-sec">飼育紀錄</div><ul class="raised">' + save.breed.raised.slice(0, 8).map(r => {
       const s = specByCode(r.code), best = save.breed.best[r.code] === r.mm;
@@ -7037,7 +7051,10 @@ const makeBreedRoom = function(){
   const spot = new THREE.SpotLight(0xffc883, 0, 14, 0.72, 0.7, 1); spot.position.set(4.0, 1.85, -0.3); spot.target.position.set(-1.1, 0.4, 0.3); sc.add(spot, spot.target);
 
   // ── 房間：牆、窗、層架、檯燈
-  const wallTex = (function(){ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#c3d1a2'; g.fillRect(0, 0, 128, 128); for (let k = 0; k < 60; k++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(120,140,90,.05)' : 'rgba(255,255,240,.06)'; g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 14, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
+  const wallC = document.createElement('canvas'); wallC.width = wallC.height = 128;
+  const wallTex = new THREE.CanvasTexture(wallC); wallTex.encoding = THREE.sRGBEncoding; wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(5, 3);
+  function paintWallTex(hex){ const g = wallC.getContext('2d'); g.fillStyle = hex; g.fillRect(0, 0, 128, 128); const rn = seededW(7); for (let k = 0; k < 60; k++){ g.fillStyle = rn() < 0.5 ? 'rgba(90,100,70,.06)' : 'rgba(255,255,240,.07)'; g.beginPath(); g.arc(rn() * 128, rn() * 128, 6 + rn() * 14, 0, 7); g.fill(); } wallTex.needsUpdate = true; }
+  function seededW(s){ return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(22, 12), new THREE.MeshStandardMaterial({ map:wallTex, roughness:1 })); wall.position.set(0, 2.5, -1.1); sc.add(wall);
   const floorM = new THREE.Mesh(new THREE.PlaneGeometry(22, 8), M(0xc9b48c)); floorM.rotation.x = -Math.PI / 2; floorM.position.set(0, -2.6, 2); sc.add(floorM);
   const win = new THREE.Group(); win.position.set(-4.3, 2.4, -1.05); sc.add(win);
@@ -7075,7 +7092,10 @@ const makeBreedRoom = function(){
   // 層架下方的護牆板和腰線，牆面才不會空一大片
   const wains = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.4), M(0x9fb27c)); wains.position.set(0, -1.45, -1.08); sc.add(wains);
   const rail = new THREE.Mesh(new THREE.BoxGeometry(22, 0.08, 0.06), M(0xd2b384)); rail.position.set(0, -0.25, -1.05); sc.add(rail);
-  for (let x = -10; x <= 10; x += 1.1){ const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.3, 0.02), M(0x95a876)); s.position.set(x, -1.45, -1.07); sc.add(s); }
+  const stripM = M(0x95a876);
+  for (let x = -10; x <= 10; x += 1.1){ const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.3, 0.02), stripM); s.position.set(x, -1.45, -1.07); sc.add(s); }
+  function paintRoom(){ const t = WALL_THEMES[wallNow()]; paintWallTex(t.wall); wains.material.color.copy(L(t.wains)); stripM.color.copy(L(t.strip)); }
+  paintRoom();
   const plank = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.16, 1.5), woodM); plank.position.set(-0.8, -0.08, -0.25); sc.add(plank);
   const lip = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.1, 0.06), woodD); lip.position.set(-0.8, -0.12, 0.5); sc.add(lip);
   [-5.6, 3.9].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 1.2), woodD); br.position.set(x, -0.76, -0.4); sc.add(br); });
@@ -8045,6 +8065,159 @@ const makeBreedRoom = function(){
     [-1, 1].forEach(s => [-1, 1].forEach(t => { const po = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.52, 0.05), woodD); po.position.set(s * 0.37, 0.26, t * 0.25); crate.add(po); }));
     for (let k = 0; k < 4; k++){ const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.14, 10), new THREE.MeshStandardMaterial({ color:L(0xe8f0f0), transparent:true, opacity:0.6, roughness:0.2 })); cup.position.set(-0.22 + k * 0.15, 0.5 + (k % 2) * 0.03, 0); crate.add(cup); }
   }
+  // ── 展示區：檯燈右邊多一個矮櫃和一座大玻璃缸，飼育室養大的成蟲住在裡面走來走去；每天可以放一次果凍
+  const SHX = 7.7, SHB = { x0:6.62, x1:8.78, z0:-0.78, z1:0.12 }, SHY = 0.24;
+  const showRoot = new THREE.Group(); sc.add(showRoot);
+  {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.6, 1.3), woodM); cab.position.set(SHX, -1.32, -0.4); showRoot.add(cab);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.1, 1.45), woodD); top.position.set(SHX, 0.0, -0.38); showRoot.add(top);
+    [-0.88, 0.88].forEach(dx => { const d = new THREE.Mesh(new THREE.BoxGeometry(1.66, 2.2, 0.04), M(0xb98552)); d.position.set(SHX + dx, -1.3, 0.27); showRoot.add(d);
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x3c2a18)); k.position.set(SHX + dx - Math.sign(dx) * 0.7, -0.9, 0.31); showRoot.add(k); });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.18, 1.06), grainMat()); base.position.set(SHX, 0.14, -0.33); showRoot.add(base);
+    const glass = new THREE.MeshStandardMaterial({ color:0xeef6f2, transparent:true, opacity:0.13, roughness:0.05, metalness:0, depthWrite:false, side:THREE.DoubleSide });
+    [[0, 0.62, 0.21, 2.4, 1.15, 0], [0, 0.62, -0.87, 2.4, 1.15, 0], [-1.2, 0.62, -0.33, 1.08, 1.15, Math.PI / 2], [1.2, 0.62, -0.33, 1.08, 1.15, Math.PI / 2]]
+      .forEach(([x, y, z, w, h, ry]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass); p.position.set(SHX + x, y, z); p.rotation.y = ry; p.renderOrder = 3; showRoot.add(p); });
+    const fm = M(0x2e2a22, { roughness:0.5, metalness:0.3 });
+    [[-1.2, 0.21], [1.2, 0.21], [-1.2, -0.87], [1.2, -0.87]].forEach(([x, z]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.17, 0.04), fm); b.position.set(SHX + x, 0.62, z); showRoot.add(b); });
+    [0.05, 1.2].forEach(y => { [0.21, -0.87].forEach(z => { const b = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.04, 0.04), fm); b.position.set(SHX, y, z); showRoot.add(b); });
+      [-1.2, 1.2].forEach(x => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 1.12), fm); b.position.set(SHX + x, y, -0.33); showRoot.add(b); }); });
+    const meshC = document.createElement('canvas'); meshC.width = meshC.height = 32; { const g = meshC.getContext('2d'); g.strokeStyle = 'rgba(40,36,30,.55)'; g.lineWidth = 2; for (let k = 0; k <= 32; k += 8){ g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 32); g.moveTo(0, k); g.lineTo(32, k); g.stroke(); } }
+    const meshT = new THREE.CanvasTexture(meshC); meshT.wrapS = meshT.wrapT = THREE.RepeatWrapping; meshT.repeat.set(18, 8);
+    const lid = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.08), new THREE.MeshBasicMaterial({ map:meshT, transparent:true, depthWrite:false })); lid.rotation.x = -Math.PI / 2; lid.position.set(SHX, 1.21, -0.33); showRoot.add(lid);
+    // 缸裡的佈置：倒木、落葉、苔蘚石頭
+    propAt(showRoot, 'arenalog', 1.2, SHX + 0.3, SHY - 0.04, -0.62, 0.12, 0.3);
+    propAt(showRoot, 'shrooms', 0.32, SHX - 0.62, SHY - 0.02, -0.08, 0.3);
+    propAt(showRoot, 'leaves', 0.9, SHX - 0.6, SHY - 0.03, -0.6, 0.8);
+    propAt(showRoot, 'rock1', 0.38, SHX - 0.95, SHY - 0.02, -0.12, 0.4);
+    propAt(showRoot, 'fern', 0.55, SHX + 0.98, SHY - 0.02, -0.68, 0);
+    // 展示缸的名牌
+    const plC = document.createElement('canvas'); plC.width = 256; plC.height = 64;
+    const plT = new THREE.CanvasTexture(plC); plT.encoding = THREE.sRGBEncoding;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.225), new THREE.MeshStandardMaterial({ map:plT, roughness:0.8 })); plate.position.set(SHX, -0.18, 0.31); showRoot.add(plate);
+    showRoot.userData.plate = (n) => { const g = plC.getContext('2d'); g.fillStyle = '#e8d8b0'; g.fillRect(0, 0, 256, 64); g.strokeStyle = '#6e4a2c'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 58);
+      g.fillStyle = '#3a2808'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((LANG_EN ? 'Display tank · ' : '成蟲展示缸 · ') + n + (LANG_EN ? '' : ' 隻'), 128, 33); plT.needsUpdate = true; };
+    // 牆上一幅「飼育證書」：養出幾隻、最大的一隻
+    const ceC = document.createElement('canvas'); ceC.width = 160; ceC.height = 200;
+    const ceT = new THREE.CanvasTexture(ceC); ceT.encoding = THREE.sRGBEncoding;
+    const cert = new THREE.Group(); cert.position.set(SHX - 2.25, 1.15, -1.05); showRoot.add(cert);
+    cert.add(new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.06, 0.05), woodD));
+    const cp = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.94), new THREE.MeshStandardMaterial({ map:ceT, roughness:1 })); cp.position.z = 0.03; cert.add(cp);
+    showRoot.userData.cert = () => { const g = ceC.getContext('2d'), R2 = save.breed.raised, best = R2.reduce((a, r) => (!a || r.mm > a.mm ? r : a), null), s = best && specByCode(best.code);
+      g.fillStyle = '#fbf3dc'; g.fillRect(0, 0, 160, 200); g.strokeStyle = '#c9a24a'; g.lineWidth = 5; g.strokeRect(8, 8, 144, 184);
+      g.fillStyle = '#6e4a2c'; g.textAlign = 'center'; g.font = 'bold 17px sans-serif'; g.fillText(LANG_EN ? 'BREEDER' : '飼育證書', 80, 40);
+      g.font = '13px sans-serif'; g.fillStyle = '#3a2808'; g.fillText((LANG_EN ? 'Raised: ' : '養大 ') + R2.length + (LANG_EN ? '' : ' 隻'), 80, 78);
+      g.fillText((LANG_EN ? 'Generations: ' : '最高代數 ') + (R2.reduce((a, r) => Math.max(a, r.gen || 1), 0) || 0), 80, 100);
+      if (best){ g.fillText(LANG_EN ? 'Biggest' : '最大的一隻', 80, 128); g.font = 'bold 20px sans-serif'; g.fillStyle = '#b5651d'; g.fillText(best.mm.toFixed(1) + ' mm', 80, 154); g.font = '11px sans-serif'; g.fillStyle = '#6e5a3a'; g.fillText(s ? (LANG_EN ? '' : s.short || s.name) : '', 80, 174); }
+      g.fillStyle = '#c0442a'; g.beginPath(); g.arc(130, 170, 12, 0, 7); g.fill(); ceT.needsUpdate = true; };
+    // 地上一塊小地毯和一張木凳，櫃子旁邊不會空空的
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), M(0xb8a06a)); rug.rotation.x = -Math.PI / 2; rug.scale.set(1.6, 0.8, 1); rug.position.set(SHX - 0.2, -2.59, 1.6); showRoot.add(rug);
+    const stool = new THREE.Group(); stool.position.set(SHX + 2.4, -2.6, 0.6); showRoot.add(stool);
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), woodM); seat.position.y = 1.0; stool.add(seat);
+    for (let k = 0; k < 3; k++){ const a = k * 2.094, l = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 6), woodD); l.position.set(Math.cos(a) * 0.28, 0.5, Math.sin(a) * 0.28); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); stool.add(l); }
+    propAt(stool, 'potplant', 0, 0, 1.05, 0, 0.4, 0.75);
+  }
+  function grainMat(){ return new THREE.MeshStandardMaterial({ map:grainTex('#5a3d24', false), roughness:1 }); }
+  // 果凍杯：放下去之後甲蟲會慢慢走過去吃
+  const jellyCup = new THREE.Group(); jellyCup.position.set(SHX - 0.15, SHY, -0.2); jellyCup.visible = false; showRoot.add(jellyCup);
+  { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.07, 12), new THREE.MeshStandardMaterial({ color:L(0xf0f0e8), transparent:true, opacity:0.75, roughness:0.2 })); c.position.y = 0.035; jellyCup.add(c);
+    const j = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.02, 12), new THREE.MeshStandardMaterial({ color:L(0xe0782a), roughness:0.25, emissive:L(0x401800), emissiveIntensity:0.4 })); j.position.y = 0.074; jellyCup.add(j); jellyCup.userData.top = j; }
+  let showBugs = [], showKey = '', jellyT = 0;
+  const showPick = () => {   // 最多住 5 隻：先放最大的，同一種不超過 2 隻
+    const out = [], cnt = {};
+    save.breed.raised.filter(r => !r.bad).sort((a, b) => b.mm - a.mm).forEach(r => { if (out.length < 5 && (cnt[r.code] || 0) < 2){ cnt[r.code] = (cnt[r.code] || 0) + 1; out.push(r); } });
+    return out;
+  };
+  const sRnd = (a, b) => a + Math.random() * (b - a);
+  function syncShow(){
+    const list = showPick(), key = list.map(r => r.code + r.mm).join('|');
+    showRoot.userData.plate(list.length); showRoot.userData.cert();
+    if (key === showKey) return;
+    showKey = key;
+    showBugs.forEach(b => showRoot.remove(b.holder)); showBugs = [];
+    list.forEach((r, n) => {
+      const spec = specByCode(r.code); if (!spec || !spec.model) return;
+      const holder = new THREE.Group(), bug = { r, holder, x:sRnd(SHB.x0 + 0.2, SHB.x1 - 0.2), z:sRnd(SHB.z0 + 0.15, SHB.z1 - 0.1), a:Math.random() * 6.28, tx:0, tz:0, wait:sRnd(0.5, 3), sp:sRnd(0.09, 0.14), half:0.2, model:null };
+      bug.tx = bug.x; bug.tz = bug.z;
+      holder.position.set(bug.x, SHY, bug.z); showRoot.add(holder); showBugs.push(bug);
+      loadLite(spec.model).then(g => {
+        if (!showBugs.includes(bug)) return;
+        const d = g.userData.dims, alongX = d.x >= d.z, len = alongX ? d.x : d.z;
+        g.rotation.y = alongX ? 0 : Math.PI / 2;
+        const k = (0.3 + Math.min(1.5, r.mm / 100) * 0.42) / len; g.scale.setScalar(k); bug.half = len * k / 2;
+        if (r.sh != null && SHINY_TINTS[r.sh]) g.traverse(o => { if (o.isMesh && o.material && o.material.color){ o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(SHINY_TINTS[r.sh][1]), 0.35); } });
+        g.traverse(o => { if (o.isMesh){ o.frustumCulled = true; o.userData.bug = bug; } });
+        bug.model = g; holder.add(g);
+      }).catch(() => {});
+    });
+  }
+  function tickShow(dt){
+    const vis = camLook.x > 3.2 || mode === 'show';
+    showRoot.visible = vis;
+    if (!vis) return;
+    if (jellyT > 0){ jellyT -= dt; jellyCup.userData.top.scale.y = Math.max(0.15, jellyT / 90); if (jellyT <= 0) jellyCup.visible = false; }
+    showBugs.forEach((b, n) => {
+      if (!b.model) return;
+      const jx = jellyCup.position.x, jz = jellyCup.position.z;
+      if (jellyT > 0 && !b.fed){ const an = n * 1.3; b.tx = jx + Math.cos(an) * (b.half + 0.08); b.tz = jz + Math.sin(an) * (b.half + 0.08) * 0.7; b.wait = 0; b.goJelly = true; }
+      const dx = b.tx - b.x, dz = b.tz - b.z, dist = Math.hypot(dx, dz);
+      if (dist > 0.03){
+        const want = Math.atan2(-dz, dx); let da = ((want - b.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        b.a += Math.max(-dt * 1.6, Math.min(dt * 1.6, da));
+        if (Math.abs(da) < 0.9){ const s = b.sp * dt * (reduce ? 0.5 : 1); b.x += Math.cos(b.a) * s; b.z -= Math.sin(b.a) * s; }
+        b.model.position.y = Math.abs(Math.sin(T * 9 + n)) * 0.006;
+        b.model.rotation.z = Math.sin(T * 9 + n) * 0.02;
+      } else {
+        b.model.position.y = 0; b.model.rotation.z = 0;
+        if (b.goJelly && jellyT > 0){ b.fed = true; b.eat = 6; }
+        if (b.eat > 0){ b.eat -= dt; b.model.rotation.z = -0.06 - Math.abs(Math.sin(T * 5 + n)) * 0.05; const want = Math.atan2(-(jz - b.z), jx - b.x); b.a += (((want - b.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 3); }
+        else if ((b.wait -= dt) <= 0){ b.goJelly = false; b.tx = sRnd(SHB.x0 + b.half, SHB.x1 - b.half); b.tz = sRnd(SHB.z0 + b.half * 0.6, SHB.z1 - b.half * 0.6); b.wait = sRnd(2, 7); }
+      }
+      // 不要互相穿過去：靠太近就往旁邊推一點
+      showBugs.forEach(o => { if (o === b || !o.model) return; const ex = b.x - o.x, ez = b.z - o.z, d2 = Math.hypot(ex, ez), mn = (b.half + o.half) * 0.8; if (d2 > 1e-4 && d2 < mn){ b.x += ex / d2 * (mn - d2) * 0.5; b.z += ez / d2 * (mn - d2) * 0.5; } });
+      b.x = Math.max(SHB.x0 + b.half * 0.7, Math.min(SHB.x1 - b.half * 0.7, b.x)); b.z = Math.max(SHB.z0 + b.half * 0.5, Math.min(SHB.z1 - b.half * 0.5, b.z));
+      b.holder.position.set(b.x, SHY, b.z); b.holder.rotation.y = b.a;
+    });
+  }
+  function showHit(e){
+    hitJar(e);
+    const h = ray.intersectObjects(showBugs.filter(b => b.model).map(b => b.model), true)[0];
+    return h ? h.object.userData.bug : null;
+  }
+  function showMode(){
+    if (busy) return;
+    mode = 'show'; gearSel = ''; setGoal(); syncShow();
+    breedModal.classList.remove('on'); breedModal.setAttribute('aria-hidden', 'true'); fitKey = '';
+    $('brBack').hidden = false;
+    const n = showBugs.length;
+    tip(n ? '這 ' + n + ' 隻是你親手養大的。點一隻看牠的紀錄' + (save.showFed !== dayStr(0) ? ' · 今天還沒放果凍' : '') : '養大的成蟲會住進這座展示缸。先在層架上養出第一隻吧');
+    renderTools();
+  }
+  function feedShow(){
+    if (!showBugs.length){ sfx.wrong(); tip('缸裡還沒有甲蟲'); return; }
+    if (save.showFed === dayStr(0)){ tip('今天已經餵過了，果凍吃不完會發酸。明天再來'); return; }
+    save.showFed = dayStr(0); jellyT = 90; jellyCup.visible = true; jellyCup.userData.top.scale.y = 1; showBugs.forEach(b => { b.fed = false; b.eat = 0; });
+    addSpores(10 + showBugs.length * 4); persist(); sfx.up(); buzz(10);
+    tip('放了一顆果凍，牠們聞到味道慢慢爬過去 · +' + (10 + showBugs.length * 4) + ' 孢子');
+    renderTools();
+  }
+  // ── 小小的生活感：白天窗邊光束裡飄著灰塵，晚上有兩隻小蛾繞著檯燈飛
+  const MOTE_N = 26, moteGeo = new THREE.BufferGeometry(), moteP = new Float32Array(MOTE_N * 3);
+  for (let k = 0; k < MOTE_N; k++){ moteP[k * 3] = sRnd(-3.9, -2.1); moteP[k * 3 + 1] = sRnd(0.1, 2.8); moteP[k * 3 + 2] = sRnd(-0.7, 0.3); }
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(moteP, 3));
+  const moteMat = new THREE.PointsMaterial({ color:0xfff4d0, size:0.03, transparent:true, opacity:0, depthWrite:false, toneMapped:false });
+  const motes = new THREE.Points(moteGeo, moteMat); motes.renderOrder = 5; sc.add(motes);
+  const mothWing = new THREE.MeshStandardMaterial({ color:L(0xd8ccb0), roughness:1, side:THREE.DoubleSide, emissive:L(0x403020), emissiveIntensity:0.5 });
+  const moths = [0, 1].map(n => { const g = new THREE.Group(), wg = new THREE.PlaneGeometry(0.1, 0.075); wg.translate(0.05, 0, 0);
+    const wl = new THREE.Mesh(wg, mothWing), wr = new THREE.Mesh(wg, mothWing); wr.rotation.y = Math.PI; g.add(wl, wr);
+    const bd = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), M(0x6a5a40)); bd.scale.set(1, 1, 2.4); g.add(bd); g.userData = { wl, wr, ph:n * 3.1 }; sc.add(g); return g; });
+  function tickAmb(dt){
+    const day = lastDay, mo = !reduce && day > 0.15 && camLook.x < 3;
+    motes.visible = mo; moteMat.opacity = 0.75 * day;
+    if (mo){ for (let k = 0; k < MOTE_N; k++){ const i = k * 3; moteP[i] += Math.sin(T * 0.3 + k) * dt * 0.04; moteP[i + 1] += dt * (0.02 + (k % 5) * 0.006); if (moteP[i + 1] > 2.9){ moteP[i + 1] = 0.1; moteP[i] = sRnd(-3.9, -2.1); } } moteGeo.attributes.position.needsUpdate = true; }
+    moths.forEach(m => { m.visible = day < 0.3 && !reduce; if (!m.visible) return; const u = m.userData, t = T * 1.3 + u.ph;
+      m.position.set(3.97 + Math.cos(t) * 0.32 + Math.sin(t * 2.7) * 0.05, 1.82 + Math.sin(t * 1.7) * 0.14, -0.27 + Math.sin(t) * 0.26);
+      m.rotation.y = -t; const f = Math.sin(T * 38 + u.ph) * 0.9; u.wl.rotation.y = f; u.wr.rotation.y = Math.PI - f; });
+  }
   function setGoal(){
     if (!on){ goalPos.copy(DOOR_P); goalLook.copy(DOOR_L); return; }
     if (mode === 'shelf'){
@@ -8054,6 +8227,7 @@ const makeBreedRoom = function(){
         goalPos.set(shelfX, 1.7 + (z - 7.4) * 0.09, z); goalLook.set(shelfX, 0.62, 0);
       } else { goalPos.set(-0.55, 1.75, 7.4); goalLook.set(-0.55, 0.8, 0); }
     }
+    else if (mode === 'show'){ goalPos.set(SHX, 1.75, 5.0); goalLook.set(SHX, 0.62, -0.3); }
     else if (busy === 'weigh' && weigh && !weigh.back){ goalPos.set(SCX - 0.2, 1.5, 3.4); goalLook.set(SCX - 0.1, 0.35, 0); }
     else if (mode === 'gear' && G[gearSel]){ const p = G[gearSel].look; goalPos.set(p.x + 0.3, p.y + 0.45, p.z + 3.6); goalLook.copy(p); }
     else if (busy === 'lens'){ const x = JX[idx]; goalPos.set(x + 0.15, 0.7, 2.6); goalLook.set(x, 0.42, 0); }
@@ -8455,6 +8629,8 @@ const makeBreedRoom = function(){
     else if (busy === 'lens') h = '<button class="btn go" type="button" data-rt="lensback">放回去</button>';
     else if (busy === 'mist') h = mistN < 3 ? '<button class="btn go" type="button" data-rt="spray">噴一下（還有 ' + (3 - mistN) + ' 下）</button>' : '';
     else if (busy) h = '';
+    else if (mode === 'show') h = (showBugs.length ? '<button class="btn' + (save.showFed !== dayStr(0) ? ' go' : '') + '" type="button" data-rt="jelly">' + (save.showFed !== dayStr(0) ? '放果凍' : '今天餵過了') + '</button>' : '') + '<button class="btn" type="button" data-rt="gearback">‹ 回層架</button>';
+    else if (mode === 'shelf') h = '<button class="btn br-go-show" type="button" data-rt="show">成蟲展示缸 ›' + (save.breed.raised.length && save.showFed !== dayStr(0) ? '<i class="dot"></i>' : '') + '</button>';
     else if (mode === 'gear' && G[gearSel]){
       const own = hasTool(gearSel), act = { radio:'換台', books:'翻一頁', plants:'澆水', hygro:'看溫度' }[gearSel];
       if (!own) h = '<button class="btn go" type="button" data-rt="gearbuy">買下 · ' + BREED_TOOLS[gearSel].cost + ' 孢子</button><button class="btn" type="button" data-rt="gearback">算了</button>';
@@ -8499,6 +8675,8 @@ const makeBreedRoom = function(){
     else if (k === 'mistall'){ const L = mistable(); if (!L.length || busy) return; L.forEach(x => { x.mist = Date.now() + 20 * 60000; }); persist(); sprayPuff(); buzz([5, 40, 5, 40, 5]); sfx.up(); tip('每個瓶子都噴好了（' + L.length + ' 瓶）。接下來 20 分鐘長得快 15%'); renderTools(); }
     else if (k === 'gold') askGold(idx);
     else if (k === 'gearuse') useGear(gearSel);
+    else if (k === 'show'){ sfx.tap(); showMode(); }
+    else if (k === 'jelly') feedShow();
     else if (k === 'gearback'){ sfx.tap(); shelf(); }
     else if (k === 'gearbuy'){ const g = gearSel; if (buyTool(g)){ renderBreed(); showGear(g); } }
     else if (k === 'back') weighBack();
@@ -8582,6 +8760,8 @@ const makeBreedRoom = function(){
     if (busy) return;
     if (mode === 'focus' && Math.abs(dx) > 60){ sfx.tap(); focus(stepJar(dx < 0 ? 1 : -1)); return; }
     if (moved > 10) return;
+    if (mode === 'show'){ const bg = showHit(e); if (bg){ const s = specByCode(bg.r.code); tone(560, 0, 0.05, 'triangle', 0.03); buzz(6);
+      tip((s ? s.name : bg.r.code) + ' ' + (sexOf(bg.r) === 'm' ? '♂' : '♀') + ' · ' + bg.r.mm.toFixed(1) + ' mm · 第 ' + (bg.r.gen || 1) + ' 代' + (bg.r.days ? ' · 養了 ' + bg.r.days + ' 天' : '') + (save.breed.best[bg.r.code] === bg.r.mm ? ' · ★ 最大紀錄' : '')); bg.wait = 2.5; bg.tx = bg.x; bg.tz = bg.z; } return; }
     if (mode === 'focus' && climate.visible){ hitJar(e); const ch = ray.intersectObjects(climHit, false)[0]; if (ch){ nudgeTemp(ch.object.userData.d); return; } }
     if (mode === 'focus' && pokeGrub(e)) return;
     const n = hitJar(e);
@@ -8648,7 +8828,7 @@ const makeBreedRoom = function(){
     if (Math.floor(T * 2) !== Math.floor((T - dt) * 2)) renderStrip();
     // 直式畫面鏡頭要退遠一點
     // 依畫面寬度退後，讓整排層架（或瓶子加磅秤）剛好放得下
-    const baseD = goalPos.distanceTo(goalLook), halfW = mode === 'shelf' ? (cam.aspect < 0.8 ? 1.75 : 5.25) : mode === 'gear' ? (gearSel === 'thermo' || gearSel === 'lamp' ? 2.2 : gearSel === 'plants' ? 1.3 : 1.05) : busy === 'weigh' ? 1.0 : busy === 'lens' ? 0.7 : cam.aspect < 0.8 ? 1.04 : 1.25;
+    const baseD = goalPos.distanceTo(goalLook), halfW = mode === 'shelf' ? (cam.aspect < 0.8 ? 1.75 : 5.25) : mode === 'show' ? 1.45 : mode === 'gear' ? (gearSel === 'thermo' || gearSel === 'lamp' ? 2.2 : gearSel === 'plants' ? 1.3 : 1.05) : busy === 'weigh' ? 1.0 : busy === 'lens' ? 0.7 : cam.aspect < 0.8 ? 1.04 : 1.25;
     const cw = canvas.clientWidth, side = isOpen() && cw > 820, effA = side ? cam.aspect * (cw - 420) / cw : cam.aspect, tf = Math.tan(cam.fov * Math.PI / 360);
     const halfH = mode === 'focus' && busy !== 'weigh' && busy !== 'lens' ? (isOpen() && cw <= 820 ? 2.1 : 1.1) : 0;
     const far = Math.max(1, halfW / (tf * effA) / baseD, halfH / tf / baseD);
@@ -8673,6 +8853,8 @@ const makeBreedRoom = function(){
     stepClimate(dt);
     gearTick(dt);
     jarTick(dt);
+    tickShow(dt);
+    tickAmb(dt);
     chunks.forEach(c => {
       if (c.life <= 0) return;
       c.life -= dt; c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt);
@@ -8701,7 +8883,7 @@ const makeBreedRoom = function(){
     breedSim(Date.now());
     if (save.roomTut == null && (save.breed.raised.length || save.breed.boxes.some(b => b && b.wts))) save.roomTut = 3;
     save.breed.raised.forEach(r => { if (r.wts && r.wts.length > 6) r.wts = slimWts(r.wts); });
-    rollPests(); persist(); daylight();
+    rollPests(); persist(); daylight(); syncShow();
     const needs = save.breed.boxes.map(boxNeed), pick = ['out', 'pest', 'food', 'temp'].map(k => needs.indexOf(k)).find(n => n >= 0);
     camPos.copy(DOOR_P); camLook.copy(DOOR_L); fitKey = ''; ambT = 1.5;
     if (pick != null) focus(pick); else shelf();
@@ -8731,7 +8913,7 @@ const makeBreedRoom = function(){
     focus(n); renderBreed(); breedModal.classList.add('on'); breedModal.setAttribute('aria-hidden', 'false'); fitKey = ''; renderTools();
     tip('挑一顆卵或一隻幼蟲放進這個瓶子');
   }
-  return { open, close, refill, focus, shelf, renderTools, liftOut, placeEgg, showGear, get on(){ return on; }, get busy(){ return busy; } };
+  return { paintRoom, open, close, refill, focus, shelf, renderTools, liftOut, placeEgg, showGear, get on(){ return on; }, get busy(){ return busy; } };
 };
 
 $('breedBtn').addEventListener('click', openBreed);
@@ -8773,6 +8955,16 @@ breedModal.addEventListener('click', e => {
     save.breed.free = 1;
     if (cost) addSpores(-cost);
     startBox(s.code, 'n');
+  } else if (t.dataset.wall){
+    const k = t.dataset.wall, w = WALL_THEMES[k];
+    if (wallNow() === k) return;
+    if (!wallOwn(k)){
+      if (save.spores < w.cost){ sfx.wrong(); toast(w.name + '需要 ' + w.cost + ' 孢子，還差 ' + (w.cost - save.spores), 2400); return; }
+      addSpores(-w.cost); save.walls = Object.assign({}, save.walls, { [k]:1 });
+    }
+    save.roomWall = k; persist(); sfx.up();
+    if (breedRoom) breedRoom.paintRoom();
+    toast('牆面換成「' + w.name + '」', 1600); renderBreed();
   } else if (t.dataset.tool){
     const k = t.dataset.tool, tl = BREED_TOOLS[k];
     if (!buyTool(k)) return;
