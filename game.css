@@ -2678,3 +2678,10 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html body .dig-skip{ position:fixed; right:max(14px, env(safe-area-inset-right)); top:max(14px, env(safe-area-inset-top)); z-index:12; padding:6px 12px; border:0; font:inherit; font-size:13px; color:#2c4219; background:#f6f7f1; box-shadow:0 0 0 2px #2c4219, 0 3px 0 #2c4219; cursor:pointer; }
   html body .dig-skip:active{ transform:translateY(2px); box-shadow:0 0 0 2px #2c4219, 0 1px 0 #2c4219; }
   html body .dig-pct{ margin-left:10px; font-style:normal; font-size:14px; color:#5f675c; font-variant-numeric:tabular-nums; }
+  /* 飼育瓶卡片：溫度／濕度／食物小圖示 */
+  html body .bs-ic{ display:inline-flex; gap:2px; margin-left:6px; vertical-align:1px; }
+  html body .bs-ic i{ font-style:normal; font-size:9px; line-height:13px; width:13px; text-align:center; color:#fff; background:#a7aaa0; }
+  html body .bs-ic i.ok{ background:#58a63a; } html body .bs-ic i.bad{ background:#c0442a; animation:bsBad 1s steps(2) infinite; }
+  @keyframes bsBad{ 50%{ background:#e0915a; } }
+  html body #breedBody [data-box].drop-ok{ box-shadow:inset 0 0 0 2px #74c934 !important; }
+  html body #breedBody [data-box].drop-on{ background:#e6f3d2 !important; box-shadow:inset 0 0 0 3px #f2c443 !important; }
