@@ -3716,6 +3716,30 @@ const soil = (function(){
     auto = Math.min(1, progress() + 0.18 * (n || 1));
     pupa3d.coverTo(auto * NEED); report();
   }
+  // 挖土軌跡：手指劃過的地方留下一道淡淡的土痕，慢慢消失
+  const trailCv = document.createElement('canvas'); trailCv.className = 'dig-trail'; gachaEl.appendChild(trailCv);
+  const trailG = trailCv.getContext('2d'), trail = [];
+  let trailRun = false;
+  function trailAdd(x, y){
+    trail.push([x, y, performance.now()]);
+    if (!trailRun){ trailRun = true; requestAnimationFrame(trailDraw); }
+  }
+  function trailDraw(){
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    if (trailCv.width !== Math.round(W * dpr)){ trailCv.width = Math.round(W * dpr); trailCv.height = Math.round(H * dpr); }
+    trailG.setTransform(dpr, 0, 0, dpr, 0, 0); trailG.clearRect(0, 0, W, H);
+    const now = performance.now();
+    while (trail.length && now - trail[0][2] > 700) trail.shift();
+    trailG.lineCap = 'round'; trailG.lineJoin = 'round';
+    for (let k = 1; k < trail.length; k++){
+      const a = trail[k - 1], b = trail[k]; if (b[2] - a[2] > 120) continue;
+      const life = 1 - (now - b[2]) / 700;
+      trailG.strokeStyle = 'rgba(92,62,34,' + (0.5 * life).toFixed(3) + ')'; trailG.lineWidth = 4 + 14 * life;
+      trailG.beginPath(); trailG.moveTo(a[0], a[1]); trailG.lineTo(b[0], b[1]); trailG.stroke();
+    }
+    if (trail.length) requestAnimationFrame(trailDraw); else { trailRun = false; trailG.clearRect(0, 0, W, H); }
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) gachaEl.addEventListener('pointermove', e => { if (on && last) trailAdd(e.clientX, e.clientY); });
   gachaEl.addEventListener('pointerdown', e => {
     if (!on) return;
     last = { x:e.clientX, y:e.clientY, moved:0 };
@@ -3888,6 +3912,13 @@ function grantAdult(r){
   const k = keyOf(specimens[r.i]), before = save.owned[k] || 0;
   save.owned[k] = before + 1;
   r.stage = 'adult'; r.isNew = before === 0; r.refund = before >= MAX_LV ? DUP_SPORES[r.rar] : 0; r.lv = Math.min(before + 1, MAX_LV);
+  // 這個系列的第一隻：收進圖鑑之後介紹一下這個系列
+  if (r.isNew){ const code = specimens[r.i].code, ser = SERIES.find(x => x.codes.includes(code));
+    if (ser && ser.codes.filter(c => specimens.some(x => x.code === c && save.owned[keyOf(x)])).length === 1) seriesIntro.push(ser); }
+}
+const seriesIntro = [];
+function flushSeriesIntro(){
+  while (seriesIntro.length){ const s = seriesIntro.shift(); toast('開啟新系列「' + s.name + '」· 共 ' + s.codes.length + ' 種，收齊送 ' + s.reward + ' 孢子', 3600); }
 }
 function pull(count){
   count = count === MULTI ? MULTI : 1;
@@ -4248,7 +4279,7 @@ function showResult(results, best){
     setTimeout(() => { checkAch(); if (!again) checkComplete(); }, again ? 0 : 700);
     if (again) setTimeout(() => pull(results.length), 450);
   };
-  $('rcKeep').addEventListener('click', () => { sfx.tap(); if (resultClose) resultClose(false); });
+  $('rcKeep').addEventListener('click', () => { sfx.tap(); if (resultClose) resultClose(false); setTimeout(flushSeriesIntro, 1400); });
   const eggGo = $('rcEggGo');
   if (eggGo) eggGo.addEventListener('click', () => {
     sfx.tap(); if (resultClose) resultClose(false);
@@ -5690,6 +5721,33 @@ function timeBuff(){
   const d = new Date(), h = d.getHours(), wd = d.getDay(), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   return { night:h >= 19 || h < 5, weekend:wd === 0 || wd === 6, fest:FESTS[md] || '' };
 }
+/* ── 夜晚（晚上 7 點～清晨 5 點）：首頁展台四周有螢火蟲，畫面稍微暗一點；網址加 ?hour=21 可以預覽 ── */
+(function fireflies(){
+  const fh = new URLSearchParams(location.search).get('hour');
+  const isNight = () => { const h = fh != null ? +fh : new Date().getHours(); return h >= 19 || h < 5; };
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32; const g = cv.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,200,1)'); gr.addColorStop(0.18, 'rgba(240,235,40,1)'); gr.addColorStop(0.45, 'rgba(150,200,20,.5)'); gr.addColorStop(1, 'rgba(120,180,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(cv), grp = new THREE.Group(); tex.encoding = THREE.sRGBEncoding; scene.add(grp);
+  const flies = [];
+  for (let k = 0; k < 16; k++){
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthWrite:false, fog:false, toneMapped:false, opacity:0 }));   // 背景是淺色：用一般混合，加法混合會看不到
+    m.renderOrder = 8; grp.add(m);
+    flies.push([m, Math.random() * 6.28, 1.6 + Math.random() * 1.8, 0.2 + Math.random() * 1.8, 0.3 + Math.random() * 0.5, Math.random() * 6.28]);
+  }
+  let op = 0;
+  const tick = () => {
+    requestAnimationFrame(tick);
+    const on = isNight() && !document.hidden && !document.body.matches('.room-on, .sumo-on, .quizzing');
+    document.documentElement.classList.toggle('night', isNight());
+    op += ((on ? 0.95 : 0) - op) * 0.05; grp.visible = op > 0.01;
+    if (!grp.visible) return;
+    const t = performance.now() / 1000;
+    flies.forEach(([m, a, r, y, sp, ph]) => { const an = a + t * sp * 0.3, tw = 0.55 + 0.45 * Math.sin(t * 2.6 + ph * 3);
+      m.position.set(Math.cos(an) * r + Math.sin(t * 0.7 + ph) * 0.2, y + Math.sin(t * sp * 1.7 + ph) * 0.25, Math.sin(an) * r);
+      m.material.opacity = op * tw; m.scale.setScalar(0.3 + 0.12 * tw); });
+  };
+  requestAnimationFrame(tick);
+})();
 const MOON_TINT = 4;   // 月光異色：只有晚上 7 點到清晨 5 點開箱、羽化才會出現
 /* ── 遠征 ── */
 const EX_SITES = [
@@ -8769,7 +8827,11 @@ function tickParts(now, dt){
   const want = save.lamp ? 0.85 : 0;
   headLight.intensity += (want - headLight.intensity) * Math.min(1, dt * 6);
   // 打光時光源在鏡頭旁慢慢繞小圈，殼上的反光會跟著移動，比較像拿著燈在看標本
-  if (save.lamp && !reduce){ const t = now / 1000 * 0.5; headLight.position.set(0.6 + Math.sin(t) * 0.35, 0.8 + Math.cos(t * 0.7) * 0.2, Math.cos(t) * 0.3); }
+  // 打光方向：1 正面（慢慢晃）、2 左側、3 右側、4 頂光
+  if (save.lamp === 2) headLight.position.lerp(_lampP.set(-1.4, 0.35, 0.1), 0.08);
+  else if (save.lamp === 3) headLight.position.lerp(_lampP.set(1.4, 0.35, 0.1), 0.08);
+  else if (save.lamp === 4) headLight.position.lerp(_lampP.set(0, 1.6, -0.4), 0.08);
+  else if (save.lamp && !reduce){ const t = now / 1000 * 0.5; headLight.position.set(0.6 + Math.sin(t) * 0.35, 0.8 + Math.cos(t * 0.7) * 0.2, Math.cos(t) * 0.3); }
   renderer.toneMappingExposure = 1.05 + headLight.intensity * 0.12;
 }
 // 鏡頭被放大、或轉到很高很低的角度時，右邊出現「回到原本視角」的小按鈕；展台上點兩下也可以
@@ -8801,8 +8863,9 @@ setInterval(() => {
   if (viewResetBtn.hidden === off) viewResetBtn.hidden = !off;
   document.body.classList.toggle('zoomed', view.zoom < 0.85);   // 推近時，本週主題和便利貼淡一點，不要壓到標本
 }, 300);
-function syncLamp(){ $('lamp').setAttribute('aria-pressed', save.lamp ? 'true' : 'false'); }
-$('lamp').addEventListener('click', () => { save.lamp = save.lamp ? 0 : 1; persist(); syncLamp(); sfx.tap(); toast(save.lamp ? '打光開啟：深色標本的細節更清楚' : '打光關閉', 1400); });
+function syncLamp(){ $('lamp').setAttribute('aria-pressed', save.lamp ? 'true' : 'false'); const l = $('lamp').querySelector('span'); if (l) l.textContent = ['打光', '正面光', '左側光', '右側光', '頂光'][save.lamp || 0]; }
+const _lampP = new THREE.Vector3(), LAMP_NAME = ['打光關閉', '打光：正面（深色標本的細節更清楚）', '打光：左側（看出表面的凹凸）', '打光：右側', '打光：頂光（像在標本燈下）'];
+$('lamp').addEventListener('click', () => { save.lamp = ((save.lamp || 0) + 1) % 5; persist(); syncLamp(); sfx.tap(); toast(LAMP_NAME[save.lamp], 1600); });
 syncLamp();
 
 /* ── 動畫迴圈 ── */
