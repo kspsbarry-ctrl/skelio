@@ -1576,12 +1576,13 @@ function parseBuffer(buffer, file){
 }
 // 開場畫面還在時，把模型下載的進度寫在上面（多個檔案一起算）
 const bootDL = {};
+let bootDLFrac = 0;   // 開場時第一隻標本的下載進度（0~1），交給 bootTick 畫進度條，數字不會倒退
 function bootProgress(){
   const bm = document.getElementById('bootMsg'), bt = document.getElementById('boot');
   let got = 0, all = 0; Object.values(bootDL).forEach(d => { got += d.got; all += d.all; });
   if (!all) return;
   const pct = Math.min(99, Math.floor(got / all * 100)) + '%';
-  if (bm && bt && !bt.classList.contains('off')) bm.textContent = '標本甦醒中… ' + pct;
+  if (bm && bt && !bt.classList.contains('off')) bootDLFrac = Math.max(bootDLFrac, got / all);
   else if (statusEl.classList.contains('loading')){ const s = statusEl.querySelector('span'); if (s) s.textContent = '整理標本中… ' + pct; }
 }
 function fetchBuffer(url, signal){
@@ -4968,7 +4969,8 @@ window.addEventListener('keydown', e => {
   if (!sumoEl.hidden){ sumoKey(e); return; }
   if (!pinEl.hidden){ pinKey(e); return; }
   if (quiz){
-    if (['1', '2', '3'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b) b.click(); }
+    if (['1', '2', '3', '4'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b && !b.disabled) b.click(); }
+    if ((e.key === 'Enter' || e.key === 'n' || e.key === 'N') && !$('qNext').hidden){ e.preventDefault(); $('qNext').click(); return; }
     if (e.key === 'Escape') endQuiz();
     return;
   }
@@ -5122,77 +5124,109 @@ function lookAlike(a, b){
   const la = (A.latin || '').toLowerCase().split(/\s+/), lb = (B.latin || '').toLowerCase().split(/\s+/);
   return !!(la[0] && la[0] === lb[0]) || !!(la[1] && la[1] === lb[1]);
 }
+const QUIZ_SEC = 10;   // 每題 10 秒：3 秒內答對 +10、6 秒內 +5；時間到算答錯
 function startQuiz(){
-  if (pulling || quiz || coachOn) return;
-  if (!quizLeft()){ toast('今天的猜剪影玩完了，明天再來！'); return; }
-  if (save.quizDay !== dayStr(0)){ save.quizDay = dayStr(0); save.quizPlays = 0; }
+  if (pulling || coachOn) return;
+  if (quiz && !quiz.answered) return;
+  if (!quizLeft()){ toast('今天的猜剪影玩完了，明天再來！'); if (quiz) endQuiz(); return; }
+  if (save.quizDay !== dayStr(0)){ save.quizDay = dayStr(0); save.quizPlays = 0; save.quizCur = null; }
   sfx.tap();
   const mine = specimens.map((s, i) => i).filter(owned), pool = mine.length >= 3 ? mine : specimens.map((s, i) => i);
-  const q = pool[Math.floor(Math.random() * pool.length)];
-  // 干擾選項避開太像的（名字互相包含、或學名同屬同種，例如巨扁和巴拉望巨扁、彩虹和彩虹藍），不夠才放寬
-  const others = shuffle(pool.filter(i => i !== q)), picks = [];
-  others.forEach(i => { if (picks.length < 2 && ![q].concat(picks).some(j => lookAlike(i, j))) picks.push(i); });
-  others.forEach(i => { if (picks.length < 2 && !picks.includes(i)) picks.push(i); });
-  const choices = shuffle([q].concat(picks));
-  quiz = { q, answered:false };
+  // 沒作答就離開的題目會保留：不能一直離開重抽到認得的那隻
+  let cur = save.quizCur && save.quizCur.day === dayStr(0) && specimens[save.quizCur.q] && save.quizCur.c.every(i => specimens[i]) ? save.quizCur : null;
+  if (!cur){
+    const q = pool[Math.floor(Math.random() * pool.length)];
+    const nOpt = (save.quizStreak || 0) >= 3 && pool.length >= 4 ? 4 : 3;   // 連續答對 3 題以上：變成四選一
+    // 干擾選項避開太像的（名字互相包含、或學名同屬同種，例如巨扁和巴拉望巨扁、彩虹和彩虹藍），不夠才放寬
+    const others = shuffle(pool.filter(i => i !== q)), picks = [];
+    others.forEach(i => { if (picks.length < nOpt - 1 && ![q].concat(picks).some(j => lookAlike(i, j))) picks.push(i); });
+    others.forEach(i => { if (picks.length < nOpt - 1 && !picks.includes(i)) picks.push(i); });
+    cur = save.quizCur = { day:dayStr(0), q, c:shuffle([q].concat(picks)), th:Math.random() * Math.PI * 2, ph:0.7 + Math.random() * 0.65 };
+    persist();
+  }
+  const q = cur.q;
+  if (quiz && quiz.tm) clearInterval(quiz.tm);
+  quiz = { q, answered:false, t0:0, tm:0 };
   document.body.classList.add('quizzing');
   quizEl.classList.add('on');
   quizEl.setAttribute('aria-hidden', 'false');
   qSub.className = 'q-sub';
-  qSub.textContent = '答對 +' + QUIZ_REWARD + ' 孢子 · 今天還能玩 ' + quizLeft() + ' 次' + ((save.quizStreak || 0) >= 2 ? ' · 已連續答對 ' + save.quizStreak + ' 題' : '');
+  qSub.textContent = '答對 +' + QUIZ_REWARD + ' 孢子 · 越快越多 · 今天還能玩 ' + quizLeft() + ' 次' + ((save.quizStreak || 0) >= 2 ? ' · 已連續答對 ' + save.quizStreak + ' 題' : '');
+  $('qNext').hidden = true;
+  $('qBar').style.transition = 'none'; $('qBar').style.width = '100%'; quizEl.classList.remove('q-low');
   qOpts.innerHTML = '';
-  choices.forEach((ci, n) => {
+  qOpts.classList.toggle('four', cur.c.length > 3);
+  cur.c.forEach((ci, n) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'q-opt';
     b.innerHTML = '<kbd>' + (n + 1) + '</kbd>';
     b.appendChild(document.createTextNode(specimens[ci].name || specimens[ci].code));
+    b.dataset.i = ci;
     b.addEventListener('click', () => answerQuiz(ci, b));
     qOpts.appendChild(b);
   });
   view.zoom = 1; view.vTheta = 0.03;   // 讓剪影轉一下，增加辨識難度與趣味
-  view.theta = Math.random() * Math.PI * 2; view.phi = 0.7 + Math.random() * 0.65;   // 每題換一個角度看剪影（有時從上面、有時從側面）
+  view.theta = cur.th; view.phi = cur.ph;   // 每題換一個角度看剪影（有時從上面、有時從側面）
   show(q, { force:true, quiz:true });
+  // 計時從剪影真的出現才開始（模型還在下載時不算）
+  const me = quiz;
+  me.tm = setInterval(() => {
+    if (quiz !== me || me.answered){ clearInterval(me.tm); return; }
+    if (!me.t0){ if (active === q && current && !document.hidden){ me.t0 = performance.now(); const bar = $('qBar'); bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = 'width ' + QUIZ_SEC + 's linear'; bar.style.width = '0%'; } return; }
+    const el = (performance.now() - me.t0) / 1000;
+    if (el > QUIZ_SEC - 3) quizEl.classList.add('q-low');
+    if (el >= QUIZ_SEC) answerQuiz(-1, null);
+  }, 100);
 }
 function answerQuiz(ci, btn){
   if (!quiz || quiz.answered) return;
   quiz.answered = true;
+  clearInterval(quiz.tm);
+  const used = quiz.t0 ? (performance.now() - quiz.t0) / 1000 : QUIZ_SEC;
+  const bar = $('qBar'); bar.style.transition = 'none'; bar.style.width = getComputedStyle(bar).width;
   save.quizPlays++;
+  save.quizCur = null;
   bumpTask('quiz');
-  const ok = ci === quiz.q, ans = specimens[quiz.q];
-  [...qOpts.children].forEach(b => { b.disabled = true; });
-  btn.classList.add(ok ? 'right' : 'wrong');
-  if (!ok) [...qOpts.children].forEach(b => { if (b.textContent.slice(1) === (ans.name || ans.code)) b.classList.add('right'); });
+  const ok = ci === quiz.q, ans = specimens[quiz.q], four = qOpts.children.length > 3;
+  [...qOpts.children].forEach(b => { b.disabled = true; if (+b.dataset.i === quiz.q && !ok) b.classList.add('right'); });
+  if (btn) btn.classList.add(ok ? 'right' : 'wrong');
   if (ok){
     save.quizRight++;
     save.quizStreak = (save.quizStreak || 0) + 1;
-    // 連續答對 3 題以上：每題多給一點（最多 +30）
+    // 連續答對 3 題以上：每題多給一點（最多 +30）；答得快、四選一也多給
     const bonus = save.quizStreak >= 3 ? Math.min(30, (save.quizStreak - 2) * 10) : 0;
+    const fast = used < 3 ? 10 : used < 6 ? 5 : 0, hard = four ? 10 : 0;
     qSub.className = 'q-sub ok';
-    qSub.textContent = '答對了！+' + QUIZ_REWARD + ' 孢子' + (bonus ? ' · 連續 ' + save.quizStreak + ' 題 +' + bonus : save.quizStreak >= 2 ? ' · 連續 ' + save.quizStreak + ' 題' : '');
+    qSub.textContent = '答對了！+' + QUIZ_REWARD + ' 孢子' + (fast ? ' · 快答 +' + fast : '') + (hard ? ' · 四選一 +' + hard : '') + (bonus ? ' · 連續 ' + save.quizStreak + ' 題 +' + bonus : save.quizStreak >= 2 ? ' · 連續 ' + save.quizStreak + ' 題' : '') + '（' + used.toFixed(1) + ' 秒）';
     sfx.open('SR');
     fx.burst = 1;
-    addSpores(QUIZ_REWARD + bonus, btn);
+    addSpores(QUIZ_REWARD + bonus + fast + hard, btn);
   } else {
     save.quizStreak = 0;
     qSub.className = 'q-sub bad';
-    qSub.textContent = '可惜，答案是「' + (ans.name || ans.code) + '」';
+    qSub.textContent = (btn ? '可惜' : '時間到') + '，答案是「' + (ans.name || ans.code) + '」';
     sfx.wrong();
   }
   persist();
   renderQuizBtn();
   // 已收集的標本，答完就把顏色揭曉
   if (current && owned(quiz.q)) setSilhouette(current, false);
-  setTimeout(() => { endQuiz(); checkAch(); }, 2000);
+  checkAch();
+  if (quizLeft()){ $('qNext').hidden = false; $('qNext').textContent = '下一題（剩 ' + quizLeft() + ' 次）'; setTimeout(() => { if (!$('qNext').hidden) $('qNext').focus({ preventScroll:true }); }, 50); }
+  else { const me = quiz; setTimeout(() => { if (quiz === me) endQuiz(); }, 2400); }
 }
 function endQuiz(){
   if (!quiz) return;
   const q = quiz.q;
+  clearInterval(quiz.tm);
   quiz = null;
-  quizEl.classList.remove('on');
+  quizEl.classList.remove('on', 'q-low');
   quizEl.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('quizzing');
+  $('qNext').hidden = true;
   show(q, { force:true });
 }
+$('qNext').addEventListener('click', () => startQuiz());
 $('quizBtn').addEventListener('click', startQuiz);
 $('qQuit').addEventListener('click', endQuiz);
 
@@ -5844,6 +5878,7 @@ function sumoPickMove(mv){
   // 第一場教學時指針慢一點
   const t0 = performance.now(), per = 1150 / s.g.speed * (s.tut && s.round < 2 ? 1.4 : 1), cur = $('smCur');
   let side = 0;
+  s.tT0 = t0; s.tPer = per;
   const tick = now => {
     if (!sumo || sumo.phase !== 'timing') return;
     const x = 0.5 - 0.5 * Math.cos((now - t0) / per * Math.PI);   // 0→1→0 來回
@@ -5853,10 +5888,12 @@ function sumoPickMove(mv){
   };
   s.raf = requestAnimationFrame(tick);
 }
-function sumoStrike(){
+function sumoStrike(at){
   const s = sumo;
   if (!s || s.phase !== 'timing') return;
   cancelAnimationFrame(s.raf);
+  // 用按下那一刻的時間算指針位置（不是上一幀畫面上的位置）：手機掉幀時判定也準
+  if (s.tT0){ const t = at && at > s.tT0 && at <= performance.now() + 5 ? at : performance.now(); s.x = 0.5 - 0.5 * Math.cos((t - s.tT0) / s.tPer * Math.PI); }
   s.phase = 'anim';
   const q = 1 - Math.min(1, Math.abs((s.x || 0) - 0.5) * 2);   // 1 = 正中間
   const perfect = q > 0.9, good = q > 0.62;
@@ -5892,8 +5929,8 @@ function sumoStrike(){
   }, 1500);
 }
 $('smMoves').addEventListener('click', e => { const b = e.target.closest('.sm-mv'); if (b && !b.disabled) sumoPickMove(b.dataset.mv); });
-$('smTap').addEventListener('pointerdown', e => { if (sumo && sumo.phase === 'timing'){ e.preventDefault(); sumoStrike(); } });
-$('smTiming').addEventListener('pointerdown', e => { e.preventDefault(); sumoStrike(); });
+$('smTap').addEventListener('pointerdown', e => { if (sumo && sumo.phase === 'timing'){ e.preventDefault(); sumoStrike(e.timeStamp); } });
+$('smTiming').addEventListener('pointerdown', e => { e.preventDefault(); sumoStrike(e.timeStamp); });
 
 function endBout(out){
   const s = sumo;
@@ -5953,7 +5990,7 @@ function sumoKey(e){
   if (e.key === 'Escape'){ e.preventDefault(); $('smQuit').click(); return; }
   if (!sumo) return;
   if (sumo.phase === 'move' && ['1', '2', '3'].includes(e.key)){ sumoPickMove(['lift', 'pinch', 'push'][+e.key - 1]); return; }
-  if (sumo.phase === 'timing' && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); sumoStrike(); }
+  if (sumo.phase === 'timing' && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); sumoStrike(e.timeStamp); }
 }
 // 挑戰書／戰績分享：有系統分享就用，沒有就複製到剪貼簿
 function dareUrl(i, r){ return location.origin + location.pathname + '?vs=' + dareCode(i, r); }
@@ -6167,10 +6204,11 @@ function pinFrame(now, dt){
   if (g && g.phase === 'relax'){
     g.t += dt / 0.8; const e = Math.min(1, g.t), s = e * e * (3 - 2 * e);
     g.parts.forEach(p => { const z = p.pz; z.y = z.ty * s; z.k = z.tk * s; z.l = z.tl * s; pinApply(p); });
-    if (e >= 1){ g.phase = 'body'; g.t0 = now; pinSay(); $('pnHud').hidden = false; }
+    if (e >= 1){ g.phase = 'body'; g.el = 0; pinSay(); $('pnHud').hidden = false; }
   }
   if (g && (g.phase === 'body' || g.phase === 'pose')){
-    const left = Math.max(0, PIN_TIME - (now - g.t0) / 1000);
+    g.el += dt;   // 用每一幀的時間累加：切到別的 App（畫面暫停）時不會偷扣時間
+    const left = Math.max(0, PIN_TIME - g.el);
     g.left = left;
     const tx = Math.ceil(left) + '';
     if (g.lastT !== tx){ g.lastT = tx; $('pnTime').textContent = '⏱ ' + tx; $('pnTime').classList.toggle('low', left < 20); if (left < 10 && left > 0) sfx.tap(); }
@@ -10982,14 +11020,18 @@ function runCoach(done){
 let booted = false, bootModel = false, bootShown = 0;
 const bootT0 = performance.now();
 // 進度條：第一隻標本佔 35%，造景模型佔 65%；數字慢慢追上真正的進度，不會一下跳滿
+// 用時間算（不是每一幀）：手機在載入時掉幀，進度條也不會因此拖慢開場
+let bootLast = performance.now();
 (function bootTick(){
   if (booted) return;
-  const real = (bootModel ? 0.35 : 0) + 0.65 * (propLoad.done / propLoad.total);
-  bootShown += Math.max(0.002, (real - bootShown) * 0.035);
+  const now = performance.now(), dt = Math.min(0.25, (now - bootLast) / 1000); bootLast = now;
+  const real = (bootModel ? 0.35 : 0.3 * bootDLFrac) + 0.65 * (propLoad.done / propLoad.total);
+  const k = real >= 0.999 ? 9 : 3;   // 全部載完就快速收尾（約 0.4 秒）
+  bootShown += Math.max(0.03 * dt, (real - bootShown) * (1 - Math.exp(-k * dt)));
   bootShown = Math.min(bootShown, real >= 0.999 ? 1 : real + 0.02);
   const f = $('bootFill'); if (f) f.style.width = (bootShown * 100).toFixed(1) + '%';
   const m = $('bootMsg'); if (m && bootShown > 0.01) m.textContent = '標本甦醒中… ' + Math.floor(bootShown * 100) + '%';
-  if ((bootModel && propLoad.ready && bootShown >= 0.995) || performance.now() - bootT0 > 25000) bootFinish();
+  if ((bootModel && propLoad.ready && bootShown >= 0.99) || performance.now() - bootT0 > 25000) bootFinish();
   else requestAnimationFrame(bootTick);
 })();
 // 原本的 bootDone：第一隻標本好了（或介面好了）就呼叫；現在只記下來，等造景也載完才真的收起
