@@ -1272,7 +1272,7 @@ function rigBeetle(g){
     const st = { leg:-1, u:0, wait:1 + Math.random() * 2 }, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), vf = new THREE.Vector3(), wv = new THREE.Vector3();
     const spring = (s, k, tgt, kk, dmp, dt) => { s[k + 'v'] += ((tgt - s[k]) * kk - s[k + 'v'] * dmp) * dt; s[k] += s[k + 'v'] * dt; };
     // c：{ v 前進速度（模型單位/秒，負的是倒退）, w 轉彎角速度（弧度/秒，正＝往左）, idle, jaw 0~1, flail, brace, crouch,
-    //      frontUp 前腳抬起, groom ±1 用哪一邊前腳理觸角, antYaw 觸角張開, antLift 觸角抬高, antTrem 觸角抖, antSweep 觸角大幅揮, twitch 腳抽一下 }
+    //      frontUp 撐起前半身, antYaw 觸角張開, antLift 觸角抬高, antTrem 觸角抖, antSweep 觸角大幅揮, twitch 腳抽一下 }
     rig.drive = (dt, T, c) => {
       c = c || {}; dt = Math.min(dt, 0.05);
       const vv = c.v || 0, ww = c.w || 0, move = Math.abs(vv) / bodyLen + Math.abs(ww) * 0.35 + (c.flail ? 1 : 0);
@@ -1306,10 +1306,7 @@ function rigBeetle(g){
             if (st.leg >= 0 && legs[st.leg] === p){ const e = Math.sin(Math.PI * st.u); lift += e * 0.22; knee -= e * 0.15; yaw += p.yf * st.dir * e * 0.08; }
             if (c.brace) { yaw += -p.yf * 0.1 * c.brace * (p.front ? -1 : 1); lift -= 0.06 * c.brace; knee += 0.12 * c.brace; }
             if (c.crouch){ lift += 0.12 * c.crouch; knee -= 0.1 * c.crouch; }
-            if (c.frontUp && p.front){ yaw += p.yf * 0.45 * c.frontUp; lift += 0.5 * c.frontUp; knee -= 0.35 * c.frontUp; }
-            if (c.groom && p.front && p.side === Math.sign(c.groom)){   // 理觸角：前腳舉到頭前面，一下一下往下刷
-              const g2 = Math.abs(c.groom), wv2 = Math.sin(T * 7);
-              yaw += p.yf * (0.85 + 0.06 * wv2) * g2; lift += (0.8 + 0.1 * wv2) * g2; knee += (-0.35 + 0.15 * Math.sin(T * 7 + 1.2)) * g2; kyaw = -p.op * (0.9 + 0.25 * wv2) * g2; }
+            if (c.frontUp && p.front){ yaw += p.yf * 0.12 * c.frontUp; lift -= 0.1 * c.frontUp; knee += 0.15 * c.frontUp; }   // 撐起前半身：前腳伸直往下撐，腳掌不離地（甲蟲的腳舉不高）
             if (c.twitch && legs[c.twitchLeg % legs.length] === p){ const e = Math.sin(Math.PI * Math.min(1, c.twitch)); lift += e * 0.3; yaw += p.yf * e * 0.15; }
           }
           s.y = yaw; s.l = lift; s.k = knee; s.ky = kyaw;
@@ -1318,7 +1315,6 @@ function rigBeetle(g){
           if ((s.kick -= dt) <= 0){ s.kick = 0.8 + Math.random() * 3; s.yv += (Math.random() - 0.5) * 4; s.lv += (Math.random() - 0.3) * 3; }
           const sweep = (c.antSweep || 0) * Math.sin(T * 3.2 + p.side * 1.5) * 0.45;
           let ty = p.op * ((c.antYaw || 0) * 0.35 + Math.sin(T * 0.7 + i * 2.3) * 0.08) + sweep, tl = (c.antLift || 0) * 0.35 + Math.sin(T * 0.53 + i) * 0.06;
-          if (c.groom && p.side === Math.sign(c.groom)){ ty += -p.op * 0.25 * Math.abs(c.groom); tl += -0.3 * Math.abs(c.groom) + Math.sin(T * 9 + 0.6) * 0.06; }
           s.yv -= ww * dt * 3;                                   // 轉彎時被甩
           spring(s, 'y', ty, 60, 9, dt); spring(s, 'l', tl, 60, 9, dt);
           spring(s, 'my', s.y * 0.6, 120, 10, dt); spring(s, 'ml', s.l * 0.4, 120, 10, dt);   // 中段跟著基部、慢半拍
@@ -1708,7 +1704,7 @@ const PET_LINES = {
   longhorn:['（揮了揮觸角）', '（觸角抖個不停）', '（爬了兩步）'],
   any:['（腳動了一下）', '（轉頭看你）', '（抖了抖身體）']
 };
-// ── 首頁標本的待命行為：一段一段輪流做（休息、理觸角、原地轉身、抬頭感覺、挪腳、走兩步）；被點時插入對應的反應
+// ── 首頁標本的待命行為：一段一段輪流做（休息、原地轉身、抬頭感覺、挪腳、走兩步）；被點時插入對應的反應
 //    動作都小而慢：甲蟲平常大部分時間不動，只有觸角和腳偶爾調整
 const PET_ACT = { '（張開大顎）':'jawOpen', '（大顎夾了兩下）':'jawClap', '（往後退一步）':'back', '（把角抬起來）':'hornUp', '（用角頂了一下）':'butt',
   '（發出嘶嘶聲）':'hiss', '（揮了揮觸角）':'antWave', '（觸角抖個不停）':'antTrem', '（爬了兩步）':'walk', '（腳動了一下）':'leg', '（轉頭看你）':'look', '（抖了抖身體）':'shake' };
@@ -1717,8 +1713,7 @@ function homeActReset(delay){ homeAct.q = [{ n:'rest', d:delay || 0.8 }, { n:'se
 function homeActPick(){
   const r = Math.random(), A = homeAct;
   if (Math.abs(A.off) > 0.12) return { n:'walk', d:1.4, dir:-Math.sign(A.off) };       // 走遠了就走回來
-  if (r < 0.3) return { n:'rest', d:3 + Math.random() * 4 };
-  if (r < 0.46) return { n:'groom', d:2.6 + Math.random() * 1.6, side:Math.random() < 0.5 ? -1 : 1 };
+  if (r < 0.4) return { n:'rest', d:3 + Math.random() * 4 };   // 甲蟲不會舉腳抓癢，所以沒有理觸角這個動作
   if (r < 0.62){ let to = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.45); if (Math.abs(A.yaw + to) > 0.8) to = -to; return { n:'turn', d:1.6 + Math.abs(to), to }; }
   if (r < 0.78) return { n:'sense', d:2 + Math.random() * 1.6 };
   if (r < 0.9) return { n:'walk', d:1.1 + Math.random() * 0.6, dir:Math.random() < 0.65 ? 1 : -1 };
@@ -1738,9 +1733,8 @@ function homeActStep(dt, T, rig){
   const turnTo = to => { const want = s.y0 == null ? (s.y0 = A.yaw) : s.y0; const tgt = want + to * ease, w = (tgt - A.yaw) / Math.max(dt, 1e-3); A.yaw = tgt; c.w = w; };
   switch (s.n){
     case 'rest': c.antYaw = 0.1; break;
-    case 'groom': c.groom = s.side * Math.min(1, Math.min(s.t, s.d - s.t) / 0.4); pitch = 0.04 * Math.abs(c.groom); break;
     case 'turn': turnTo(s.to); c.antYaw = 0.3; break;
-    case 'sense': { const k = Math.min(1, Math.min(s.t, s.d - s.t) / 0.5); c.frontUp = 0.3 * k; pitch = 0.07 * k; c.antLift = 0.9 * k; c.antYaw = 0.5 * k; c.antTrem = 0.25 * k; c.antSweep = 0.25 * k; c.idle = false; break; }
+    case 'sense': { const k = Math.min(1, Math.min(s.t, s.d - s.t) / 0.5); pitch = 0.05 * k; c.antLift = 0.9 * k; c.antYaw = 0.5 * k; c.antTrem = 0.25 * k; c.antSweep = 0.25 * k; c.idle = false; break; }
     case 'walk': { const v = s.dir * 0.32 * rig.bodyLen * Math.min(1, s.t / 0.25, (s.d - s.t) / 0.25); c.v = v; A.off += v / rig.bodyLen * dt; c.antYaw = 0.35; c.antLift = 0.3; break; }
     case 'back': { const v = -0.38 * rig.bodyLen * Math.min(1, s.t / 0.15, (s.d - s.t) / 0.3); c.v = v; A.off += v / rig.bodyLen * dt; c.antYaw = -0.2; c.antLift = 0.2; crouch = 0.3; break; }
     case 'leg': c.twitch = u; c.twitchLeg = s.leg != null ? s.leg : (s.leg = Math.floor(Math.random() * 6)); break;
