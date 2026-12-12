@@ -2180,7 +2180,7 @@ const diorama = (function(){
     g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
     const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false, toneMapped:false, polygonOffset:true, polygonOffsetFactor:-2 }));
-    m.rotation.x = -Math.PI / 2; m.position.y = 0.004;
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.userData.keep = true;   // 地面貼圖放大時也不淡出
     return m;
   }
   // ── 更多造景零件 ──
@@ -2559,7 +2559,25 @@ const diorama = (function(){
     }
   };
   const cache = {};
-  let cur = null, grow = 1, growAt = 0;
+  let cur = null, grow = 1, growAt = 0, fadeK = 0;
+  const fp = new THREE.Vector3(), fc = new THREE.Vector3();
+  function fadeTo(){
+    const goal = Math.min(1, Math.max(0, (0.95 - view.zoom) / 0.35));   // zoom 越小鏡頭越近：0.95 開始淡，0.6 最淡
+    fadeK += (goal - fadeK) * 0.12;
+    if (fadeK < 0.003 && !cur.userData.faded) return;
+    cur.userData.faded = fadeK >= 0.003;
+    fc.copy(camera.position).setY(0).normalize();
+    cur.traverse(o => {
+      if (!o.isMesh || o.userData.keep || !o.visible) return;
+      if (!o.userData.fadeMat){ o.userData.fadeMat = true; o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; }); }
+      o.getWorldPosition(fp); fp.y = 0;
+      const front = fp.lengthSq() > 0.01 ? Math.max(0, fp.normalize().dot(fc)) : 0;   // 1 = 正擋在鏡頭和標本之間
+      const a = 1 - fadeK * (0.55 + 0.4 * front);
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        m.opacity = m.userData.op0 * a; m.transparent = a < 0.999 || m.userData.tr0; m.depthWrite = a > 0.97;
+      });
+    });
+  }
   function set(code){
     let next = null;
     // 造景出錯也不能擋住標本：失敗就退回只有年輪木片
@@ -2572,8 +2590,9 @@ const diorama = (function(){
   }
   function tick(now){
     if (!cur) return;
-    // 造景像舞台布景一樣跟著鏡頭轉：高的東西永遠在標本後面，不會擋住（標本像放在轉盤上）
-    root.rotation.y = view.theta - 0.6;
+    // 造景黏在展台上，跟標本一起轉；鏡頭放大時慢慢變透明（擋在鏡頭前面的淡得最多），縮小回來就恢復
+    root.rotation.y = 0;
+    fadeTo(now);
     if (grow < 1){ grow = Math.min(1, (now - growAt) / 650); const e = 1 + 2.2 * Math.pow(grow - 1, 3) + 1.2 * Math.pow(grow - 1, 2); cur.scale.set(1, Math.max(0.001, e), 1); }
     const t = now / 1000;
     sway.forEach(s => { if (s.o.parent) s.o.rotation.z = s.o.userData.base + Math.sin(t * s.speed + s.ph) * s.amp; });
