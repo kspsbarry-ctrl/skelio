@@ -2550,3 +2550,41 @@ html body .card[data-rar=SSR]:not(.locked){ box-shadow:inset 0 0 0 2px var(--rc)
 html body .rc.multi{ background:url(assets/elements/band-px.png) top center / 100% auto no-repeat, url(assets/elements/band-flip-px.png) bottom center / 100% auto no-repeat, linear-gradient(#f5f8e8, #eef3dc); }
 html body .rc.multi .mini{ background:color-mix(in srgb, var(--rc) 14%, #f5f8e8); }
 html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; background:#dfe7c6; color:#2c3a1e; }
+
+  /* ── 手機：整體 UI 縮小一號，把畫面讓給展台 ── */
+  @media (max-width:520px){
+    .top{ gap:6px; }
+    .brand{ height:32px; }
+    .tools{ gap:4px; }
+    .tools .tool{ padding:4px 6px !important; min-height:0; }
+    .tools .tool .ico, .tools .tool svg{ width:18px; height:18px; }
+    .tools .tool span{ font-size:11px; }
+    .wallet{ padding:3px 9px 3px 7px; }
+    .wallet b{ font-size:14px; }
+    .bottom{ gap:8px !important; }
+    .info .name{ font-size:24px !important; line-height:1.15; }
+    .specs{ margin-top:3px !important; font-size:12.5px; }
+    .info .row{ margin-top:7px !important; gap:6px; }
+    .info .row .btn{ height:30px !important; padding:0 10px !important; font-size:13px !important; }
+    .weekly{ font-size:12px !important; padding-top:3px !important; padding-bottom:3px !important; }
+    .nav{ gap:7px !important; }
+    .pull, .pull10{ height:52px !important; }
+    .pull{ padding:0 14px 0 18px !important; }
+    .pull .ico{ width:28px !important; height:28px !important; }
+    .pull .p-t{ font-size:19px !important; }
+    .pull small{ font-size:11.5px !important; }
+    .pull10{ width:64px !important; font-size:14px !important; }
+    .navfoot{ gap:6px !important; }
+    .navfoot .tool, .navfoot .cab-btn{ height:38px !important; min-height:0 !important; font-size:13px !important; padding-top:0 !important; padding-bottom:0 !important; }
+    .navfoot .tool .ico, .navfoot .tool svg{ width:18px; height:18px; }
+    .rank .tag{ transform:scale(.82); transform-origin:left center; margin-right:-4px; }
+    .rank{ font-size:13px; }
+    html.pixel body .toast, html body .toast{ font-size:13px; padding:8px 14px 7px; letter-spacing:.03em; }
+    .p10-x{ font-size:20px !important; }
+    .m-head b{ font-size:19px !important; letter-spacing:.12em !important; }
+    .m-head b .ico{ width:20px !important; height:20px !important; }
+    .m-head .btn{ padding:4px 10px !important; font-size:12px !important; }
+    #taskList .ser{ padding:6px 10px !important; min-height:0 !important; }
+    #taskList .ser b, #seriesList .ser b{ font-size:14px !important; }
+    #taskList .ser .ico{ width:20px !important; height:20px !important; }
+  }
