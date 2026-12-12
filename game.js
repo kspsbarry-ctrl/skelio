@@ -31,7 +31,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '本週主題':'This week', '機率提高':'boosted', '開箱紀錄':'Pull history', '抽到什麼':'What you get', '稀有度與保底':'Rarity & pity', '異色與卵':'Shinies & eggs', '長期目標':'Long-term',
     '未收集':'Not owned', '尚未發現':'Not found yet', '？？？':'???', '今天的勝場獎勵拿完了':'No more win rewards today', '平手':'Draw', '判定勝！':'Win on points!', '推下去了！':'Pushed off!', '被推下去了…':'Pushed off…', '判定輸了':'Lost on points',
     '繼續撥開泥土':'Keep brushing the soil', '看到蛹室了':'Pupal chamber in sight', '快挖開了！':'Almost there!', '標本埋在土裡':'The specimen is buried',
-    '成蟲展示缸 ›':'Display tank ›', '放果凍':'Add jelly', '今天餵過了':'Fed today', '‹ 回層架':'‹ Shelf', '牆面顏色':'Wall colour', '買過的可以隨時換':'switch any time once bought', '使用中':'In use', '換上':'Use', '鼠尾草綠':'Sage', '奶茶米':'Latte', '霧藍':'Mist blue', '乾燥玫瑰':'Dusty rose', '深林':'Forest', '產地':'Origin', '持有':'Owned', '等級':'Rarity', '收藏':'Level', '學名':'Latin', '已滿級':'Max level', '體長與產地':'size & origin', '標本介紹':'specimen notes', '金框圖鑑卡':'gold card', '滿級光效':'max-level glow',
+    '成蟲展示缸 ›':'Display tank ›', '展示缸':'tank', '前往成蟲展示缸':'Go to display tank', '放果凍':'Add jelly', '今天餵過了':'Fed today', '‹ 回層架':'‹ Shelf', '牆面顏色':'Wall colour', '買過的可以隨時換':'switch any time once bought', '使用中':'In use', '換上':'Use', '鼠尾草綠':'Sage', '奶茶米':'Latte', '霧藍':'Mist blue', '乾燥玫瑰':'Dusty rose', '深林':'Forest', '產地':'Origin', '持有':'Owned', '等級':'Rarity', '收藏':'Level', '學名':'Latin', '已滿級':'Max level', '體長與產地':'size & origin', '標本介紹':'specimen notes', '金框圖鑑卡':'gold card', '滿級光效':'max-level glow',
     '再抽到會換成孢子':'duplicates turn into spores', '未收集':'Not owned', '拖曳移位':'drag to move', '貼兩下歸位':'double-tap to reset', '點兩下歸位':'double-tap to reset',
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
@@ -7627,6 +7627,11 @@ const makeBreedRoom = function(){
   let on = false, mode = 'shelf', idx = 0, T = 0, last = 0, busy = null, scoops = 0, pourType = '', pouring = false, weigh = null;
   const camPos = new THREE.Vector3(0.4, 1.6, 7.2), camLook = new THREE.Vector3(0.4, 0.7, 0), goalPos = camPos.clone(), goalLook = camLook.clone();
   const tipEl = $('brTip'), toolsEl = $('brTools');
+  // 右邊的分頁：從層架走到成蟲展示缸（固定在畫面邊緣，不會被下面的卡片和提示蓋住）
+  const sideTab = document.createElement('button'); sideTab.type = 'button'; sideTab.className = 'br-side'; sideTab.hidden = true;
+  sideTab.innerHTML = '<b>成蟲<br>展示缸</b><span aria-hidden="true">›</span><i class="dot"></i>'; sideTab.setAttribute('aria-label', '前往成蟲展示缸');
+  el.appendChild(sideTab);
+  sideTab.addEventListener('click', () => { sfx.tap(); showMode(); });
   const isOpen = () => breedModal.classList.contains('on');
   const DOOR_P = new THREE.Vector3(-5.4, 2.5, 10.5), DOOR_L = new THREE.Vector3(-3.0, 1.3, 0);
   let leaveUntil = 0, looping = false, shelfX = -0.7;
@@ -8630,7 +8635,6 @@ const makeBreedRoom = function(){
     else if (busy === 'mist') h = mistN < 3 ? '<button class="btn go" type="button" data-rt="spray">噴一下（還有 ' + (3 - mistN) + ' 下）</button>' : '';
     else if (busy) h = '';
     else if (mode === 'show') h = (showBugs.length ? '<button class="btn' + (save.showFed !== dayStr(0) ? ' go' : '') + '" type="button" data-rt="jelly">' + (save.showFed !== dayStr(0) ? '放果凍' : '今天餵過了') + '</button>' : '') + '<button class="btn" type="button" data-rt="gearback">‹ 回層架</button>';
-    else if (mode === 'shelf') h = '<button class="btn br-go-show" type="button" data-rt="show">成蟲展示缸 ›' + (save.breed.raised.length && save.showFed !== dayStr(0) ? '<i class="dot"></i>' : '') + '</button>';
     else if (mode === 'gear' && G[gearSel]){
       const own = hasTool(gearSel), act = { radio:'換台', books:'翻一頁', plants:'澆水', hygro:'看溫度' }[gearSel];
       if (!own) h = '<button class="btn go" type="button" data-rt="gearbuy">買下 · ' + BREED_TOOLS[gearSel].cost + ' 孢子</button><button class="btn" type="button" data-rt="gearback">算了</button>';
@@ -8653,6 +8657,8 @@ const makeBreedRoom = function(){
       h = '<button class="mini-btn" type="button" data-rt="prev" aria-label="上一個瓶子">‹</button>' + h + '<button class="mini-btn" type="button" data-rt="next" aria-label="下一個瓶子">›</button>';
     }
     toolsEl.innerHTML = h;
+    sideTab.hidden = !(on && mode === 'shelf' && !busy);
+    sideTab.classList.toggle('ping', !!save.breed.raised.length && save.showFed !== dayStr(0));
   }
   toolsEl.addEventListener('pointerdown', e => {
     const t = e.target.closest('[data-rt]');
@@ -8894,7 +8900,7 @@ const makeBreedRoom = function(){
     on = false; busy = null; weigh = null; pouring = false; tip(''); drawScale(null);
     leaveUntil = performance.now() + 450; setGoal(); placeChips();
     jars.forEach(j => { j.levelGoal = j.level = save.breed.boxes[j.n] ? FULL : EMPTY; });
-    el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); document.body.classList.remove('room-on');
+    el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); document.body.classList.remove('room-on'); sideTab.hidden = true;
     if (headTxt) headTxt.textContent = '飼育箱';
     closeBtn.textContent = '關閉';
   }
