@@ -1682,7 +1682,7 @@ function renderInfo(i){
 function renderDex(){
   const n = ownedCount();
   $('dexCount').textContent = n + '/' + N;
-  $('navCount').textContent = n + ' / ' + N;
+  $('navCount').textContent = n + ' / ' + N; $('navCount').style.setProperty('--p', Math.round(n / N * 100) + '%'); $('navCount').title = '圖鑑完成 ' + Math.round(n / N * 100) + '%';
   $('cabCount').textContent = n + '/' + N;
   renderCurator(); renderWeekly();
   $('dexMeter').style.width = (n / N * 100) + '%';
@@ -1727,6 +1727,13 @@ function sortCab(){
   const sl = $('cabSer');
   if (sl) sl.innerHTML = SERIES.map(x => { const idx = seriesIdx(x), got = idx.filter(owned).length; return idx.length ? '<span class="' + (got === idx.length ? 'full' : '') + '">' + esc(x.name.replace('系列', '')) + ' <b>' + got + '/' + idx.length + '</b></span>' : ''; }).join('');
 }
+// 標本櫃搜尋：輸入名稱或學名，只顯示符合的（沒收集的不會被搜到）
+{ const bar = $('cabBar');
+  if (bar){ const inp = document.createElement('input'); inp.type = 'search'; inp.id = 'cabFind'; inp.className = 'cab-find'; inp.placeholder = '搜尋名稱'; inp.setAttribute('aria-label', '搜尋標本名稱'); inp.autocomplete = 'off'; bar.appendChild(inp);
+    const run = () => { const q = inp.value.trim().toLowerCase();
+      [...cardsEl.children].slice(0, N).forEach((card, i) => { const sp = specimens[i], hay = owned(i) ? [sp.name, sp.short, sp.latin, sp.code].join(' ').toLowerCase() : '';
+        card.classList.toggle('find-off', !!q && !hay.includes(q)); }); };
+    inp.addEventListener('input', run); inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape'){ inp.value = ''; run(); inp.blur(); } }); } }
 document.addEventListener('click', e => { const b = e.target.closest('#cabBar [data-sort]'); if (!b) return; e.stopPropagation(); sfx.tap(); save.cabSort = b.dataset.sort; persist(); sortCab(); requestAnimationFrame(fillCab); });
 function renderNav(){
   [...cardsEl.children].slice(0, N).forEach((card, i) => {
@@ -4468,6 +4475,7 @@ function addSpores(n, from){
 function dailyCheckIn(){
   const today = dayStr(0);
   if (save.lastDaily === today) return;
+  const broke = save.lastDaily && save.lastDaily !== dayStr(-1) && save.streak > 1 ? save.streak : 0;
   save.streak = save.lastDaily === dayStr(-1) ? save.streak + 1 : 1;
   save.lastDaily = today;
   const amount = DAILY_BASE + DAILY_STEP * Math.min(save.streak - 1, 6);
@@ -4475,6 +4483,8 @@ function dailyCheckIn(){
   setTimeout(() => {
     addSpores(amount);
     toast('每日簽到 · 連續第 ' + save.streak + ' 天 · +' + amount + ' 孢子', 3200);
+    if (broke) toast('上次連續簽到 ' + broke + ' 天斷掉了，從第 1 天重新開始', 2800);
+    else if (save.streak < 7) toast('明天再來：連續第 ' + (save.streak + 1) + ' 天 +' + (DAILY_BASE + DAILY_STEP * Math.min(save.streak, 6)) + ' 孢子', 2600);
   }, 900);
 }
 
@@ -5052,6 +5062,12 @@ function sumoShowPick(){
   const g = curFoe(), fi = g.i;
   plate($('smVsMe'), sumoPickI, '', sumoPower(sumoPickI, level(sumoPickI), sumoPickR), sumoStyle(specimens[sumoPickI]), sumoPickR);
   plate($('smVsFoe'), fi, g.title, g.pow, sumoStyle(specimens[fi]), g.kind === 'stage' ? null : g, foeHidden(g));
+  // 力量比較條：開戰前一眼看出誰比較強
+  { const mp = sumoPower(sumoPickI, level(sumoPickI), sumoPickR), fp = g.pow, host = $('smVsFoe').parentNode;
+    let bar = $('smPwBar'); if (!bar){ bar = document.createElement('div'); bar.id = 'smPwBar'; bar.className = 'sm-pwbar'; host.appendChild(bar); }
+    const k = mp / (mp + fp) * 100;
+    bar.innerHTML = '<span>力 ' + Math.round(mp) + '</span><i><b style="width:' + k.toFixed(1) + '%"></b></i><span>' + Math.round(fp) + '</span>';
+    bar.title = mp >= fp ? '你的力量比較大' : '對手力量比較大，靠招式剋制和時機'; }
   $('smStart').innerHTML = '開戰<small>' + (g.kind === 'friend' ? '應戰朋友的挑戰書' : '挑戰' + g.title) + '</small>';
   const pk = $('smRoster').querySelector('.sm-pk.on'); if (pk) pk.scrollIntoView({ block:'nearest', inline:'center' });
   smLoad('me', fighterOf(sumoPickI, sumoPickR)); smLoad('foe', foeFighter(g));
@@ -5274,7 +5290,7 @@ function endBout(out){
     if (first && k === 'stage' && sumoStage < SUMO_STAGES.length - 1) sumoStage++;
   } else {
     const counter = Object.keys(SUMO_MOVES).find(k => SUMO_MOVES[k].beats === s.foeSty);
-    html = '<b class="bad">' + (draw ? '平手' : out ? '被推下去了…' : '判定輸了') + '</b><span>牠最常用拿手的「' + SUMO_MOVES[s.foeSty].name + '」，用「' + SUMO_MOVES[counter].name + '」剛好剋牠。看架勢、抓時機再來一次！</span>';
+    html = '<b class="bad">' + (draw ? '平手' : out ? '被推下去了…' : '判定輸了') + '</b><span>牠最常用拿手的「' + SUMO_MOVES[s.foeSty].name + '」，用「' + SUMO_MOVES[counter].name + '」剛好剋牠。看架勢、抓時機再來一次！</span>' + (s.foePow - s.mePow >= 2 ? '<span class="sm-grow">力量比牠少 ' + Math.round(s.foePow - s.mePow) + '：抽到體長更大的個體、重複抽到升等級、或在飼育室養出大隻的，力量都會變強</span>' : '');
     sfx.wrong();
   }
   persist();
