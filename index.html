@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261216d">
+<link rel="stylesheet" href="game.css?v=20261216e">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -170,6 +170,7 @@
       <button class="tool" id="bigBtn" type="button" title="放大文字和按鈕，看得更清楚" aria-label="大字模式" aria-pressed="false"><i class="ico" style="--i:url(assets/icons/icon-10.png)"></i><span>大字 關</span></button>
       <button class="tool" id="ntfBtn" type="button" hidden title="飼育瓶裡的甲蟲出土時通知你（網頁開著或在背景時）" aria-label="出土提醒" aria-pressed="false"><i class="ico" style="--i:url(assets/icons/icon-54.png)"></i><span>出土提醒 關</span></button>
       <label class="vol-row" title="總音量"><span>音量</span><input type="range" id="volSlider" min="0" max="100" step="5" value="80" aria-label="總音量"></label>
+      <button class="tool" id="langBtn" type="button" title="切換語言 / Switch language" aria-label="切換語言 / Switch language"><i class="ico" style="--i:url(assets/icons/icon-10.png)"></i><span lang="en" class="no-tr">English / 中文</span></button>
       <button class="tool" id="bkBtn" type="button" title="匯出或匯入備份碼" aria-label="存檔備份"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span>存檔備份</span></button>
       <button class="tool" id="installBtn" type="button" hidden title="把素樞加到手機主畫面，像 App 一樣打開" aria-label="安裝到主畫面"><i class="ico" style="--i:url(assets/icons/icon-19.png)"></i><span>加到主畫面</span></button>
       <button class="tool" id="coachBtn" type="button" title="再看一次新手教學" aria-label="重看教學"><i class="ico" style="--i:url(assets/icons/icon-10.png)"></i><span>重看教學</span></button>
@@ -405,6 +406,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261216e"></script>
+<script defer src="game.js?v=20261216f"></script>
 </body>
 </html>

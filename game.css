@@ -2692,3 +2692,9 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html body .rc.fresh:not(.lit) .rc-art .rc-3d{ opacity:0; }
   html body .rc.fresh:not(.lit) .rc-art.has3d > .ico{ opacity:1; }
   @keyframes rc3dIn{ from{ opacity:0; transform:scale(.6); } }
+
+/* English 介面：CSS 裡寫死的中文標籤 */
+html.en .setmenu::before{ content:'Settings'; letter-spacing:.08em; }
+html.en .ach .rw::before, html.en .ser .rw::before{ content:'Reward '; }
+html.en .sm-mv.sig::after{ content:'Signature'; }
+html.en .sm-mv.tip::before{ content:'Counter'; }
