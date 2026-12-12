@@ -2652,3 +2652,29 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   @keyframes exItem{ from{ opacity:0; transform:translateY(8px) scale(.8); } }
   @keyframes exOut{ to{ opacity:0; transform:scale(.9); } }
   @media (prefers-reduced-motion: reduce){ html body .ex-loot, html body .ex-loot li{ animation:none; } }
+  /* 相撲：招式剋制圖、對手台詞 */
+  html body .sm-cycle{ display:flex; justify-content:center; align-items:center; gap:4px; margin:0 0 4px; }
+  html body .sm-cycle b{ display:inline-grid; place-items:center; width:30px; height:30px; font-size:17px; color:#fff !important; background:currentColor; box-shadow:0 0 0 2px #2c4219; }
+  html body .sm-cycle b.mv-lift{ background:var(--lift); } html body .sm-cycle b.mv-pinch{ background:var(--pinch); } html body .sm-cycle b.mv-push{ background:var(--push); }
+  html body .sm-cycle i{ font-style:normal; font-size:11px; color:var(--mute); padding:0 2px; }
+  html body .sm-cycle i::after{ content:' →'; }
+  html body .sm-line{ display:block; margin-top:5px; font-size:13px; color:#5c4210; font-style:italic; }
+  /* 任務寶箱：箱子跳一下、打開 */
+  html body .ex-chest{ display:block; width:56px; height:56px; margin:-4px auto 6px; background:url(assets/icons/icon-19.png) center / contain no-repeat; image-rendering:pixelated; animation:chestHop .7s .1s cubic-bezier(.3,1.8,.5,1) both; }
+  @keyframes chestHop{ 0%{ transform:scale(.4) translateY(20px); opacity:0; } 60%{ transform:scale(1.15) translateY(-6px); } 100%{ transform:none; } }
+  /* 任務按鈕的數字：有可領的時候輕輕跳動，比較顯眼 */
+  html body .ui .top .tools > #achBtn small:not(:empty):not(.urgent){ animation:badgeBob 1.8s ease-in-out infinite; box-shadow:0 0 0 2px #f6f7f1; }
+  @keyframes badgeBob{ 0%, 70%, 100%{ transform:none; } 80%{ transform:translateY(-3px) scale(1.15); } 90%{ transform:translateY(0) scale(.95); } }
+  @media (prefers-reduced-motion: reduce){ html body .ex-chest, html body .ui .top .tools > #achBtn small{ animation:none; } }
+  /* 標本館：參觀者走過去 */
+  html body .mu-walk{ position:relative; height:26px; margin:4px 0 8px; overflow:hidden; background:linear-gradient(#0000 21px, #c9b48c 21px, #c9b48c 23px, #0000 23px); }
+  html body .mu-walk i{ position:absolute; left:-14px; bottom:5px; width:8px; height:16px; background:var(--c); animation:muWalk var(--s) var(--d) linear infinite; }
+  html body .mu-walk i::before{ content:''; position:absolute; left:1px; top:-7px; width:6px; height:6px; background:#f0d2b0; box-shadow:0 0 0 1px #2c4219; }
+  html body .mu-walk i::after{ content:''; position:absolute; left:1px; bottom:-4px; width:2px; height:4px; background:#2c4219; box-shadow:4px 0 0 #2c4219; animation:muStep .4s steps(2) infinite; }
+  @keyframes muWalk{ to{ left:calc(100% + 14px); } }
+  @keyframes muStep{ 50%{ box-shadow:2px 0 0 #2c4219; left:3px; } }
+  @media (prefers-reduced-motion: reduce){ html body .mu-walk i, html body .mu-walk i::after{ animation:none; } html body .mu-walk i{ left:calc(var(--d) * -10px + 20px); } }
+  /* 挖土：跳過按鈕、進度百分比 */
+  html body .dig-skip{ position:fixed; right:max(14px, env(safe-area-inset-right)); top:max(14px, env(safe-area-inset-top)); z-index:12; padding:6px 12px; border:0; font:inherit; font-size:13px; color:#2c4219; background:#f6f7f1; box-shadow:0 0 0 2px #2c4219, 0 3px 0 #2c4219; cursor:pointer; }
+  html body .dig-skip:active{ transform:translateY(2px); box-shadow:0 0 0 2px #2c4219, 0 1px 0 #2c4219; }
+  html body .dig-pct{ margin-left:10px; font-style:normal; font-size:14px; color:#5f675c; font-variant-numeric:tabular-nums; }

@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261215g">
+<link rel="stylesheet" href="game.css?v=20261216a">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -251,7 +251,7 @@
       <div class="sm-label">選一隻甲蟲上場<small id="smDaily"></small></div>
       <div class="sm-roster" id="smRoster"></div>
       <div class="sm-go"><button class="btn go" id="smStart" type="button">開戰</button><button class="btn sm-dare" id="smDare" type="button" title="把你選的這隻做成連結傳給朋友，他打開就能跟牠對戰">下挑戰書<small>傳給朋友</small></button></div>
-      <p class="sm-rule">招式互相剋制：<b class="mv-lift">挑</b> 剋 <b class="mv-pinch">夾</b>、<b class="mv-pinch">夾</b> 剋 <b class="mv-push">推</b>、<b class="mv-push">推</b> 剋 <b class="mv-lift">挑</b>。看對手的架勢出招，抓準時機發力，把牠推下木頭！</p>
+      <p class="sm-rule"><span class="sm-cycle" aria-label="招式剋制：挑剋夾、夾剋推、推剋挑"><b class="mv-lift">挑</b><i>剋</i><b class="mv-pinch">夾</b><i>剋</i><b class="mv-push">推</b><i>剋</i><b class="mv-lift">挑</b></span>看對手的架勢出招，抓準時機發力，把牠推下木頭！</p>
     </div>
   </div>
   <div class="sm-fight" id="smFight" hidden>
@@ -403,6 +403,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261215g"></script>
+<script defer src="game.js?v=20261216a"></script>
 </body>
 </html>
