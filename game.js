@@ -460,7 +460,7 @@ function pixelPass(r, o){
       // 色階 + 抖色
       soft ? '  float L = 16.0; col = floor(col * L + 0.5 + (d - 0.5) * 0.45) / L;' : '  float L = 7.0; col = floor(col * L + d) / L;',
       // 可以互動的東西外面描一圈：平常白色，滑鼠指著的那個變金色（遮罩圖：紅＝一般、綠＝指著）
-      outl ? '  vec4 m0 = texture2D(mk, v); if (m0.a < 0.5){ vec4 m1 = max(max(texture2D(mk, v - vec2(px.x, 0.0)), texture2D(mk, v + vec2(px.x, 0.0))), max(texture2D(mk, v - vec2(0.0, px.y)), texture2D(mk, v + vec2(0.0, px.y))));'
+      outl ? '  vec4 m0 = texture2D(mk, v); if (m0.a < 0.5){ vec4 m1 = max(max(texture2D(mk, v - vec2(px.x, 0.0)), texture2D(mk, v + vec2(px.x, 0.0))), max(texture2D(mk, v - vec2(0.0, px.y)), texture2D(mk, v + vec2(0.0, px.y))));' + ' m1 = max(m1, max(max(texture2D(mk, v - vec2(2.0 * px.x, 0.0)), texture2D(mk, v + vec2(2.0 * px.x, 0.0))), max(texture2D(mk, v - vec2(0.0, 2.0 * px.y)), texture2D(mk, v + vec2(0.0, 2.0 * px.y)))));'
         + ' if (m1.a > 0.5) col = m1.g > 0.5 ? vec3(1.0, 0.82, 0.25) : vec3(0.98, 0.98, 0.92); }' : '',
       '  gl_FragColor = vec4(col, 1.0);',
       '}'].join('\n'),
@@ -475,9 +475,11 @@ function pixelPass(r, o){
     if (mrt.width !== size.x || mrt.height !== size.y) mrt.setSize(size.x, size.y);
     const bg = scene.background, fog = scene.fog, ov = scene.overrideMaterial, cc = r.getClearAlpha(), ccol = r.getClearColor(new THREE.Color());
     scene.background = null; scene.fog = null; r.setClearColor(0, 0);
+    const ac = r.autoClear; r.autoClear = false;   // 第二次畫（指著的那個）不能把第一次清掉
     r.setRenderTarget(mrt); r.clear();
     scene.overrideMaterial = mNorm; cam.layers.set(2); r.render(scene, cam);
     scene.overrideMaterial = mHov; cam.layers.set(3); r.render(scene, cam);
+    r.autoClear = ac;
     cam.layers.set(0); scene.overrideMaterial = ov; scene.background = bg; scene.fog = fog; r.setClearColor(ccol, cc);
   };
   return (scene, cam) => {
@@ -7385,7 +7387,7 @@ const makeBreedRoom = function(){
       const it = G[k], own = hasTool(k);
       if (it.owned === own) return;
       it.owned = own;
-      it.meshes.forEach(m => { m.material = own ? m.userData.mat : ghostMat; });
+      it.meshes.forEach(m => { m.material = own ? m.userData.mat : ghostMat; m.layers[own ? 'enable' : 'disable'](2); });   // 還沒買的虛影不描白邊，滑鼠指到才變金色
       it.tag.visible = !own;
       if (k === 'lamp') it.g.children[0].userData.glow.intensity = own ? 0.9 : 0;
     });
@@ -7397,14 +7399,13 @@ const makeBreedRoom = function(){
       const g = fitProp(o, w, 0, h); g.position.x += dx || 0; g.position.z += dz || 0; g.rotation.y = ry || 0;
       it.meshes.forEach(m => { m.visible = false; });
       const ms = []; g.traverse(m => { if (m.isMesh){ m.userData.mat = m.material; ms.push(m); } });
-      ms.forEach(m => m.layers.enable(2)); it.g.add(g); it.meshes = ms; it.owned = null; syncGear(); setHover(hovKey, true);
+      it.g.add(g); it.meshes = ms; it.owned = null; syncGear(); setHover(hovKey, true);
     }).catch(() => {});
   }
   [['books', 0.95, 0], ['radio', 0.62, 0], ['lens', 0, 0.6], ['mist', 0, 0.5], ['hygro', 0, 0.56, -Math.PI / 2], ['plants', 1.4, 0], ['feed', 0.74, 0]]
     .forEach(([k, w, h, ry]) => aiGear(k, 'g_' + k, w, h, 0, 0, ry));
   // 描邊：飼育瓶（玻璃、蓋子、木屑）和每件裝備都放進圖層 2；滑鼠指著的再加圖層 3 變金色
   jars.forEach(j => { j.outl = []; j.g.traverse(m => { if (m.isMesh && (m.material === glassMat || m.parent === j.lid || m === j.mat)) j.outl.push(m); }); j.outl.forEach(m => m.layers.enable(2)); });
-  Object.keys(G).forEach(k => G[k].meshes.forEach(m => m.layers.enable(2)));
   let hovKey = '';
   const hovMeshes = key => !key ? [] : key[0] === 'j' ? (jars[+key.slice(1)] || {}).outl || [] : (G[key.slice(1)] || {}).meshes || [];
   function setHover(key, force){
@@ -8130,7 +8131,7 @@ const makeBreedRoom = function(){
   });
 
   // ── 指標：點瓶子推近；挖土時往上撥；倒木屑時按住；推近時左右滑換瓶子
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.set(1);
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.layers.enableAll();   // 瓶子、裝備在圖層 0（描邊時另外加 2、3），字在圖層 1：全部都要打得到
   let down = null;
   function hitJar(e){
     const rc = canvas.getBoundingClientRect();
