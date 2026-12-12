@@ -2610,3 +2610,13 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
     html body .bs-card.empty em{ display:none; }
     html body .bs-card .bs-bar{ height:4px; }
   }
+  /* 開箱紀錄 */
+  html body .hist{ list-style:none; margin:6px 0 0; padding:0; display:grid; gap:3px; max-height:46vh; overflow-y:auto; }
+  html body .hist li{ display:grid; grid-template-columns:42px 1fr auto auto; gap:8px; align-items:center; padding:5px 8px; background:#fff; box-shadow:inset 0 0 0 1.5px var(--line); font-size:13px; }
+  html body .hist li i{ font-style:normal; font-size:11px; font-weight:700; text-align:center; color:#fff; background:var(--r, #58a63a); padding:1px 0; }
+  html body .hist li.r-SR i{ background:var(--sr, #9561d6); }
+  html body .hist li.r-SSR i{ background:var(--ssr, #e2a326); }
+  html body .hist li.r-SSR{ box-shadow:inset 0 0 0 1.5px #e2a326; background:#fff8e6; }
+  html body .hist li span{ font-size:11px; color:var(--mute); }
+  html body .hist li small{ font-size:11px; color:var(--mute); min-width:56px; text-align:right; }
+  @media (max-width:520px){ html body .rt-tabs{ flex-wrap:wrap; gap:4px; } html body .rt-tabs button{ flex:1 1 30%; font-size:12px; padding:6px 3px; letter-spacing:0; } }

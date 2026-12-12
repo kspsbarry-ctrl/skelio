@@ -3851,7 +3851,37 @@ function applyPull(){
   if (save.pulls > 1 && breedable(spec)){ const x = Math.random(); stage = x < pA ? 'adult' : x < pA + STAGE_ODDS.larva ? 'larva' : 'egg'; }
   const r = { i, rar, stage, isNew:false, refund:0, lv:level(i) };
   if (stage === 'adult') grantAdult(r);
+  // 開箱紀錄：最近 50 抽（機率說明的「開箱紀錄」分頁）
+  (save.hist = save.hist || []).unshift([keyOf(spec), rar, stage, Date.now()]); if (save.hist.length > 50) save.hist.length = 50;
   return r;
+}
+// 十連結果分享圖：1080×1080，十格依稀有度上框色
+function share10(results){
+  const c = document.createElement('canvas'); c.width = c.height = 1080; const g = c.getContext('2d'), f = getComputedStyle(document.body).fontFamily;
+  g.fillStyle = '#eef3e2'; g.fillRect(0, 0, 1080, 1080);
+  g.fillStyle = '#2c4219'; g.fillRect(40, 40, 1000, 1000); g.fillStyle = '#f6f7f1'; g.fillRect(52, 52, 976, 976);
+  g.fillStyle = '#2c4219'; g.textAlign = 'center'; g.font = '64px ' + f; g.fillText('十連開箱', 540, 160);
+  g.fillStyle = '#5f675c'; g.font = '32px ' + f; g.fillText('素樞 SKELIO 甲蟲標本室', 540, 212);
+  const COL = { R:'#58a63a', SR:'#9561d6', SSR:'#e2a326' };
+  const loads = results.map((r, n) => new Promise(res => {
+    const spec = specimens[r.i], x = 92 + (n % 5) * 182, y = 270 + Math.floor(n / 5) * 330;
+    g.fillStyle = r.rar === 'SSR' ? '#fff3d0' : '#ffffff'; g.fillRect(x, y, 168, 300);
+    g.strokeStyle = COL[r.rar]; g.lineWidth = r.rar === 'R' ? 6 : 10; g.strokeRect(x + 4, y + 4, 160, 292);
+    g.fillStyle = COL[r.rar]; g.fillRect(x + 44, y + 18, 80, 40); g.fillStyle = '#fff'; g.font = 'bold 28px ' + f; g.fillText(r.rar, x + 84, y + 48);
+    g.fillStyle = '#2c4219'; g.font = '30px ' + f;
+    const nm = spec.short || spec.name || spec.code; g.fillText(nm.length > 5 ? nm.slice(0, 5) : nm, x + 84, y + 236);
+    g.fillStyle = '#5f675c'; g.font = '24px ' + f; g.fillText(STAGE_NAME[r.stage] + (r.isNew ? ' · NEW' : ''), x + 84, y + 274);
+    const im = new Image(); im.onload = () => { g.drawImage(im, x + 34, y + 72, 100, 100); res(); }; im.onerror = res;
+    im.src = 'assets/icons/icon-' + iconOf(spec, r.i) + '.png';
+  }));
+  Promise.all(loads).then(() => {
+    g.fillStyle = '#5f675c'; g.font = '28px ' + f; g.textAlign = 'center'; g.fillText('kspsbarry-ctrl.github.io/skelio', 540, 990);
+    c.toBlob(blob => {
+      const file = new File([blob], 'skelio-10pull.png', { type:'image/png' });
+      if (navigator.canShare && navigator.canShare({ files:[file] })) return navigator.share({ files:[file], title:'素樞 SKELIO', text:'我的十連開箱結果 #素樞SKELIO ' + location.origin + location.pathname }).catch(() => {});
+      const a = document.createElement('a'), href = URL.createObjectURL(blob); a.href = href; a.download = 'skelio-10pull.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(href), 4000); toast('十連圖已下載', 2000);
+    }, 'image/png');
+  });
 }
 // 成蟲直接收進圖鑑（升級；已滿級換成孢子）
 function grantAdult(r){
@@ -4158,6 +4188,8 @@ function showResult(results, best){
     const allUp = () => {
       $('rcState').classList.remove('wait'); if ($('rcEgg')) $('rcEgg').classList.remove('wait'); $('rcSub').textContent = '全部挖開了';
       $('rcFlipAll').hidden = true; $('rcAgain').hidden = false; $('rcKeep').classList.add('go');
+      // 十連分享：挖完之後多一顆「分享」，把十格畫成一張圖
+      if (!$('rcShare10')){ const sb = document.createElement('button'); sb.className = 'btn'; sb.id = 'rcShare10'; sb.type = 'button'; sb.textContent = '分享'; $('rcAgain').before(sb); sb.addEventListener('click', () => { sfx.tap(); share10(results); }); }
     };
     const lastB = rcEl.querySelector('.flip.last');
     const othersUp = () => flips.every(f => f === lastB || f.classList.contains('up'));
@@ -4172,10 +4204,11 @@ function showResult(results, best){
       const r = results[+b.dataset.n], big = b === lastB;
       soilBurst(b, r.rar, big);
       b.classList.add('up'); b.setAttribute('aria-label', b.querySelector('.m-n').textContent);
+      if (quiet) tone(520 * Math.pow(2, flips.filter(f => f.classList.contains('up')).length / 12), 0, 0.07, 'sine', 0.025);   // 一鍵全開：小小的一聲，一格比一格高
       if (!quiet){
         tone(90 + Math.random() * 40, 0, 0.12, 'triangle', 0.05);
         if (r.rar === 'SSR'){ sfx.up(); fx.burst = Math.max(fx.burst, big ? 1 : 0.6); buzz(big ? [20, 40, 30, 40, 70] : [15, 30, 25]); if (big) setTimeout(() => sfx.open('SSR'), 150); }
-        else tone(r.rar === 'SR' ? 880 : 660, 0.05, 0.12, 'sine', 0.045);
+        else tone((r.rar === 'SR' ? 880 : 660) * Math.pow(2, flips.filter(f => f.classList.contains('up')).length / 12), 0.05, 0.12, 'sine', 0.045);   // 越挖越高音
         if (big && r.rar === 'SR') setTimeout(() => sfx.open('SR'), 150);
       }
       if (lastB && b !== lastB && othersUp()){
@@ -5552,10 +5585,18 @@ function openRates(){
     + '</table><p class="rt-note">' + WOODS.map(w => 'Lv.' + w[2] + ' ' + w[1]).join('、') + '。點標本櫃右上角的館長牌換木材。</p>'
     + '<div class="m-sec">委託</div><p class="rt-note" style="margin-top:0">任務裡每天有三件委託：交出某種的卵、交出自己養到一定體長的成蟲、交出一顆優良以上的卵。交付後拿孢子和館長經驗，三件都交再 +50。多出來的卵和種蟲可以在這裡換成孢子。</p>'
     + '<div class="m-sec">本週主題</div><p class="rt-note" style="margin-top:0">每週一換一種主題甲蟲。抽到牠那個稀有度時，有 30% 的機率直接是牠。異色每一種有 ' + SHINY_TINTS.length + ' 種顏色可以收：' + SHINY_TINTS.map(t => t[0]).join('、') + '（月光只在晚上 7 點到清晨 5 點出現）。週末開箱抽到 R 時，有 15% 機率升級成 SR。</p>';
+  {
+    const H = save.hist || [], byK = {}; specimens.forEach(x => { byK[keyOf(x)] = x; });
+    const cnt = { R:0, SR:0, SSR:0 }; H.forEach(h => { cnt[h[1]] = (cnt[h[1]] || 0) + 1; });
+    const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? '剛剛' : m < 60 ? m + ' 分鐘前' : m < 1440 ? Math.round(m / 60) + ' 小時前' : Math.round(m / 1440) + ' 天前'; };
+    $('ratesBody').innerHTML += '<div class="m-sec">開箱紀錄</div>' + (H.length
+      ? '<p class="rt-note" style="margin-top:0">最近 ' + H.length + ' 抽：SSR ' + cnt.SSR + ' · SR ' + cnt.SR + ' · R ' + cnt.R + '　（總共開箱 ' + save.pulls + ' 次）</p><ol class="hist">' + H.map(h => { const x = byK[h[0]]; return '<li class="r-' + h[1] + '"><i>' + h[1] + '</i><b>' + esc(x ? (owned(specimens.indexOf(x)) ? (x.short || x.name) : '？？？') : h[0]) + '</b><span>' + (STAGE_NAME[h[2]] || '') + '</span><small>' + ago(h[3]) + '</small></li>'; }).join('') + '</ol>'
+      : '<p class="rt-note" style="margin-top:0">還沒有紀錄。從這一版開始，每次開箱都會記在這裡（最多 50 筆）。</p>');
+  }
   // 分頁：抽到什麼＋點擊升級｜稀有度＋保底｜異色與卵｜長期目標
   {
     const body = $('ratesBody'), parts = body.innerHTML.split('<div class="m-sec">').filter(Boolean);
-    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '館長等級', '委託', '本週主題']]];
+    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '館長等級', '委託', '本週主題']], ['hist', '開箱紀錄', ['開箱紀錄']]];
     const pick = t => parts.filter(p => TABS.find(x => x[0] === t)[2].some(n => p.startsWith(n + '<'))).map(p => '<div class="m-sec">' + p).join('');
     const cur = openRates.tab || 'stage';
     body.innerHTML = '<div class="rt-tabs" role="tablist">' + TABS.map(([k, t]) => '<button type="button" role="tab" data-rtab="' + k + '" aria-selected="' + (k === cur) + '">' + t + '</button>').join('') + '</div>'
@@ -8699,6 +8740,7 @@ function tickParts(now, dt){
     view.vTheta = view.vPhi = 0;
     lastInput = now;
     if (partFocus.back && Math.abs(view.zoom - 1) < 0.01) partFocus = null;
+    else if (partFocus.dz && Math.abs(view.zoom - partFocus.zoom) < 0.01) partFocus = null;
   }
   if (partOpen) lastInput = now;
   const show = !!current && current.userData.dims && owned(active) && !quiz && !pulling && appear >= 1 && !revealSpin && partInfo(specimens[active]) && !document.body.matches('.modal-open, .cab-on, .room-on, .sumo-on');
@@ -8738,7 +8780,22 @@ viewResetBtn.innerHTML = '<i aria-hidden="true">⟲</i><span>原本視角</span>
 document.body.appendChild(viewResetBtn);
 function resetView(){ if (partOpen) closePart(true); partFocus = { theta:view.theta, phi:1.12, zoom:1, back:true }; sfx.tap(); }
 viewResetBtn.addEventListener('click', resetView);
-stage.addEventListener('dblclick', resetView);
+// 點兩下展台：還沒放大就推近看細節，已經放大就回到原本視角（觸控螢幕自己判斷點兩下）
+function dblView(){
+  if (quiz || pulling || document.body.matches('.modal-open, .cab-on, .room-on, .sumo-on, .quizzing')) return;
+  if (view.zoom > 0.8 && !partOpen){ partFocus = { theta:view.theta, phi:Math.min(view.phi, 1.0), zoom:0.58, back:false, dz:true }; sfx.tap(); }
+  else resetView();
+}
+stage.addEventListener('dblclick', e => { if (e.pointerType !== 'touch') dblView(); });
+let tap1 = 0, tapX = 0, tapY = 0, tapD = null;
+stage.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') tapD = [e.clientX, e.clientY, performance.now()]; });
+stage.addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch' || !tapD) return;
+  const t = performance.now(), still = Math.hypot(e.clientX - tapD[0], e.clientY - tapD[1]) < 10 && t - tapD[2] < 300;
+  tapD = null; if (!still){ tap1 = 0; return; }
+  if (t - tap1 < 320 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 40){ tap1 = 0; dblView(); }
+  else { tap1 = t; tapX = e.clientX; tapY = e.clientY; }
+});
 setInterval(() => {
   const off = (Math.abs(view.zoom - 1) > 0.06 || Math.abs(view.phi - 1.12) > 0.3) && !partOpen && !quiz && !pulling && !document.body.matches('.modal-open, .cab-on, .room-on, .sumo-on, .quizzing');
   if (viewResetBtn.hidden === off) viewResetBtn.hidden = !off;
