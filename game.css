@@ -2620,3 +2620,8 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html body .hist li span{ font-size:11px; color:var(--mute); }
   html body .hist li small{ font-size:11px; color:var(--mute); min-width:56px; text-align:right; }
   @media (max-width:520px){ html body .rt-tabs{ flex-wrap:wrap; gap:4px; } html body .rt-tabs button{ flex:1 1 30%; font-size:12px; padding:6px 3px; letter-spacing:0; } }
+  /* 夜晚：畫面四周微微變暗、偏藍，螢火蟲比較明顯 */
+  html.night body::after{ content:''; position:fixed; inset:0; pointer-events:none; z-index:1; background:radial-gradient(ellipse 80% 70% at 50% 45%, rgba(20,40,60,0) 50%, rgba(20,40,60,.16) 100%); }
+  html.night body.room-on::after, html.night body.sumo-on::after{ display:none; }
+  /* 挖土軌跡 */
+  html body .dig-trail{ position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:3; }
