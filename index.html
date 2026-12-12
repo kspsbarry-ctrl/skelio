@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261221a">
+<link rel="stylesheet" href="game.css?v=20261222a">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -204,6 +204,7 @@
       <div class="tools navfoot">
         <button class="tool" id="quizBtn" type="button" title="猜剪影小遊戲（Q）" aria-label="猜剪影"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i><span>猜剪影</span><small id="quizLeft"></small></button>
         <button class="tool" id="sumoBtn" type="button" title="甲蟲相撲（S）：讓收集到的甲蟲上場比力氣" aria-label="甲蟲相撲"><i class="ico" style="--i:url(assets/icons/icon-17.png)"></i><span>相撲</span><small id="sumoLeft"></small></button>
+        <button class="tool" id="pinBtn" type="button" title="標本製作（P）：把甲蟲的腳和觸角擺好、釘上珠針" aria-label="標本製作"><i class="ico" style="--i:url(assets/icons/icon-45.png)"></i><span>整姿</span><small id="pinLeft"></small></button>
         <button class="tool" id="exBtn" type="button" title="探險：遠征、相撲聯賽、標本館參觀、時段限定" aria-label="探險"><i class="ico" style="--i:url(assets/icons/icon-25.png)"></i><span>探險</span><small id="exLeft"></small></button>
         <button class="cab-btn" id="cabBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tray" title="打開標本櫃（C）">
           <i class="cab-art" aria-hidden="true"><i class="cab-d"></i><i class="cab-d"></i></i>
@@ -227,7 +228,7 @@
 </div>
 
 <div class="status" id="status">LOADING</div>
-<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · S 相撲 · E 探險 · C 標本櫃</div>
+<div class="hint" id="hint">拖曳旋轉 · 滾輪縮放 · ← → 切換 · 空白鍵開箱 · Q 猜剪影 · S 相撲 · P 整姿 · E 探險 · C 標本櫃</div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="srSay" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -279,6 +280,34 @@
       <div class="sm-res" id="smRes"></div>
       <div class="sm-endbtns"><button class="btn go" id="smAgain" type="button">再來一場</button><button class="btn" id="smShare" type="button">分享戰績</button><button class="btn" id="smBack" type="button">回道場</button></div>
     </div>
+  </div>
+</div>
+
+<div class="sumo pin" id="pin" role="dialog" aria-modal="true" aria-labelledby="pnTitle" aria-hidden="true" hidden>
+  <div class="sm-tap pn-tap" id="pnTap"></div>
+  <div class="sm-topbar" id="pnTopBar">
+    <button class="sm-back" id="pnQuit" type="button" aria-label="離開">‹<span>離開</span></button>
+    <b class="sm-title" id="pnTitle"><i class="ico" style="--i:url(assets/icons/icon-45.png)"></i>標本製作 <span id="pnTitleSub">整姿台</span></b>
+    <span class="sm-wallet" id="pnWallet"></span>
+  </div>
+  <div class="pn-hud" id="pnHud" hidden>
+    <span class="pn-time" id="pnTime"></span>
+    <span class="pn-prog" id="pnProg"></span>
+  </div>
+  <div class="sm-load" id="pnLoad" hidden><i></i>從軟化箱取出中…</div>
+  <div class="sm-dock" id="pnDockPick">
+    <div class="sm-label">選一隻做成標本<small id="pnDaily"></small></div>
+    <div class="sm-roster" id="pnRoster"></div>
+    <div class="sm-go"><button class="btn go" id="pnStart" type="button">開始整姿</button></div>
+    <p class="sm-rule">先在<b>右翅鞘</b>釘上主針，再拖曳每一隻腳、觸角和大顎擺回自然的姿勢，<b>點一下</b>釘上珠針。擺得越準、越快，分數越高！</p>
+  </div>
+  <div class="sm-dock pn-dock" id="pnDockWork" hidden>
+    <p class="sm-say" id="pnSay" aria-live="polite"></p>
+    <div class="sm-go"><button class="btn" id="pnUndo" type="button">全部拔起</button><button class="btn go" id="pnDone" type="button">完成</button></div>
+  </div>
+  <div class="sm-end pn-end" id="pnEnd" hidden>
+    <div class="pn-label" id="pnRes"></div>
+    <div class="sm-endbtns"><button class="btn go" id="pnAgain" type="button">再做一次</button><button class="btn" id="pnShare" type="button">分享</button><button class="btn" id="pnBack" type="button">換一隻</button></div>
   </div>
 </div>
 
@@ -406,6 +435,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261221a"></script>
+<script defer src="game.js?v=20261222a"></script>
 </body>
 </html>

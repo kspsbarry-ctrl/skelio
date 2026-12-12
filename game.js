@@ -36,6 +36,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
     '熱帶森林地表':'tropical forest floor', '秘魯':'Peru', '亞馬遜流域':'Amazon basin', '緬甸':'Myanmar', '欽邦高地':'Chin Hills', '菲律賓':'Philippines', '巴拉望島':'Palawan',
+    '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
     '🔬 實驗室':'🔬 Lab', '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
     '西非':'West Africa', '非洲及阿拉伯半島':'Africa & Arabia', '非洲':'Africa', '熱帶地區':'tropics'
   };
@@ -1463,7 +1464,7 @@ function rigBeetle(g){
       const par = m.parent; par.add(sm); par.remove(m); sm.updateMatrixWorld(true); sm.bind(skel, sm.matrixWorld.clone());
     });
     const bodyLen = b1 - b0;
-    const rig = { parts, legs, fwd, up, bodyLen, halfLen:bodyLen / 2, ph:0, walk:0, nLeg:legs.length, bob:0, roll:0 };
+    const rig = { parts, legs, fwd, up, bodyLen, halfLen:bodyLen / 2, base, hw, bodyC:new THREE.Vector3(cx, (y0 + y1) / 2, cz), bodyTop:y1, ph:0, walk:0, nLeg:legs.length, bob:0, roll:0 };
     parts.forEach(p => { p.s = { y:0, yv:0, l:0, lv:0, my:0, myv:0, ml:0, mlv:0, kick:0 }; });
     const st = { leg:-1, u:0, wait:1 + Math.random() * 2 }, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), vf = new THREE.Vector3(), wv = new THREE.Vector3();
     const spring = (s, k, tgt, kk, dmp, dt) => { s[k + 'v'] += ((tgt - s[k]) * kk - s[k + 'v'] * dmp) * dt; s[k] += s[k + 'v'] * dt; };
@@ -2069,7 +2070,11 @@ function nextToast(){
   const topBar = document.querySelector('.ui .top');
   el.style.top = (innerWidth <= 520 && topBar && !document.body.classList.contains('modal-open') && !document.body.classList.contains('sumo-on')) ? Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px' : '';
   // 相撲頁：放在道場列／對戰資訊下面，不要蓋住
-  if (document.body.classList.contains('sumo-on')){
+  if (document.body.classList.contains('pin-on')){
+    let y = $('pnTopBar').getBoundingClientRect().bottom;
+    if ($('pnHud').offsetParent !== null) y = Math.max(y, $('pnHud').getBoundingClientRect().bottom);
+    el.style.top = Math.round(y + 10) + 'px';
+  } else if (document.body.classList.contains('sumo-on')){
     let y = $('smTopBar').getBoundingClientRect().bottom;
     ['smLadder', 'smHud'].forEach(id => { const e = $(id); if (e.offsetParent !== null) y = Math.max(y, e.getBoundingClientRect().bottom); });
     el.style.top = Math.round(y + 12) + 'px';
@@ -2148,6 +2153,7 @@ function renderLabel(i){
       + (lv >= 2 && !spec.size ? '' : rowL('體長', spec.size))
       + row('持有', '×' + save.owned[keyOf(spec)] + (lv >= MAX_LV ? '　已滿級' : '　再 ' + (MAX_LV - lv) + ' 隻滿級'))
       + (best ? row('最大', best.toFixed(1) + ' mm · ' + sizeTier(spec, best) + ((save.breed.best[keyOf(spec)] || 0) >= (save.big[keyOf(spec)] || 0) ? '（飼育）' : '')) : '')
+      + (save.pin && save.pin.best[keyOf(spec)] ? row('標本', '整姿 ' + pinGrade(save.pin.best[keyOf(spec)]) + ' · ' + save.pin.best[keyOf(spec)] + ' 分') : '')
       + (shinyHas(i) ? row('異色', '✦ ' + SHINY_TINTS.filter((t, n) => shinyMask(i) & (1 << n)).map(t => t[0]).join('、') + '（' + shinyN(i) + '/' + SHINY_TINTS.length + '）') : '')
       + '</dl>' : '')
     + '<div class="l-foot">' + pips + '<span class="l-tip">拖動移位 · 點兩下歸位</span></div>';
@@ -4960,6 +4966,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (!sumoEl.hidden){ sumoKey(e); return; }
+  if (!pinEl.hidden){ pinKey(e); return; }
   if (quiz){
     if (['1', '2', '3'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b) b.click(); }
     if (e.key === 'Escape') endQuiz();
@@ -4967,6 +4974,7 @@ window.addEventListener('keydown', e => {
   }
   if ((e.key === 'q' || e.key === 'Q') && !pulling){ startQuiz(); return; }
   if ((e.key === 's' || e.key === 'S') && !pulling && !e.ctrlKey && !e.metaKey){ openSumo(); return; }
+  if ((e.key === 'p' || e.key === 'P') && !pulling && !e.ctrlKey && !e.metaKey){ openPin(); return; }
   if ((e.key === 'e' || e.key === 'E') && !pulling && !e.ctrlKey && !e.metaKey){ openEx(); return; }
   if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey){ setCab(true); return; }
   if (e.key === ' ' || e.key === 'Enter'){
@@ -5984,6 +5992,490 @@ $('smShare').addEventListener('click', () => {
 })();
 window.addEventListener('popstate', () => { if (!sumoEl.hidden) closeSumo(true); });
 $('sumoBtn').addEventListener('click', openSumo);
+
+/* ── 標本製作（整姿）：甲蟲放在保麗龍板上，先釘主針，再把每一隻腳、觸角、大顎擺回自然姿勢，用珠針固定 ── */
+const PIN_DAILY = 3, PIN_TIME = 120, PIN_REWARD = { S:80, A:50, B:30, C:12 }, PIN_XP = { S:20, A:14, B:10, C:6 };
+const PIN_W = { leg:1, ant:0.7, jaw:0.5 }, PIN_NAME = { leg:'腳', ant:'觸角', jaw:'大顎' };
+function pinState(){
+  if (!save.pin) save.pin = { day:'', n:0, best:{}, total:0, s:0, last:'' };
+  if (save.pin.day !== dayStr(0)){ save.pin.day = dayStr(0); save.pin.n = 0; }
+  return save.pin;
+}
+function pinGrade(sc){ return sc >= 92 ? 'S' : sc >= 80 ? 'A' : sc >= 65 ? 'B' : 'C'; }
+const PIN_GRADE_TXT = { S:'博物館級', A:'精緻', B:'端正', C:'還算整齊' };
+function pinLeftN(){ return Math.max(0, PIN_DAILY - pinState().n); }
+function renderPinBtn(){ const n = pinLeftN(); $('pinLeft').textContent = n ? String(n) : ''; }
+
+/* 3D 整姿台：木桌上一塊保麗龍板，鏡頭從正上方稍微斜一點往下看 */
+const board = (function(){
+  const sc = new THREE.Scene();
+  sc.environment = scene.environment;
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  const key = new THREE.DirectionalLight(0xfff4e2, envOn ? 1.0 : 1.2); key.position.set(-4, 9, 3); sc.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe6ff, 0.45); fill.position.set(5, 6, 4); sc.add(fill);
+  const back = new THREE.DirectionalLight(0xffe7c0, 0.5); back.position.set(2, 5, -7); sc.add(back);
+  sc.add(new THREE.HemisphereLight(0xfffdf6, 0x6b5238, 0.45));
+  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // 木桌
+  const wood = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#7b5434'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 120; k++){ g.fillStyle = 'rgba(' + (40 + Math.random() * 40 | 0) + ',' + (22 + Math.random() * 20 | 0) + ',10,' + rnd(0.15, 0.4).toFixed(2) + ')'; g.fillRect(0, rnd(0, h), w, rnd(1, 5)); }
+    for (let k = 0; k < 40; k++){ g.fillStyle = 'rgba(220,170,110,0.12)'; g.fillRect(0, rnd(0, h), w, rnd(1, 2)); }
+  });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(2, 2);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ map:wood, roughness:0.85 }));
+  table.rotation.x = -Math.PI / 2; table.position.y = -0.62; sc.add(table);
+  // 保麗龍板：米白、淡淡的方格線（每格 1 公分）
+  const BW = 15, BD = 11, BT = 0.6;
+  const foamTex = canvasTex(1024, 768, (g, w, h) => {
+    g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 2600; k++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.6)' : 'rgba(200,192,170,0.25)'; const r = rnd(1, 3); g.beginPath(); g.arc(rnd(0, w), rnd(0, h), r, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(120,150,170,0.22)'; g.lineWidth = 1;
+    const step = w / BW / 2;
+    for (let x = step; x < w; x += step){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = step; y < h; y += step){ g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.strokeStyle = 'rgba(120,150,170,0.4)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();   // 中線：對稱的參考
+  });
+  const foamSide = new THREE.MeshStandardMaterial({ color:lin(0xe4ddcb), roughness:1 });
+  const foam = new THREE.Mesh(new THREE.BoxGeometry(BW, BT, BD), [foamSide, foamSide, new THREE.MeshStandardMaterial({ map:foamTex, roughness:1 }), foamSide, foamSide, foamSide]);
+  foam.position.y = -BT / 2 - 0.02; sc.add(foam);
+  // 標籤卡：種名、學名、日期
+  const lblC = document.createElement('canvas'); lblC.width = 512; lblC.height = 256;
+  const lblT = new THREE.CanvasTexture(lblC); lblT.encoding = THREE.sRGBEncoding;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshStandardMaterial({ map:lblT, roughness:0.9 }));
+  label.rotation.x = -Math.PI / 2; label.position.set(BW / 2 - 2.1, 0.005, BD / 2 - 1.3); sc.add(label);
+  function writeLabel(spec, mm){
+    const g = lblC.getContext('2d'), w = 512, h = 256;
+    g.fillStyle = '#fbf8ee'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#3c3220'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = '#2a2318'; g.textBaseline = 'top';
+    g.font = '40px "Huninn", "Noto Serif TC", serif'; g.fillText(String(spec.name || '').slice(0, 11), 30, 34);
+    g.font = 'italic 26px Georgia, serif'; g.fillText(String(spec.latin || '').slice(0, 30), 30, 94);
+    g.font = '24px "Huninn", sans-serif'; g.fillStyle = '#5a4c34';
+    const d = new Date();
+    g.fillText((mm ? mm.toFixed(1) + ' mm · ' : '') + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(), 30, 146);
+    g.fillText('SKELIO 素樞 標本館', 30, 186);
+    lblT.needsUpdate = true;
+  }
+  // 角落的針插和散落的珠針（裝飾）
+  const pinGeo = new THREE.CylinderGeometry(0.016, 0.016, 1.15, 6); pinGeo.translate(0, 0.575 - 0.32, 0);
+  const headGeo = new THREE.SphereGeometry(0.075, 12, 8);
+  const steel = new THREE.MeshStandardMaterial({ color:lin(0xc9ccd2), metalness:0.9, roughness:0.28 });
+  const headMats = [0x1d1d1d, 0xd8443a, 0x2f6fc0, 0xe0b23a, 0x3f9a5a, 0xf2f2f2].map(c => new THREE.MeshStandardMaterial({ color:lin(c), roughness:0.35, metalness:0.1 }));
+  function makePin(mat){
+    const p = new THREE.Group(), s = new THREE.Mesh(pinGeo, steel), hd = new THREE.Mesh(headGeo, mat);
+    hd.position.y = 0.575 * 2 - 0.32; p.add(s, hd); return p;
+  }
+  {
+    const cush = new THREE.Mesh(new THREE.SphereGeometry(0.9, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color:lin(0xb2443a), roughness:0.95 }));
+    cush.scale.y = 0.6; cush.position.set(-BW / 2 - 1.6, -0.62, -BD / 2 + 1.2); sc.add(cush);
+    for (let k = 0; k < 9; k++){ const p = makePin(headMats[k % headMats.length]), a = k / 9 * Math.PI * 2; p.position.set(cush.position.x + Math.cos(a) * 0.45, -0.3, cush.position.z + Math.sin(a) * 0.45); p.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); sc.add(p); }
+    [[-BW / 2 + 0.8, BD / 2 - 0.8, 0.4], [-BW / 2 + 1.2, BD / 2 - 0.6, 1.1], [BW / 2 - 0.7, -BD / 2 + 0.9, 2.2]].forEach(([x, z, r], k) => { const p = makePin(headMats[(k + 1) % 6]); p.rotation.set(Math.PI / 2, r, 0); p.position.set(x, 0.03, z); p.rotation.order = 'YXZ'; p.rotation.set(Math.PI / 2, r, 0); sc.add(p); });
+  }
+  // 腳尖的提示環：越接近自然姿勢越綠
+  const ringGeo = new THREE.RingGeometry(0.11, 0.16, 24); ringGeo.rotateX(-Math.PI / 2);
+  const shadowTex = radialTexture([[0, 'rgba(40,30,15,0.38)'], [1, 'rgba(40,30,15,0)']]);
+  let cur = null;
+  const pins = [];
+  function clearPins(keepMain){ for (let k = pins.length - 1; k >= 0; k--){ if (keepMain && pins[k].userData.main) continue; sc.remove(pins[k]); pins.splice(k, 1); } }
+  function addPin(pos, main, tilt, yEnd){
+    const p = makePin(main ? headMats[0] : headMats[1 + (pins.length % 5)]);
+    p.position.copy(pos); p.userData = { main:!!main, t:0, y0:1.6, y1:yEnd || 0 };
+    if (tilt) p.rotation.set(tilt.x, 0, tilt.z);
+    p.position.y = p.userData.y1 + 1.6; sc.add(p); pins.push(p); return p;
+  }
+  function removePin(p){ const k = pins.indexOf(p); if (k >= 0){ pins.splice(k, 1); sc.remove(p); } }
+  function mount(group, spec, mm){
+    unmount();
+    const d = group.userData.dims, alongX = d.x >= d.z;
+    group.rotation.y = alongX ? 0 : Math.PI / 2;                 // 頭朝 +X（跟相撲台一樣）
+    const k = 5.6 / Math.max(d.x, d.z);
+    group.scale.setScalar(k);
+    const holder = new THREE.Group(); holder.rotation.y = Math.PI / 2;   // +X 轉到 -Z：頭朝畫面上方
+    holder.add(group); sc.add(holder);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(d.x, d.z) * k * 1.1, Math.max(d.x, d.z) * k * 0.95), new THREE.MeshBasicMaterial({ map:shadowTex, transparent:true, depthWrite:false }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sc.add(sh);
+    holder.updateMatrixWorld(true);
+    writeLabel(spec, mm);
+    cur = { holder, model:group, shadow:sh, k, R:Math.max(d.x, d.z) * k * 0.62, rings:[] };
+    return cur;
+  }
+  function addRings(parts){
+    cur.rings.forEach(r => { sc.remove(r); r.material.dispose(); });
+    cur.rings = parts.map(() => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color:0xff5544, transparent:true, opacity:0.9, depthTest:false })); m.renderOrder = 10; m.visible = false; sc.add(m); return m; });
+    return cur.rings;
+  }
+  function unmount(){
+    clearPins();
+    if (!cur) return;
+    sc.remove(cur.holder); sc.remove(cur.shadow); cur.shadow.geometry.dispose(); cur.shadow.material.dispose();
+    cur.rings.forEach(r => { sc.remove(r); r.material.dispose(); });
+    dispose(cur.model); cur = null;
+  }
+  let camD = 14, camY = 0;
+  function frame(dt, insets, snap){
+    const w = innerWidth, h = innerHeight;
+    cam.aspect = w / h;
+    const R = cur ? cur.R : 3.4, avH = Math.max(120, h - insets.top - insets.bottom), avW = w - 16;
+    const t = Math.tan(cam.fov * Math.PI / 360);
+    const need = Math.max(R / t * (h / avH), R / (t * cam.aspect) * (w / avW)) * 1.04;
+    camD = snap ? need : camD + (need - camD) * Math.min(1, dt * 4);
+    const tilt = 0.2;
+    cam.position.set(0, Math.cos(tilt) * camD, Math.sin(tilt) * camD);
+    cam.lookAt(0, 0, 0);
+    camY = (insets.bottom - insets.top) / 2;
+    cam.setViewOffset(w, h, 0, camY, w, h);
+    cam.updateProjectionMatrix();
+    // 珠針落下
+    pins.forEach(p => { const u = p.userData; if (u.t < 1){ u.t = Math.min(1, u.t + dt / 0.14); p.position.y = u.y1 + u.y0 * (1 - u.t * u.t); } });
+  }
+  return { sc, cam, mount, unmount, frame, addPin, removePin, clearPins, addRings, get cur(){ return cur; }, pins };
+})();
+
+/* ── 整姿頁面 ── */
+const pinEl = $('pin');
+let pinG = null, pinPickI = -1, pinPickR = null, pinSnap = true, pinLoadTok = 0, pinShown = '';
+const PN_UP = new THREE.Vector3(0, 1, 0), pnV = new THREE.Vector3(), pnV2 = new THREE.Vector3(), pnQ = new THREE.Quaternion(), pnQ2 = new THREE.Quaternion(), pnRay = new THREE.Raycaster();
+function pinInsets(){
+  const vis = el => el && !el.hidden && el.offsetParent !== null;
+  let top = $('pnTopBar').getBoundingClientRect().bottom;
+  if (vis($('pnHud'))) top = Math.max(top, $('pnHud').getBoundingClientRect().bottom);
+  let bot = innerHeight;
+  ['pnDockPick', 'pnDockWork'].concat(innerHeight > 560 ? ['pnEnd'] : []).forEach(id => { const el = $(id); if (vis(el)) bot = Math.min(bot, el.getBoundingClientRect().top); });
+  return { top:top + 4, bottom:innerHeight - bot + 4 };
+}
+// 把一個部位擺成目前的角度
+function pinApply(p){
+  const z = p.pz, up = PN_UP;
+  pnQ.setFromAxisAngle(up, z.y); pnQ2.setFromAxisAngle(p.ax, z.l); p.b0.quaternion.copy(pnQ).multiply(pnQ2);
+  if (p.b1){
+    if (p.kind === 'ant'){ pnQ.setFromAxisAngle(up, z.k); p.b1.quaternion.copy(pnQ); }
+    else { pnQ.setFromAxisAngle(p.ax, z.k); p.b1.quaternion.copy(pnQ); }
+  }
+}
+function pinTipWorld(p, out){ return p.tipObj.getWorldPosition(out); }
+function pinProject(v){ const q = v.clone().project(board.cam); return { x:(q.x + 1) / 2 * innerWidth, y:(1 - q.y) / 2 * innerHeight }; }
+function pinPartErr(p){ return Math.abs(p.pz.y); }
+function pinPartScore(p){
+  const z = p.pz, e = Math.max(0, Math.abs(z.y) - 0.03), kb = Math.min(1, Math.abs(z.k) / 0.7);
+  return Math.max(0, 1 - e / 0.42) * (1 - 0.4 * kb) * (z.pin ? 1 : 0.5);
+}
+function pinFrame(now, dt){
+  const g = pinG;
+  if (g && g.phase === 'relax'){
+    g.t += dt / 0.8; const e = Math.min(1, g.t), s = e * e * (3 - 2 * e);
+    g.parts.forEach(p => { const z = p.pz; z.y = z.ty * s; z.k = z.tk * s; z.l = z.tl * s; pinApply(p); });
+    if (e >= 1){ g.phase = 'body'; g.t0 = now; pinSay(); $('pnHud').hidden = false; }
+  }
+  if (g && (g.phase === 'body' || g.phase === 'pose')){
+    const left = Math.max(0, PIN_TIME - (now - g.t0) / 1000);
+    g.left = left;
+    const tx = Math.ceil(left) + '';
+    if (g.lastT !== tx){ g.lastT = tx; $('pnTime').textContent = '⏱ ' + tx; $('pnTime').classList.toggle('low', left < 20); if (left < 10 && left > 0) sfx.tap(); }
+    if (left <= 0){ toast('時間到！', 1600); pinFinish(); }
+    // 提示環
+    g.parts.forEach((p, k) => {
+      const r = g.rings[k]; if (!r) return;
+      r.visible = !p.pz.pin && g.phase === 'pose';
+      if (!r.visible) return;
+      pinTipWorld(p, pnV); r.position.set(pnV.x, 0.03, pnV.z);
+      const er = Math.min(1, pinPartErr(p) / 0.6);
+      r.material.color.setHSL((1 - er) * 0.33, 0.85, 0.5);
+      const sel = g.drag && g.drag.p === p; r.scale.setScalar(sel ? 1.5 : 1);
+    });
+  }
+  board.frame(dt, pinInsets(), pinSnap);
+  pinSnap = false;
+  renderMain(board.sc, board.cam);
+}
+function pinSay(t){
+  const g = pinG; if (!g) return;
+  if (t){ $('pnSay').innerHTML = t; return; }
+  const left = g.parts.filter(p => !p.pz.pin).length;
+  $('pnSay').innerHTML = g.phase === 'body' ? '先點<b>右翅鞘</b>（身體右半邊、偏前面），釘上主針'
+    : left ? '拖曳<b>腳、觸角、大顎</b>擺回自然姿勢（提示環變綠），點一下釘上珠針 · 還剩 <b>' + left + '</b> 處'
+    : '全部釘好了！按<b>完成</b>看評分，或點珠針拔起來重新調整';
+  $('pnProg').textContent = '📌 ' + (g.parts.length - left) + ' / ' + g.parts.length;
+  $('pnDone').classList.toggle('ready', !left && g.phase === 'pose');
+}
+function pinSnd(main){
+  tone(main ? 1900 : 2600, 0, 0.05, 'triangle', 0.028, 0.08);
+  nz(0, 0.03, 0.07, 'highpass', 3200, 0.7, 0.05);
+  tone(main ? 140 : 200, 0.012, 0.09, 'sine', 0.06, 0.02);
+}
+function pinWallet(){ $('pnWallet').innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-33.png)"></i>' + save.spores; }
+function pinLoad(){
+  const i = pinPickI, r = pinPickR, spec = specimens[i];
+  const id = (r ? 'r' + save.breed.raised.indexOf(r) : 'i' + i);
+  if (pinShown === id && board.cur) return Promise.resolve(true);
+  const tok = ++pinLoadTok;
+  $('pnLoad').hidden = false; $('pnStart').disabled = true;
+  return loadModel(spec).then(entry => {
+    if (tok !== pinLoadTok || pinEl.hidden){ dispose(entry.group); return false; }
+    if (!r && shinyShown(i)) setShiny(entry.group, tintOf(i)[1]);
+    const mm = r ? r.mm : specMm(spec);
+    const c = board.mount(entry.group, spec, mm);
+    c.rig = window.__noRig ? null : rigBeetle(entry.group);
+    if (r && r.gn) applyGenes(entry.group, r.gn, c.rig);
+    pinShown = id; pinSnap = true;
+    return true;
+  }).catch(() => { if (tok === pinLoadTok) toast('模型載入失敗，請檢查網路後再試一次', 2600); return false; })
+    .finally(() => { if (tok === pinLoadTok){ $('pnLoad').hidden = true; $('pnStart').disabled = false; } });
+}
+function pinPickable(){
+  const mine = specimens.map((s, i) => i).filter(owned);
+  const rf = save.breed.raised.filter(r => !r.bad && specimens.some(s => s.code === r.code)).sort((a, b) => b.pct - a.pct).slice(0, 10);
+  return { mine, rf };
+}
+function pinShowPick(){
+  pinG = null;
+  board.clearPins();
+  $('pnDockPick').hidden = false; $('pnDockWork').hidden = true; $('pnEnd').hidden = true; $('pnHud').hidden = true;
+  $('pnTitleSub').textContent = '整姿台';
+  const st = pinState(), left = pinLeftN(), { mine, rf } = pinPickable();
+  $('pnDaily').textContent = (left ? '今天再做 ' + left + ' 件有孢子獎勵' : '今天的獎勵拿完了 · 還是可以練習、刷新紀錄') + ' · 已完成 ' + Object.keys(st.best).length + ' 種';
+  const badge = key => { const b = st.best[key]; return b ? '<em class="pn-g g' + pinGrade(b) + '">' + pinGrade(b) + ' ' + b + '</em>' : '<em class="pn-g">未製作</em>'; };
+  $('pnRoster').innerHTML = mine.map(i => {
+    const spec = specimens[i], on = !pinPickR && i === pinPickI;
+    return '<button type="button" class="sm-pk' + (on ? ' on' : '') + (shinyShown(i) ? ' shiny' : '') + '" data-i="' + i + '" aria-pressed="' + on + '" style="--rc:' + RARITY[rarityOf(spec)].color + '">'
+      + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i>'
+      + '<b>' + esc(spec.short || spec.name) + '</b><span>' + badge(keyOf(spec)) + '</span></button>';
+  }).join('') + rf.map(r => {
+    const i = specimens.findIndex(s => s.code === r.code), spec = specimens[i], on = pinPickR === r;
+    return '<button type="button" class="sm-pk bred' + (on ? ' on' : '') + '" data-r="' + save.breed.raised.indexOf(r) + '" aria-pressed="' + on + '" title="飼育室養大的個體" style="--rc:' + RARITY[rarityOf(spec)].color + '">'
+      + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i>'
+      + '<b>' + esc(spec.short || spec.name) + ' <small>' + r.mm.toFixed(1) + 'mm</small></b><span>' + badge(keyOf(spec)) + ' · 飼 F' + (r.gen || 1) + '</span></button>';
+  }).join('');
+  const pk = $('pnRoster').querySelector('.sm-pk.on'); if (pk) pk.scrollIntoView({ block:'nearest', inline:'center' });
+  pinSnap = true;
+  pinShown = ''; pinLoad();
+}
+function openPin(){
+  if (pulling || quiz || coachOn || !pinEl.hidden || !sumoEl.hidden) return;
+  const { mine } = pinPickable();
+  if (!mine.length){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能做標本！', 2600); return; }
+  sfx.tap();
+  if (cabOpen) setCab(false);
+  const st = pinState();
+  const li = specimens.findIndex(s => keyOf(s) === st.last);
+  pinPickR = null;
+  pinPickI = li >= 0 && owned(li) ? li : (owned(active) ? active : mine[0]);
+  pinEl.hidden = false; pinEl.setAttribute('aria-hidden', 'false');
+  try { history.pushState({ skPin:1 }, ''); } catch (e){}
+  requestAnimationFrame(() => pinEl.classList.add('on'));
+  document.body.classList.add('sumo-on', 'pin-on');
+  pinWallet();
+  pinShowPick();
+  setTimeout(() => $('pnStart').focus({ preventScroll:true }), 60);
+}
+function closePin(fromPop){
+  if (pinEl.hidden) return;
+  if (!fromPop && history.state && history.state.skPin) try { history.back(); } catch (e){}
+  pinG = null; pinLoadTok++;
+  pinEl.classList.remove('on'); pinEl.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('sumo-on', 'pin-on');
+  board.unmount(); pinShown = '';
+  pinEl.hidden = true;
+  renderPinBtn();
+  resize();
+}
+function pinStart(){
+  pinLoad().then(ok => {
+    if (!ok || pinEl.hidden) return;
+    const c = board.cur, rig = c && c.rig;
+    const parts = rig ? rig.parts.filter(p => p.kind !== 'tiny' && p.len >= rig.bodyLen * 0.12) : [];   // 太小的碎片（藏在頭下面）點不到，不列入
+    if (!rig || parts.length < 2){ sfx.wrong(); toast('這隻的模型太精細，暫時無法整姿，換一隻試試', 2800); return; }
+    sfx.dig();
+    const sgn = () => Math.random() < 0.5 ? -1 : 1;
+    parts.forEach(p => {
+      const z = p.pz = { y:0, k:0, l:0, pin:null };
+      if (p.kind === 'leg'){ z.ty = sgn() * rnd2(0.45, 1.0); z.tk = -rnd2(0.45, 0.85); z.tl = rnd2(0.02, 0.1); }
+      else if (p.kind === 'ant'){ z.ty = sgn() * rnd2(0.4, 0.85); z.tk = sgn() * rnd2(0.3, 0.7); z.tl = 0; }
+      else { z.ty = p.op * (Math.random() < 0.5 ? -rnd2(0.12, 0.22) : rnd2(0.2, 0.38)); z.tk = 0; z.tl = 0; }
+      if (!p.tipObj){
+        const o = new THREE.Object3D(), KN = 0.45;
+        if (p.b1) o.position.set(p.dx * p.len * (1 - KN), 0, p.dz * p.len * (1 - KN)); else o.position.set(p.dx * p.len, 0, p.dz * p.len);
+        (p.b1 || p.b0).add(o); p.tipObj = o;
+      }
+    });
+    board.clearPins();
+    const rings = board.addRings(parts);
+    pinG = { phase:'relax', t:0, t0:0, parts, rings, rig, main:null, bodyScore:0, left:PIN_TIME, drag:null, spec:specimens[pinPickI], r:pinPickR, i:pinPickI };
+    $('pnDockPick').hidden = true; $('pnDockWork').hidden = false; $('pnEnd').hidden = true;
+    $('pnTitleSub').textContent = '整姿中';
+    pinSay('從軟化箱取出…腳和觸角都縮起來了');
+    $('pnProg').textContent = ''; $('pnTime').textContent = '⏱ ' + PIN_TIME;
+    pinSnap = true;
+  });
+}
+const rnd2 = (a, b) => a + Math.random() * (b - a);
+// 指標底下的部位：投影到螢幕上，找離「根部→腳尖」線段最近的
+function pinHit(x, y){
+  const g = pinG; let best = null, bd = Math.max(26, Math.min(48, innerWidth * 0.05));
+  g.parts.forEach(p => {
+    const a = pinProject(p.b0.getWorldPosition(pnV)), b = pinProject(pinTipWorld(p, pnV2));
+    const vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy || 1;
+    let t = ((x - a.x) * vx + (y - a.y) * vy) / L2; t = Math.max(0.25, Math.min(1.08, t));
+    const d = Math.hypot(a.x + vx * t - x, a.y + vy * t - y) + (p.pz.pin ? 14 : 0) - t * 4;   // 沒釘的、靠近末端的優先
+    if (d < bd){ bd = d; best = p; }
+  });
+  return best;
+}
+const angOf = (c, x, y) => Math.atan2(y - c.y, x - c.x);
+const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+function pinDown(e){
+  const g = pinG; if (!g) return;
+  if (g.phase === 'body'){
+    // 模型的頂點可能是壓縮過的，內建的射線檢測抓不到；改成射到身體頂部高度的水平面，再用身體的輪廓（橢圓）判斷
+    const r = $('pnTap').getBoundingClientRect(), rig = g.rig;
+    pnRay.setFromCamera({ x:(e.clientX - r.left) / r.width * 2 - 1, y:-(e.clientY - r.top) / r.height * 2 + 1 }, board.cam);
+    const topW = rig.base.localToWorld(pnV.set(rig.bodyC.x, rig.bodyTop * 0.92, rig.bodyC.z)).y;
+    const pt = new THREE.Vector3();
+    if (!pnRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -topW), pt)){ return; }
+    const lp = rig.base.worldToLocal(pt.clone()).sub(rig.bodyC), right = pnV2.crossVectors(rig.fwd, rig.up);
+    const al = lp.dot(rig.fwd) / rig.halfLen, la = lp.dot(right) / rig.hw;
+    if (al * al + la * la > 1.15){ sfx.wrong(); pinSay('要釘在<b>甲蟲身上</b>：點身體的右半邊、偏前面的翅鞘'); return; }
+    // 理想位置：右翅鞘的前段（身體中心稍後、往右四成）
+    const dist = Math.hypot(la - 0.42, (al + 0.12) * 1.3);
+    let s = Math.max(0, 1 - Math.max(0, dist - 0.14) / 0.55);
+    if (la < 0) s *= 0.35;
+    const onLeft = la < 0;
+    g.bodyScore = s; g.main = board.addPin(pt, true, null, pt.y - 0.22); pinSnd(true);
+    g.phase = 'pose';
+    toast(s > 0.85 ? '主針位置完美！' : s > 0.55 ? '主針釘好了' : onLeft ? '習慣上主針釘在右翅鞘喔' : '主針有點偏', 1500);
+    pinSay();
+    return;
+  }
+  if (g.phase !== 'pose') return;
+  const p = pinHit(e.clientX, e.clientY);
+  if (!p) return;
+  const c = pinProject(p.b0.getWorldPosition(pnV));
+  // 量一下：這個部位轉正角度時，在螢幕上是順時針還是逆時針、轉多少
+  const y0 = p.pz.y, t0 = pinProject(pinTipWorld(p, pnV2));
+  p.pz.y = y0 + 0.08; pinApply(p); p.b0.updateMatrixWorld(true);
+  const t1 = pinProject(pinTipWorld(p, pnV2));
+  p.pz.y = y0; pinApply(p); p.b0.updateMatrixWorld(true);
+  const da = wrapA(angOf(c, t1.x, t1.y) - angOf(c, t0.x, t0.y));
+  let ratio = Math.abs(da) > 1e-4 ? 0.08 / da : 1;
+  ratio = Math.sign(ratio) * Math.min(1.8, Math.max(0.55, Math.abs(ratio)));
+  g.drag = { p, c, a0:angOf(c, e.clientX, e.clientY), last:angOf(c, e.clientX, e.clientY), y0, ratio, x0:e.clientX, y0p:e.clientY, moved:false, id:e.pointerId };
+  try { $('pnTap').setPointerCapture(e.pointerId); } catch (err){}
+}
+function pinMove(e){
+  const g = pinG, d = g && g.drag; if (!d) return;
+  if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0p) < 7) return;
+  if (!d.moved){
+    d.moved = true;
+    if (d.p.pz.pin){ pinSay('這裡已經釘住了：<b>點一下</b>把珠針拔起來才能再調整'); g.drag = null; return; }
+  }
+  const a = angOf(d.c, e.clientX, e.clientY), step = wrapA(a - d.last); d.last = a;
+  const z = d.p.pz, dy = step * d.ratio;
+  z.y = Math.max(-1.6, Math.min(1.6, z.y + dy));
+  const f = Math.exp(-Math.abs(dy) * 4.5);                       // 擺動時順便把縮起來的脛節、觸角末端拉直
+  z.k *= f; z.l *= f;
+  pinApply(d.p);
+  if (Math.abs(z.y) < 0.04 && !d.snd){ d.snd = true; tone(1320, 0, 0.05, 'sine', 0.02, 0.05); }
+  if (Math.abs(z.y) > 0.08) d.snd = false;
+}
+function pinUp(e){
+  const g = pinG, d = g && g.drag; if (!d) return;
+  g.drag = null;
+  if (d.moved) return;
+  const p = d.p, z = p.pz;
+  if (z.pin){ board.removePin(z.pin); z.pin = null; sfx.tap(); pinSay(); return; }
+  // 釘珠針：腳釘在脛節旁邊、觸角和大顎釘在末端旁邊
+  p.b1 ? p.b1.getWorldPosition(pnV) : p.b0.getWorldPosition(pnV);
+  pinTipWorld(p, pnV2);
+  const m = pnV.clone().lerp(pnV2, p.kind === 'leg' ? 0.45 : 0.7);
+  const side = new THREE.Vector3(pnV2.z - pnV.z, 0, -(pnV2.x - pnV.x)).normalize().multiplyScalar(0.09);
+  if (side.x * m.x < 0) side.negate();
+  m.add(side);
+  z.pin = board.addPin(m, false, { x:(Math.random() - 0.5) * 0.25, z:(Math.random() - 0.5) * 0.25 });
+  pinSnd(false);
+  const left = g.parts.filter(q => !q.pz.pin).length;
+  if (!left){ sfx.up(); }
+  pinSay();
+}
+function pinFinish(){
+  const g = pinG; if (!g || g.phase === 'end') return;
+  if (g.phase === 'relax') return;
+  g.phase = 'end'; g.drag = null;
+  g.rings.forEach(r => { r.visible = false; });
+  let sw = 1.5, ss = 1.5 * g.bodyScore;
+  const by = { leg:[0, 0, 0], ant:[0, 0, 0], jaw:[0, 0, 0] };
+  g.parts.forEach(p => { const w = PIN_W[p.kind] || 0.5, s = pinPartScore(p); sw += w; ss += w * s; const b = by[p.kind]; if (b){ b[0] += s; b[1]++; if (p.pz.pin) b[2]++; } });
+  const acc = ss / sw, used = PIN_TIME - g.left;
+  const bonus = 12 * Math.min(1, Math.max(0, g.left / (PIN_TIME - 30))) * Math.min(1, Math.max(0, (acc - 0.5) / 0.4));
+  const score = Math.max(0, Math.min(100, Math.round(acc * 88 + bonus))), gr = pinGrade(score);
+  const st = pinState(), key = keyOf(g.spec), prev = st.best[key] || 0, isNew = score > prev;
+  if (isNew) st.best[key] = score;
+  st.total = (st.total || 0) + 1; if (gr === 'S') st.s = (st.s || 0) + 1; st.last = key;
+  const paid = st.n < PIN_DAILY; if (paid) st.n++;
+  persist();
+  const sp = paid ? PIN_REWARD[gr] + (isNew && prev ? 10 : 0) : 0, xp = paid ? PIN_XP[gr] : 2;
+  $('pnHud').hidden = true; $('pnDockWork').hidden = true; $('pnEnd').hidden = false;
+  $('pnTitleSub').textContent = '完成';
+  const row = k => by[k][1] ? '<span>' + PIN_NAME[k] + ' <b>' + Math.round(by[k][0] / by[k][1] * 100) + '</b>' + (by[k][2] < by[k][1] ? '<small>（' + (by[k][1] - by[k][2]) + ' 處沒釘）</small>' : '') + '</span>' : '';
+  $('pnRes').innerHTML = '<i class="pn-stamp g' + gr + '">' + gr + '</i>'
+    + '<b class="pn-nm">' + esc(g.spec.name) + (g.r ? ' <small>' + g.r.mm.toFixed(1) + 'mm · F' + (g.r.gen || 1) + '</small>' : '') + '</b>'
+    + '<i class="pn-lat">' + esc(g.spec.latin || '') + '</i>'
+    + '<div class="pn-score"><b>' + score + '</b><span>' + PIN_GRADE_TXT[gr] + '</span></div>'
+    + '<div class="pn-rows"><span>主針 <b>' + Math.round(g.bodyScore * 100) + '</b></span>' + row('leg') + row('ant') + row('jaw') + '<span>用時 <b>' + Math.round(used) + '</b> 秒' + (bonus >= 1 ? '<small>（速度 +' + Math.round(bonus) + '）</small>' : '') + '</span></div>'
+    + '<div class="pn-rec">' + (isNew ? (prev ? '★ 新紀錄！（原本 ' + prev + '）' : '★ 第一次做這種標本') : '最佳紀錄 ' + prev) + '</div>'
+    + '<div class="pn-rw">' + (paid ? '+' + sp + ' 孢子 · +' + xp + ' 館長經驗' : '今天的獎勵拿完了 · +' + xp + ' 館長經驗') + '</div>';
+  setTimeout(() => { if (gr === 'S') sfx.open('SR'); else if (gr === 'A') sfx.up(); else sfx.coin(); }, 120);
+  if (sp) setTimeout(() => { addSpores(sp, $('pnRes')); pinWallet(); }, 500);
+  addXp(xp);
+  srSay('整姿完成，' + score + ' 分，評價 ' + gr);
+  checkAch();
+  renderPinBtn();
+  pinSnap = true;
+  pinG.score = score; pinG.grade = gr;
+}
+function pinKey(e){
+  if (e.key === 'Escape'){ e.preventDefault(); $('pnQuit').click(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && pinG && pinG.phase === 'pose' && pinG.parts.every(p => p.pz.pin)){ e.preventDefault(); pinFinish(); }
+}
+$('pnTap').addEventListener('pointerdown', pinDown);
+$('pnTap').addEventListener('pointermove', pinMove);
+$('pnTap').addEventListener('pointerup', pinUp);
+$('pnTap').addEventListener('pointercancel', () => { if (pinG) pinG.drag = null; });
+$('pnQuit').addEventListener('click', () => {
+  if (pinG && (pinG.phase === 'body' || pinG.phase === 'pose')){ if (!confirm('標本還沒做完，確定要離開嗎？')) return; }
+  sfx.tap(); closePin();
+});
+$('pnStart').addEventListener('click', () => { sfx.tap(); pinStart(); });
+$('pnDone').addEventListener('click', () => {
+  const g = pinG; if (!g || g.phase !== 'pose') { if (g && g.phase === 'body'){ sfx.wrong(); pinSay('先在右翅鞘釘上<b>主針</b>'); } return; }
+  const left = g.parts.filter(p => !p.pz.pin).length;
+  if (left && !confirm('還有 ' + left + ' 處沒釘，沒釘的部位只算一半分數。確定完成嗎？')) return;
+  pinFinish();
+});
+$('pnUndo').addEventListener('click', () => {
+  const g = pinG; if (!g || g.phase !== 'pose') return;
+  g.parts.forEach(p => { if (p.pz.pin){ board.removePin(p.pz.pin); p.pz.pin = null; } });
+  sfx.tap(); pinSay();
+});
+$('pnAgain').addEventListener('click', () => { sfx.tap(); pinStart(); });
+$('pnBack').addEventListener('click', () => { sfx.tap(); pinShowPick(); });
+$('pnShare').addEventListener('click', () => {
+  sfx.tap(); const g = pinG; if (!g || g.score == null) return;
+  shareText('我在素樞 SKELIO 把「' + g.spec.name + '」做成標本，整姿評價 ' + g.grade + '（' + g.score + ' 分）！', location.origin + location.pathname);
+});
+$('pnRoster').addEventListener('click', e => {
+  const b = e.target.closest('.sm-pk'); if (!b) return;
+  sfx.tap();
+  if (b.dataset.r != null){ pinPickR = save.breed.raised[+b.dataset.r]; pinPickI = specimens.findIndex(s => s.code === pinPickR.code); }
+  else { pinPickR = null; pinPickI = +b.dataset.i; }
+  $('pnRoster').querySelectorAll('.sm-pk').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  pinLoad();
+});
+window.addEventListener('popstate', () => { if (!pinEl.hidden) closePin(true); });
+$('pinBtn').addEventListener('click', openPin);
+if (/[?&]pindbg/.test(location.search)) window.__skPin = { g:() => pinG, info:() => pinG && pinG.parts.map(p => ({ k:p.kind, y:p.pz.y, kn:p.pz.k, pin:!!p.pz.pin, c:pinProject(p.b0.getWorldPosition(new THREE.Vector3())), t:pinProject(pinTipWorld(p, new THREE.Vector3())) })), body:() => { const rg = board.cur.rig, rt = new THREE.Vector3().crossVectors(rg.fwd, rg.up); return pinProject(rg.base.localToWorld(rg.bodyC.clone().addScaledVector(rt, rg.hw * 0.42).addScaledVector(rg.fwd, -rg.halfLen * 0.12).setY(rg.bodyTop * 0.92))); } };
+renderPinBtn();
 renderSumoBtn();
 
 /* ── 成就 ── */
@@ -6015,14 +6507,17 @@ const ACH = [
   { id:'lgTop',   icon:'50', name:'大關',         desc:'相撲聯賽打到最高段位「大關」', reward:800, test:() => !!(save.lg && save.lg.peak >= 42) },
   { id:'vis1k',   icon:'39', name:'人氣標本館',   desc:'標本館累計收到 1,000 孢子門票', reward:300, test:() => !!(save.vis && save.vis.total >= 1000) },
   { id:'moon',    icon:'37', name:'月光下的異色', desc:'得到一隻月光異色',          reward:300,  test:() => Object.values(save.shinyT || {}).some(m => m & (1 << 4)) },
-  { id:'shinyBred', icon:'48', name:'異色血統',   desc:'養出一隻異色個體',          reward:300,  test:() => save.breed.raised.some(r => r.sh != null) }
+  { id:'shinyBred', icon:'48', name:'異色血統',   desc:'養出一隻異色個體',          reward:300,  test:() => save.breed.raised.some(r => r.sh != null) },
+  { id:'pin1',    icon:'45', name:'第一件標本',   desc:'完成一次標本整姿',          reward:100,  test:() => !!(save.pin && save.pin.total >= 1) },
+  { id:'pinS',    icon:'36', name:'博物館級',     desc:'整姿拿到 S 評價',           reward:300,  test:() => !!(save.pin && save.pin.s >= 1) },
+  { id:'pin10',   icon:'56', name:'標本師',       desc:'把 10 種甲蟲做成標本',      reward:400,  test:() => !!(save.pin && Object.keys(save.pin.best).length >= 10) }
 ];
 const ACH_PROG = {
   dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), Math.ceil(N / 2)], dexAll:() => [ownedCount(), N],
   quiz10:() => [save.quizRight || 0, 10], streak3:() => [save.streak || 0, 3], pull30:() => [save.pulls || 0, 30],
   shroom20:() => [save.shrooms || 0, 20], perfect10:() => [save.perfects || 0, 10], shiny4:() => [Object.keys(save.shiny).length, 4],
   sumo10:() => [(save.sumo && save.sumo.wins) || 0, 10], ex20:() => [(save.ex && save.ex.back) || 0, 20], vis1k:() => [(save.vis && save.vis.total) || 0, 1000],
-  lgSilver:() => [(save.lg && save.lg.peak) || 0, 15], lgTop:() => [(save.lg && save.lg.peak) || 0, 42], sumoAll:() => [(save.sumo && save.sumo.clear) || 0, SUMO_STAGES.length]
+  lgSilver:() => [(save.lg && save.lg.peak) || 0, 15], pin10:() => [save.pin ? Object.keys(save.pin.best).length : 0, 10], lgTop:() => [(save.lg && save.lg.peak) || 0, 42], sumoAll:() => [(save.sumo && save.sumo.clear) || 0, SUMO_STAGES.length]
 };
 function taskState(){
   if (save.taskDay !== dayStr(0) || !save.task){ save.taskDay = dayStr(0); save.task = { view:[], quiz:0, share:0, ig:0, got:{} }; }
@@ -6262,6 +6757,7 @@ function openRates(){
   $('ratesBody').innerHTML += '<div class="m-sec">個體與紀錄</div><p class="rt-note" style="margin-top:0">每隻抽到的成蟲都有自己的體長（小型～極大）。打破這一種的最大紀錄，R +' + RECORD_SPORES.R + '、SR +' + RECORD_SPORES.SR + '、SSR +' + RECORD_SPORES.SSR + ' 孢子。羽化時機越準，越容易抽到大的；最頂端的尺寸只有自己飼育才養得出來；養出破紀錄的個體，孢子獎勵加倍。</p>'
     + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在卡冊裡配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
     + '<div class="m-sec">基因培養</div><p class="rt-note" style="margin-top:0">每隻個體都有一組基因，一半來自父、一半來自母。外觀基因有黑化（顯性）、紅化（隱性）、白化（隱性、稀有）、光澤（Gg 有光澤、GG 強光澤）；數值基因有體型潛力、大顎／角、體寬、力量、耐力。隱性性狀要父母都帶著才會出現。<br>定序（' + SEQ_COST + ' 孢子）可以看到隱性基因，配對前會顯示後代預測。卵盒的「🔬 實驗室」可以定序卵、誘變照射（' + MUT_COST + '）、把基因庫裡的等位基因剪接進卵（' + SPLICE_COST + '）。養出新性狀會收進基因圖鑑，每種 +' + GENE_DEX_REWARD + ' 孢子。</p>'
+    + '<div class="m-sec">標本製作</div><p class="rt-note" style="margin-top:0">首頁的「整姿」：選一隻收集到的甲蟲（或飼育室養大的個體）放上保麗龍板。先在右翅鞘釘主針，再把縮起來的腳、觸角、大顎拖回自然姿勢（腳尖的提示環越綠越準），點一下釘上珠針。限時 ' + PIN_TIME + ' 秒，分數看主針位置、每個部位的角度、脛節有沒有拉直，越快完成還有速度加分；沒釘的部位只算一半。S（92 分以上）+' + PIN_REWARD.S + '、A +' + PIN_REWARD.A + '、B +' + PIN_REWARD.B + '、C +' + PIN_REWARD.C + ' 孢子，每天前 ' + PIN_DAILY + ' 件有獎勵；每一種的最佳分數都會記錄下來。</p>'
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
     + '</table><p class="rt-note">' + WOODS.map(w => 'Lv.' + w[2] + ' ' + w[1]).join('、') + '。點標本櫃右上角的館長牌換木材。</p>'
     + '<div class="m-sec">委託</div><p class="rt-note" style="margin-top:0">任務裡每天有三件委託：交出某種的卵、交出自己養到一定體長的成蟲、交出一顆優良以上的卵。交付後拿孢子和館長經驗，三件都交再 +50。多出來的卵和種蟲可以在這裡換成孢子。</p>'
@@ -6277,7 +6773,7 @@ function openRates(){
   // 分頁：抽到什麼＋點擊升級｜稀有度＋保底｜異色與卵｜長期目標
   {
     const body = $('ratesBody'), parts = body.innerHTML.split('<div class="m-sec">').filter(Boolean);
-    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '基因培養', '館長等級', '委託', '本週主題']], ['hist', '開箱紀錄', ['開箱紀錄']]];
+    const TABS = [['stage', '抽到什麼', ['抽到什麼', '點擊升級']], ['rar', '稀有度與保底', ['稀有度', '保底']], ['more', '異色與卵', ['異色個體', '卵的等級']], ['goal', '長期目標', ['個體與紀錄', '累代飼育', '基因培養', '標本製作', '館長等級', '委託', '本週主題']], ['hist', '開箱紀錄', ['開箱紀錄']]];
     const pick = t => parts.filter(p => TABS.find(x => x[0] === t)[2].some(n => p.startsWith(n + '<'))).map(p => '<div class="m-sec">' + p).join('');
     const cur = openRates.tab || 'stage';
     body.innerHTML = '<div class="rt-tabs" role="tablist">' + TABS.map(([k, t]) => '<button type="button" role="tab" data-rtab="' + k + '" aria-selected="' + (k === cur) + '">' + t + '</button>').join('') + '</div>'
@@ -10042,7 +10538,7 @@ let newsTry = 0;
 function maybeNews(){
   if (save.newsSeen === NEWS_VER) return;
   if (!save.pulls){ save.newsSeen = NEWS_VER; persist(); return; }
-  if (document.body.classList.contains('modal-open') || quiz || pulling || coachOn || cabOpen || !sumoEl.hidden || document.querySelector('.sure-modal') || document.visibilityState !== 'visible'){ if (++newsTry <= 8) setTimeout(maybeNews, 8000); return; }
+  if (document.body.classList.contains('modal-open') || quiz || pulling || coachOn || cabOpen || !sumoEl.hidden || !pinEl.hidden || document.querySelector('.sure-modal') || document.visibilityState !== 'visible'){ if (++newsTry <= 8) setTimeout(maybeNews, 8000); return; }
   save.newsSeen = NEWS_VER; persist();
   const m = document.createElement('div'), prev = document.activeElement;
   m.className = 'modal sure-modal news-modal on';
@@ -10304,6 +10800,7 @@ function tick(now){
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!sumoEl.hidden){ sumoFrame(now, dt); requestAnimationFrame(tick); return; }
+  if (!pinEl.hidden){ pinFrame(now, dt); requestAnimationFrame(tick); return; }
   if (!dragging){
     view.theta += view.vTheta;
     view.phi = clampPhi(view.phi + view.vPhi);
