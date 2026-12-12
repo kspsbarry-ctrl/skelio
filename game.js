@@ -510,11 +510,18 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 } catch (err){ bootFail('3D 畫面開不起來', '請關掉其他分頁再重新整理；若還是不行，到瀏覽器設定開啟「硬體加速」，或改用 Chrome、Safari。'); return; }
-const mainRatio = () => PIXEL.bug ? 1 / PIXEL.px : Math.min(window.devicePixelRatio || 1, 1.75);
+let lowPerf = false;   // 開場量到畫面很卡：寫實模式解析度降到 1 倍，比較順
+const mainRatio = () => PIXEL.bug ? 1 / PIXEL.px : Math.min(window.devicePixelRatio || 1, lowPerf ? 1 : 1.75);
 renderer.setPixelRatio(mainRatio());
 const renderPx = pixelPass(renderer), renderMix = pixelPass(renderer, { px:'auto', crisp:true });
 const renderMain = (s, c) => (PIXEL.bug ? renderPx : renderMix)(s, c);
 pixelHooks.push(() => { renderer.setPixelRatio(mainRatio()); resize(); });
+// 開場後量 4 秒的畫面更新速度：平均低於每秒 22 張，就自動降低解析度（只會降一次）
+setTimeout(() => { let n = 0, t0 = 0;
+  const f = t => { if (document.hidden){ n = 0; t0 = 0; requestAnimationFrame(f); return; } if (!t0) t0 = t; n++;
+    if (t - t0 < 4000) return requestAnimationFrame(f);
+    if (n / ((t - t0) / 1000) < 22 && !lowPerf){ lowPerf = true; renderer.setPixelRatio(mainRatio()); resize(); } };
+  requestAnimationFrame(f); }, 9000);
 bugHooks.push(() => { renderer.setPixelRatio(mainRatio()); bugLayer(current); resize(); });
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2002,6 +2009,11 @@ function syncPixel(){
   $('igLink').addEventListener('click', () => { sfx.tap(); setOpen(false); });
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.bug); syncPixel(); sfx.tap(); });
+// 大字模式：文字、按鈕、視窗放大一號（存在這台裝置上）
+{ let big = false; try { big = localStorage.getItem('skelio.big') === '1'; } catch (e){}
+  const sync = () => { document.documentElement.classList.toggle('bigtxt', big); const b = $('bigBtn'); b.querySelector('span').textContent = big ? '大字 開' : '大字 關'; b.setAttribute('aria-pressed', big ? 'true' : 'false'); };
+  sync();
+  $('bigBtn').addEventListener('click', () => { big = !big; try { localStorage.setItem('skelio.big', big ? '1' : '0'); } catch (e){} sync(); sfx.tap(); setTimeout(() => { try { resize(); } catch (e){} }, 50); }); }
 { const vs = $('volSlider'); vs.value = Math.round(masterVol * 100);
   vs.addEventListener('input', () => setVolume(vs.value / 100));
   vs.addEventListener('change', () => sfx.tap());
@@ -7640,6 +7652,8 @@ const makeBreedRoom = function(){
     }
     tip('🔍 ' + msg); tone(1320, 0, 0.08, 'sine', 0.04); tone(1760, 0.08, 0.12, 'sine', 0.035);
   }
+  // 一鍵全部噴霧：還在長、而且木屑已經乾了的瓶子
+  const mistable = () => save.breed.boxes.filter(x => x && STAGES[x.si].id !== 'out' && !(x.mist && x.mist > Date.now()));
   function startMist(){
     const b = save.breed.boxes[idx]; if (!b || busy) return;
     if (b.mist && b.mist > Date.now()){ tip('木屑還濕濕的，過一陣子再噴（還有 ' + Math.ceil((b.mist - Date.now()) / 60000) + ' 分鐘）'); return; }
@@ -8240,6 +8254,7 @@ const makeBreedRoom = function(){
       if (b && STAGES[b.si].eats) h += '<button class="btn' + (b.pest ? '' : ' go') + '" type="button" data-rt="refill">換木屑</button><button class="btn" type="button" data-rt="weigh">秤體重</button>';
       if (b && STAGES[b.si].id !== 'out' && hasTool('lens')) h += '<button class="btn" type="button" data-rt="observe">觀察</button>';
       if (b && STAGES[b.si].id !== 'out' && hasTool('mist')) h += '<button class="btn" type="button" data-rt="mistgo">噴霧</button>';
+      if (b && hasTool('mist') && mistable().length >= 2) h += '<button class="btn" type="button" data-rt="mistall" title="每個還乾的瓶子都噴一次">全部噴（' + mistable().length + '）</button>';
       if (b) h += '<button class="mini-btn nb' + (isOpen() ? ' on' : '') + '" type="button" data-rt="panel" aria-label="' + (isOpen() ? '收起照顧面板' : '打開照顧面板') + '" title="照顧面板"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2.5" width="12.5" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 2.5v15M10 7h4M10 10h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>' + (isOpen() ? '收起' : '照顧') + '</span></button>';
       else {
         // 第一顆免費時，主按鈕是「免費領養」（最快開始養），開箱放旁邊
@@ -8270,6 +8285,7 @@ const makeBreedRoom = function(){
     else if (k === 'observe') observe();
     else if (k === 'lensback'){ sfx.tap(); endLens(); }
     else if (k === 'mistgo') startMist();
+    else if (k === 'mistall'){ const L = mistable(); if (!L.length || busy) return; L.forEach(x => { x.mist = Date.now() + 20 * 60000; }); persist(); sprayPuff(); buzz([5, 40, 5, 40, 5]); sfx.up(); tip('每個瓶子都噴好了（' + L.length + ' 瓶）。接下來 20 分鐘長得快 15%'); renderTools(); }
     else if (k === 'gold') askGold(idx);
     else if (k === 'gearuse') useGear(gearSel);
     else if (k === 'gearback'){ sfx.tap(); shelf(); }
