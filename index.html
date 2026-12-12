@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261222a">
+<link rel="stylesheet" href="game.css?v=20261223a">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -235,8 +235,9 @@
 <div class="quiz" id="quiz" aria-hidden="true">
   <div class="q-title"><i class="ico" style="--i:url(assets/icons/icon-28.png)"></i>這是哪一隻？</div>
   <div class="q-sub" id="qSub"></div>
+  <div class="q-timer" aria-hidden="true"><i id="qBar"></i></div>
   <div class="q-opts" id="qOpts"></div>
-  <button class="btn q-quit" id="qQuit" type="button">離開</button>
+  <div class="q-btns"><button class="btn go q-next" id="qNext" type="button" hidden>下一題</button><button class="btn q-quit" id="qQuit" type="button">離開</button></div>
 </div>
 
 <div class="sumo" id="sumo" role="dialog" aria-modal="true" aria-labelledby="smTitle" aria-hidden="true" hidden>
@@ -435,6 +436,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261222a"></script>
+<script defer src="game.js?v=20261223a"></script>
 </body>
 </html>

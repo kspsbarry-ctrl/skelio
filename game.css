@@ -2807,3 +2807,14 @@ body.pin-on{ background:radial-gradient(ellipse 90% 70% at 50% 40%, #8a6442, #5e
 @keyframes pnStamp{ from{ transform:scale(2.4); opacity:0; } }
 @media (max-width:520px){ .pn-stamp{ width:44px; height:44px; font-size:24px; } .pn-score b{ font-size:34px; } }
 @media (prefers-reduced-motion:reduce){ .pn-stamp, #pnDone.ready, .pn-time.low{ animation:none; } }
+/* 猜剪影：倒數條、下一題、四選一 */
+.q-timer{ width:min(360px, 80%); height:6px; margin:-8px auto 14px; border-radius:3px; background:rgba(44,66,25,.14); overflow:hidden; }
+.q-timer i{ display:block; height:100%; width:100%; border-radius:3px; background:#6aa82e; }
+.quiz.q-low .q-timer i{ background:#c9583c; }
+.q-btns{ display:flex; justify-content:center; gap:10px; margin-top:14px; }
+.q-btns .q-quit{ margin-top:0; }
+.q-next[hidden]{ display:none; }
+.q-opts.four{ display:grid; grid-template-columns:1fr 1fr; width:min(460px, 100%); margin:0 auto; }
+.q-opts.four .q-opt{ min-width:0; padding:12px 14px; }
+/* 相撲、整姿：標題加底，背景的樹和道具不會蓋住字 */
+.sumo:not(.pin) .sm-title{ padding:4px 14px; border-radius:18px; background:rgba(250,248,238,.88); box-shadow:0 2px 8px rgba(30,40,10,.14); }
