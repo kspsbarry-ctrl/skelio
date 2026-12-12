@@ -2639,3 +2639,16 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   /* 大字模式 */
   html.bigtxt body .modal .sheet, html.bigtxt body .rc, html.bigtxt body .setmenu, html.bigtxt body .toast, html.bigtxt body .sm-dock, html.bigtxt body .br-tip{ zoom:1.15; }
   @media (min-width:761px){ html.bigtxt body .info, html.bigtxt body .nav{ zoom:1.12; } }
+  /* 遠征收穫卡 */
+  html body .ex-loot{ position:fixed; left:50%; top:50%; z-index:80; translate:-50% -50%; min-width:240px; max-width:calc(100vw - 40px); padding:16px 20px 12px; text-align:center; background:#f6f7f1; color:#2c4219; cursor:pointer;
+    box-shadow:0 0 0 3px #2c4219, 0 0 0 6px #f4ecd6, 0 0 0 9px #7a5418, 0 14px 30px rgba(20,30,10,.35); animation:exIn .35s cubic-bezier(.3,1.5,.5,1) both; }
+  html body .ex-loot.gold{ box-shadow:0 0 0 3px #2c4219, 0 0 0 6px #fff3c4, 0 0 0 9px #e2a326, 0 0 30px rgba(242,196,67,.6); }
+  html body .ex-loot > b{ display:block; font-size:16px; letter-spacing:.1em; margin-bottom:8px; }
+  html body .ex-loot ul{ list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+  html body .ex-loot li{ padding:5px 10px; background:#e6f3d2; box-shadow:inset 0 0 0 1.5px #9be15d; font-size:14px; animation:exItem .4s var(--d) cubic-bezier(.3,1.6,.5,1) both; }
+  html body .ex-loot small{ display:block; margin-top:8px; font-size:11px; color:#5f675c; }
+  html body .ex-loot.out{ animation:exOut .3s ease-in both; }
+  @keyframes exIn{ from{ opacity:0; transform:scale(.7); } }
+  @keyframes exItem{ from{ opacity:0; transform:translateY(8px) scale(.8); } }
+  @keyframes exOut{ to{ opacity:0; transform:scale(.9); } }
+  @media (prefers-reduced-motion: reduce){ html body .ex-loot, html body .ex-loot li{ animation:none; } }

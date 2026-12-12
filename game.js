@@ -5802,6 +5802,15 @@ function exSend(slot, site, i){
   toast('「' + (spec.short || spec.name) + '」出發去' + s.name + '了，' + s.hrs + ' 小時後回來', 2600);
   renderEx(); renderExBtn();
 }
+// 遠征收穫：一張卡片，收穫一項一項跳出來；點一下或 2.6 秒後收起
+function exLoot(site, got, gold){
+  const m = document.createElement('div'); m.className = 'ex-loot' + (gold ? ' gold' : ''); m.setAttribute('role', 'status');
+  m.innerHTML = '<b>' + esc(site.name) + '遠征回來了</b><ul>' + got.map((g, k) => '<li style="--d:' + (k * 220 + 250) + 'ms">' + esc(g) + '</li>').join('') + '</ul><small>點一下收下</small>';
+  document.body.appendChild(m); srSay(site.name + '遠征回來了：' + got.join('、'));
+  got.forEach((g, k) => setTimeout(() => tone(660 + k * 180, 0, 0.12, 'triangle', 0.04), k * 220 + 250));
+  let done = false; const end = () => { if (done) return; done = true; m.classList.add('out'); setTimeout(() => m.remove(), 300); };
+  m.addEventListener('click', end); setTimeout(end, 2600 + got.length * 400);
+}
 function exClaim(slot){
   const ex = exState(), t = ex.trips[slot];
   if (!exDone(t)) return;
@@ -5828,7 +5837,7 @@ function exClaim(slot){
   persist();
   addSpores(spores + bonus); addXp(Math.round(s.hrs * 6));
   sfx.open(bonus ? 'SSR' : 'SR');
-  toast(s.name + '遠征回來了：' + got.join('、'), 4200);
+  exLoot(s, got, !!bonus);
   if (typeof renderBreedBadge === 'function') renderBreedBadge();
   renderEx(); renderExBtn(); checkAch();
 }
