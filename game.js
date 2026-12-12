@@ -238,45 +238,153 @@ let actx = null;
 // 總音量：所有音效、配樂、環境音都先接到這一個音量節點，設定選單的滑桿調它
 let masterVol = 0.8, masterGain = null;
 try { const v = parseFloat(localStorage.getItem('skelio.vol')); if (v >= 0 && v <= 1) masterVol = v; } catch (e){}
+// 輸出鏈：所有聲音 → 總音量 → 壓縮限幅（大聲時不破音）→ 喇叭；另有一條共用的殘響（房間的空間感）
+let revIn = null;
+function makeIR(sec, decay){   // 合成殘響：兩聲道的雜訊，越後面越小聲、越悶
+  const sr = actx.sampleRate, n = Math.floor(sr * sec), b = actx.createBuffer(2, n, sr);
+  for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0;
+    for (let k = 0; k < n; k++){ const t = k / n, cut = 0.9 - t * 0.75; lp += (Math.random() * 2 - 1 - lp) * cut; d[k] = lp * Math.pow(1 - t, decay) * (k < sr * 0.012 ? k / (sr * 0.012) : 1); } }
+  return b;
+}
 function audioOut(){
-  if (!masterGain || masterGain.context !== actx){ masterGain = actx.createGain(); masterGain.gain.value = masterVol; masterGain.connect(actx.destination); }
+  if (!masterGain || masterGain._c !== actx){
+    masterGain = actx.createGain(); masterGain._c = actx; masterGain.gain.value = masterVol;
+    const lim = actx.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.25;
+    masterGain.connect(lim); lim.connect(actx.destination);
+    try { const cv = actx.createConvolver(); cv.buffer = makeIR(2.6, 3.2); revIn = actx.createGain(); const ret = actx.createGain(); ret.gain.value = 0.55; revIn.connect(cv); cv.connect(ret); ret.connect(masterGain); } catch (e){ revIn = null; }
+  }
   return masterGain;
 }
+function revSend(){ audioOut(); return revIn; }
 function setVolume(v){ masterVol = v; if (masterGain) masterGain.gain.setTargetAtTime(v, masterGain.context.currentTime, 0.03); try { localStorage.setItem('skelio.vol', String(v)); } catch (e){} }
-function tone(freq, at, dur, type, vol){
-  if (muted) return;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e){ return; }
+function ac(){
+  if (muted) return null;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e){ return null; }
   if (actx.state === 'suspended') actx.resume();
-  const o = actx.createOscillator(), g = actx.createGain();
-  const t = actx.currentTime + (at || 0);
-  o.type = type || 'sine';
-  o.frequency.setValueAtTime(freq, t);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+  return actx;
+}
+// 一般的提示音：方波、鋸齒波先過低通濾掉刺耳的高頻，再送一點到殘響
+function tone(freq, at, dur, type, vol, rev){
+  if (!ac()) return;
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + (at || 0);
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); o.detune.value = (Math.random() - 0.5) * 8;
+  let src = o;
+  if (o.type === 'square' || o.type === 'sawtooth'){ const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.min(6500, freq * 5); f.Q.value = 0.4; o.connect(f); src = f; vol = (vol || 0.07) * 0.85; }
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.07, t + (dur < 0.1 ? 0.004 : 0.012));
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(audioOut());
+  src.connect(g); g.connect(audioOut());
+  const r = revSend(); if (r){ const s = actx.createGain(); s.gain.value = rev == null ? 0.18 : rev; g.connect(s); s.connect(r); }
   o.start(t); o.stop(t + dur + 0.03);
 }
+let noiseBuf = null;
+function noiseB(){ if (!noiseBuf || noiseBuf.ctx !== actx){ const n = actx.sampleRate, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = Math.random() * 2 - 1; noiseBuf = b; b.ctx = actx; } return noiseBuf; }
+// 一小段濾過的雜訊：木頭敲擊、沙沙聲、嘶嘶聲都用它
+function nz(at, dur, vol, ftype, freq, q, rev, dest){
+  if (!ac()) return;
+  const t = actx.currentTime + (at || 0), s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = noiseB(); f.type = ftype || 'bandpass'; f.frequency.value = freq || 2000; f.Q.value = q || 1;
+  vol *= f.type === 'bandpass' ? 2.5 + (q || 1) * 0.3 : 1.6;   // 濾過的雜訊能量少很多，補回來，數字才跟一般音量差不多
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.004, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(dest || audioOut());
+  if (rev){ const r = revSend(); if (r){ const sg = actx.createGain(); sg.gain.value = rev; g.connect(sg); sg.connect(r); } }
+  s.start(t, Math.random() * 0.7); s.stop(t + dur + 0.02);
+}
+// 鈴聲：FM 合成，調變越來越弱，聽起來像金屬片敲完慢慢變純
+function bell(freq, at, dur, vol, rev, ratio){
+  if (!ac()) return;
+  const t = actx.currentTime + (at || 0), c = actx.createOscillator(), m = actx.createOscillator(), mg = actx.createGain(), g = actx.createGain();
+  c.frequency.value = freq; m.frequency.value = freq * (ratio || 3.5);
+  mg.gain.setValueAtTime(freq * 1.6, t); mg.gain.exponentialRampToValueAtTime(freq * 0.02, t + dur * 0.6);
+  m.connect(mg); mg.connect(c.frequency);
+  g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  c.connect(g); g.connect(audioOut());
+  const r = revSend(); if (r){ const s = actx.createGain(); s.gain.value = rev == null ? 0.35 : rev; g.connect(s); s.connect(r); }
+  c.start(t); m.start(t); c.stop(t + dur + 0.05); m.stop(t + dur + 0.05);
+}
+// 撥弦：Karplus-Strong（一小段雜訊在延遲線裡來回、每次平均一下，就會變成像吉他／豎琴的弦聲）；每個音高算一次存起來
+const pluckCache = {};
+function pluckBuf(freq, bright){
+  const key = Math.round(freq * 4) + ':' + (bright || 0);
+  if (pluckCache[key] && pluckCache[key].ctx === actx) return pluckCache[key];
+  const sr = actx.sampleRate, n = Math.floor(sr * 1.8), b = actx.createBuffer(1, n, sr), d = b.getChannelData(0), N = Math.max(2, Math.round(sr / freq));
+  const loss = freq > 900 ? 0.992 : 0.996, mix = bright ? 0.7 : 0.5;
+  let lp = 0; for (let k = 0; k < N; k++){ lp += (Math.random() * 2 - 1 - lp) * (bright ? 0.8 : 0.45); d[k] = lp; }
+  for (let k = N; k < n; k++) d[k] = loss * (mix * d[k - N] + (1 - mix) * d[k - N - 1 < 0 ? 0 : k - N - 1]);
+  let pk = 0; for (let k = 0; k < N * 4; k++) pk = Math.max(pk, Math.abs(d[k])); if (pk > 0) for (let k = 0; k < n; k++) d[k] /= pk;
+  b.ctx = actx; pluckCache[key] = b; return b;
+}
+function pluck(freq, at, vol, dest, pan, bright, rev){
+  if (!ac()) return;
+  const t = actx.currentTime + (at || 0), s = actx.createBufferSource(), g = actx.createGain();
+  s.buffer = pluckBuf(freq, bright); g.gain.value = vol;
+  let out = g;
+  if (pan && actx.createStereoPanner){ const p = actx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+  s.connect(g); out.connect(dest || audioOut());
+  const r = revSend(); if (r){ const sg = actx.createGain(); sg.gain.value = rev == null ? 0.25 : rev; out.connect(sg); sg.connect(r); }
+  s.start(t); s.stop(t + 1.8);
+}
 const sfx = {
-  tap(){ tone(720, 0, 0.07, 'triangle', 0.05); },
-  rattle(){ tone(110 + Math.random() * 60, 0, 0.06, 'square', 0.025); },
-  up(){ tone(880, 0, 0.18, 'sine', 0.06); tone(1320, 0.06, 0.22, 'sine', 0.05); },
-  coin(){ tone(1175, 0, 0.09, 'square', 0.03); tone(1568, 0.07, 0.16, 'square', 0.03); },
-  tick(){ tone(1500 + Math.random() * 300, 0, 0.025, 'square', 0.018); },
-  dig(){ for (let k = 0; k < 6; k++) tone(70 + Math.random() * 60, k * 0.04, 0.14, 'square', 0.035); tone(220, 0.05, 0.25, 'triangle', 0.05); },
-  wrong(){ tone(233, 0, 0.22, 'sawtooth', 0.035); tone(185, 0.14, 0.3, 'sawtooth', 0.035); },
+  tap(){ nz(0, 0.025, 0.08, 'bandpass', 2600, 2.5, 0.08); tone(880, 0, 0.06, 'sine', 0.04, 0.05); },   // 輕輕的木頭「篤」
+  rattle(){ nz(0, 0.05, 0.03, 'bandpass', 900 + Math.random() * 600, 3); nz(0.02, 0.04, 0.02, 'bandpass', 2400, 4); },
+  up(){ bell(1047, 0, 0.7, 0.045); bell(1568, 0.07, 0.9, 0.04); },
+  coin(){ bell(1976, 0, 0.45, 0.035, 0.3, 2.76); bell(2637, 0.07, 0.7, 0.035, 0.35, 2.76); },
+  tick(){ nz(0, 0.018, 0.02, 'bandpass', 3800, 5); },
+  dig(){ for (let k = 0; k < 7; k++) nz(k * 0.035 + Math.random() * 0.02, 0.07 + Math.random() * 0.05, 0.05, 'lowpass', 500 + Math.random() * 700, 0.7); tone(90, 0.03, 0.22, 'sine', 0.07, 0.05); },   // 鏟進木屑的沙沙聲
+  wrong(){ tone(311, 0, 0.18, 'triangle', 0.04, 0.1); tone(233, 0.13, 0.32, 'triangle', 0.04, 0.12); },
   open(r){
-    const notes = r === 'SSR' ? [523, 659, 784, 1047, 1319, 1568] : r === 'SR' ? [523, 659, 784, 1047] : [523, 659, 784];
-    notes.forEach((f, k) => tone(f, k * 0.075, 0.5, 'triangle', 0.07));
+    // 開箱：豎琴往上撥一串，稀有度越高越長；SR 加鈴聲，SSR 再加低沉的一聲和往上灑的亮音
+    const notes = r === 'SSR' ? [523, 659, 784, 1047, 1319, 1568, 2093] : r === 'SR' ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047];
+    notes.forEach((f, k) => pluck(f, k * 0.06, 0.09, null, (k / notes.length - 0.5) * 0.8, 1, 0.35));
+    const end = notes.length * 0.06;
+    if (r !== 'SSR' && r !== 'SR'){ bell(1568, end, 0.8, 0.03); return; }
+    [1047, 1319, 1568].forEach((f, k) => bell(f, end + k * 0.015, 1.6, 0.03, 0.5));
     if (r === 'SSR'){
-      tone(2093, notes.length * 0.075, 0.9, 'sine', 0.05);
-      // SSR 專屬：先一聲低沉的「咚」，接著一串往上灑的亮音，最後一個長長的鐘聲和弦
-      tone(55, 0, 0.9, 'sine', 0.12); tone(82, 0.02, 0.7, 'sine', 0.07);
-      [1568, 1760, 2093, 2349, 2637, 3136, 3520, 4186].forEach((f, k) => tone(f, 0.5 + k * 0.045, 0.25, 'sine', 0.018));
-      [1047, 1319, 1568, 1976].forEach((f, k) => tone(f, 0.95 + k * 0.02, 1.8, 'sine', 0.032));
+      tone(55, 0, 1.2, 'sine', 0.14, 0.2); tone(82, 0.02, 0.9, 'sine', 0.07, 0.2);
+      nz(0, 0.5, 0.025, 'highpass', 5000, 0.5, 0.6);
+      [2093, 2349, 2637, 3136, 3520, 4186, 4699].forEach((f, k) => bell(f, end + 0.3 + k * 0.05, 0.6, 0.012, 0.7, 2));
+      [523, 784, 1047, 1319, 1976].forEach((f, k) => bell(f, end + 0.7 + k * 0.02, 2.6, 0.024, 0.6));
     }
   }
 };
+// 甲蟲自己的聲音（配音）：都照真實的發聲方式做
+//   大顎：硬殼互敲的短「喀」；犀角金龜：腹部摩擦翅鞘的嘶嘶聲（一連串很密的摩擦脈衝）；天牛：前胸摩擦發出的「吱吱」聲；
+//   腳：跗節刮過木頭的細碎聲；抖身體：翅膀微微振動的嗡聲
+const bugVoice = {
+  click(at, v){ nz(at, 0.012, 0.06 * (v || 1), 'bandpass', 2600 + Math.random() * 600, 7, 0.1); nz(at + 0.004, 0.02, 0.02 * (v || 1), 'bandpass', 1200, 4); },
+  clap(at, n, gap){ for (let k = 0; k < n; k++) this.click(at + k * gap, 1); },
+  hiss(at, dur, v){ const n = Math.floor(dur / 0.028); for (let k = 0; k < n; k++){ const e = Math.sin(Math.PI * k / n); nz(at + k * 0.028 + Math.random() * 0.006, 0.02, (0.006 + 0.03 * e) * (v || 1), 'bandpass', 4200 + Math.random() * 1600, 2.5, 0.05); } },
+  squeak(at, n, v){ for (let k = 0; k < n; k++){ const s = at + k * 0.12; nz(s, 0.06, 0.03 * (v || 1), 'bandpass', 3000 + (k % 2) * 400, 12, 0.1); tone(2900 + (k % 2) * 380, s, 0.05, 'triangle', 0.006 * (v || 1), 0.1); } },
+  scratch(at, n){ for (let k = 0; k < n; k++) nz(at + k * (0.09 + Math.random() * 0.08), 0.018, 0.012, 'highpass', 3500, 0.8); },
+  buzz(at, dur){
+    if (!ac()) return;
+    const t = actx.currentTime + at, o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(), am = actx.createOscillator(), ag = actx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 118; f.type = 'lowpass'; f.frequency.value = 900; am.frequency.value = 23; ag.gain.value = 0.008;
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.016, t + 0.05); g.gain.setValueAtTime(0.016, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    am.connect(ag); ag.connect(g.gain); o.connect(f); f.connect(g); g.connect(audioOut()); o.start(t); am.start(t); o.stop(t + dur + 0.05); am.stop(t + dur + 0.05);
+  },
+  thud(at){ if (!ac()) return; const t = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.12); g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(audioOut()); o.start(t); o.stop(t + 0.25); nz(at, 0.05, 0.03, 'lowpass', 700, 1); }
+};
+// 被點時：先一聲小小的驚動，再配合動作發聲（時間對準 homeActPet 的動作：驚動 0.35 秒後才開始）
+function petVoice(line, angry, grp){
+  const A = 0.35, V = bugVoice;
+  nz(0, 0.03, 0.02, 'highpass', 3000, 0.7);   // 腳在木頭上一縮的「刷」
+  if (angry){
+    if (grp === 'rhino') V.hiss(A, 1.6, 1.4); else if (grp === 'longhorn') V.squeak(A, 10, 1.3); else { V.hiss(A, 0.9, 0.7); V.clap(A + 0.9, 3, 0.15); }
+    return;
+  }
+  switch (PET_ACT[line]){
+    case 'jawOpen': V.click(A + 0.22, 0.5); break;
+    case 'jawClap': V.clap(A + 0.3, 2, 0.6); break;
+    case 'back': case 'walk': case 'look': V.scratch(A, 6); break;
+    case 'leg': V.scratch(A + 0.2, 1); break;
+    case 'hornUp': V.scratch(A, 2); V.hiss(A + 0.4, 0.6, 0.4); break;
+    case 'butt': V.scratch(A, 2); V.thud(A + 0.42); break;
+    case 'hiss': V.hiss(A, 1.3, 1); break;
+    case 'antWave': case 'antTrem': if (grp === 'longhorn') V.squeak(A + 0.2, 4, 0.6); break;
+    case 'shake': V.buzz(A, 0.6); break;
+  }
+}
 
 /* ── 環境音：很輕的林間風聲 + 偶爾的蟲鳴鳥叫（合成，不需要音檔） ── */
 const ambient = {
@@ -292,7 +400,7 @@ const ambient = {
     const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
     const filter = actx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 650;
     const g = actx.createGain();
-    g.gain.setValueAtTime(0, actx.currentTime);
+    g.gain.value = 0; g.gain.setValueAtTime(0, actx.currentTime);
     g.gain.linearRampToValueAtTime(0.045, actx.currentTime + 2.5);
     const lfo = actx.createOscillator(), lg = actx.createGain();
     lfo.frequency.value = 0.07; lg.gain.value = 0.02;
@@ -317,37 +425,39 @@ const ambient = {
   }
 };
 /* ── 配樂：用 Web Audio 即時生成，不需要音檔
-   標本室：拇指琴＋柔和和弦，輕快；飼育室：慢一點、溫暖的夜晚感；開箱時：加快、加沙鈴和鼓 ── */
+   旋律：先做一個一小節的動機，再重複、移到下一個和弦、變化，最後落在和弦音上收尾（A A B A），聽起來才像有主題的曲子
+   樂器：撥弦（Karplus-Strong）、電鋼琴（FM）、溫暖的鋪底和弦、撥奏貝斯、輕的沙鈴和刷鼓，全部進共用的殘響
+   標本室：明亮的撥弦＋電鋼琴；飼育室：慢、溫暖的夜晚；開箱：加快、加鼓 ── */
 let bgmOff = false, radioSt = 'room';
 try { radioSt = localStorage.getItem('skelio.radio') || 'room'; } catch (e){}
 try { bgmOff = localStorage.getItem('skelio.bgm') === '0'; } catch (e){}
+// keys：用哪種樂器彈和弦（ep 電鋼琴／pad 鋪底）；lead：旋律用撥弦（pluck）或鈴（bell）；swing：搖擺的程度；bass：貝斯型態
 const BGM = {
-  home:{ bpm:86, root:62, prog:[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]], scale:[0,2,4,7,9], dens:0.62, vol:0.5 },
-  room:{ bpm:66, root:57, prog:[[0,3,7,10],[8,12,15,19],[3,7,10,14],[10,14,17,21]], scale:[0,3,5,7,10], dens:0.42, vol:0.42 },
-  jazz:{ bpm:92, root:55, prog:[[2,5,9,12],[7,11,14,17],[0,4,7,11],[9,12,16,19]], scale:[0,2,3,5,7,9,10], dens:0.55, vol:0.45 },
-  rain:{ bpm:60, root:57, prog:[[0,3,7,10],[5,8,12,15],[3,7,10,14],[7,10,14,17]], scale:[0,3,5,7,10], dens:0.28, vol:0.38 },
-  forest:{ bpm:56, root:60, prog:[[0,4,7,14],[9,12,16,19],[5,9,12,16],[7,11,14,19]], scale:[0,2,4,7,9], dens:0.26, vol:0.36 },
+  home:{ bpm:84, root:62, prog:[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]], scale:[0,2,4,7,9], dens:0.6, vol:0.5, keys:'ep', lead:'pluck', swing:0.12, bass:'pulse', shaker:1 },
+  room:{ bpm:64, root:57, prog:[[0,3,7,10],[8,12,15,19],[3,7,10,14],[10,14,17,21]], scale:[0,3,5,7,10], dens:0.4, vol:0.42, keys:'pad', lead:'pluck', swing:0, bass:'long' },
+  jazz:{ bpm:92, root:55, prog:[[2,5,9,12],[7,11,14,17],[0,4,7,11],[9,12,16,19]], scale:[0,2,3,5,7,9,10], dens:0.55, vol:0.45, keys:'ep', lead:'pluck', swing:0.3, bass:'walk', brush:1 },
+  rain:{ bpm:58, root:57, prog:[[0,3,7,10],[5,8,12,15],[3,7,10,14],[7,10,14,17]], scale:[0,3,5,7,10], dens:0.28, vol:0.38, keys:'ep', lead:'bell', swing:0, bass:'long' },
+  forest:{ bpm:54, root:60, prog:[[0,4,7,14],[9,12,16,19],[5,9,12,16],[7,11,14,19]], scale:[0,2,4,7,9], dens:0.26, vol:0.36, keys:'pad', lead:'pluck', swing:0, bass:'long' },
   off:{ bpm:60, root:60, prog:[[0],[0],[0],[0]], scale:[0], dens:0, vol:0 },
-  pull:{ bpm:118, root:62, prog:[[0,5,7,12],[2,7,9,14],[4,7,11,16],[7,12,14,19]], scale:[0,2,4,7,9], dens:0.8, vol:0.55 }
+  pull:{ bpm:116, root:62, prog:[[0,5,7,12],[2,7,9,14],[4,7,11,16],[7,12,14,19]], scale:[0,2,4,7,9], dens:0.8, vol:0.55, keys:'ep', lead:'bell', swing:0, bass:'pulse', shaker:1, kick:1 }
 };
+// 一小節的節奏型（8 個八分音符，1 = 這格有音）
+const RHY = [[1,0,1,0,1,1,0,0],[1,0,0,1,0,0,1,0],[1,1,0,1,0,1,0,0],[1,0,1,1,0,0,1,0],[0,0,1,0,1,0,1,1],[1,0,0,0,1,0,1,1]];
 const bgm = {
-  on:false, bus:null, iv:0, next:0, step:0, bar:0, phrase:null, phraseB:null, noise:null, sc:'home',
+  on:false, bus:null, iv:0, next:0, step:0, bar:0, phrase:null, phraseB:null, sc:'home',
   scene(){ return document.body.classList.contains('room-on') ? (hasTool('radio') && BGM[radioSt] ? radioSt : 'room') : (typeof pulling !== 'undefined' && pulling) ? 'pull' : 'home'; },
   start(){
-    if (muted || bgmOff || this.on) return;
-    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e){ return; }
-    if (actx.state === 'suspended') actx.resume();
+    if (muted || bgmOff || this.on || !ac()) return;
     this.on = true;
+    this.bus = actx.createGain(); this.bus.gain.setValueAtTime(0, actx.currentTime); this.bus.gain.linearRampToValueAtTime(0.66, actx.currentTime + 3);
     const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
-    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
-    this.bus = actx.createGain(); this.bus.gain.setValueAtTime(0, actx.currentTime); this.bus.gain.linearRampToValueAtTime(0.5, actx.currentTime + 3);
-    // 簡單的回音，讓拇指琴有空間感
+    this.bus.connect(lp); lp.connect(audioOut());
+    // 殘響送出：曲子進共用殘響，另加一點點節拍回音
+    this.verb = actx.createGain(); const r = revSend(); if (r) this.verb.connect(r);
     const dl = actx.createDelay(1), fb = actx.createGain(), wet = actx.createGain();
-    dl.delayTime.value = 0.36; fb.gain.value = 0.28; wet.gain.value = 0.22;
-    this.verb = actx.createGain(); this.verb.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.bus);
-    this.bus.connect(lp); lp.connect(comp); comp.connect(audioOut());
-    if (!this.noise){ const n = actx.sampleRate * 0.5, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let k = 0; k < n; k++) d[k] = Math.random() * 2 - 1; this.noise = b; }
-    this.next = actx.currentTime + 0.15; this.step = 0; this.bar = 0; this.phrase = null;
+    dl.delayTime.value = 0.36; fb.gain.value = 0.22; wet.gain.value = 0.12;
+    this.verb.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.bus);
+    this.next = actx.currentTime + 0.15; this.step = 0; this.bar = 0; this.phrase = null; this.prevVoicing = null;
     this.iv = setInterval(() => this.pump(), 90);
   },
   stop(){
@@ -356,43 +466,95 @@ const bgm = {
     const b = this.bus; this.bus = null;
     try { b.gain.cancelScheduledValues(actx.currentTime); b.gain.setTargetAtTime(0, actx.currentTime, 0.3); setTimeout(() => { try { b.disconnect(); } catch (e){} }, 2000); } catch (e){}
   },
+  midi(S, deg){ const sc = S.scale, o = Math.floor(deg / sc.length); return S.root + 12 * o + sc[((deg % sc.length) + sc.length) % sc.length]; },
+  hz(m){ return 440 * Math.pow(2, (m - 69) / 12); },
+  isChordTone(S, deg, ch){ const pc = ((this.midi(S, deg) - S.root) % 12 + 12) % 12; return ch.some(i => ((i % 12) + 12) % 12 === pc); },
+  snap(S, deg, ch){ for (let d = 0; d < 4; d++){ if (this.isChordTone(S, deg + d, ch)) return deg + d; if (this.isChordTone(S, deg - d, ch)) return deg - d; } return deg; },
   makePhrase(S){
-    // 4 小節、每小節 8 個八分音符；在音階上隨機走，落在和弦音上的機率高一點，才好聽
+    // 4 小節：動機 → 變化（節奏一樣、音反向）→ 動機移到新和弦（模進）→ 收尾（長音落在和弦音）
+    const R = RHY[Math.floor(Math.random() * RHY.length)].map(x => x && Math.random() < 0.4 + S.dens * 0.7 ? 1 : x && 0);
+    R[0] = 1;
+    const moves = []; for (let k = 0; k < 8; k++) moves.push([-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)]);
     const out = []; let deg = 5 + Math.floor(Math.random() * 3);
-    for (let b = 0; b < 4; b++) for (let s = 0; s < 8; s++){
-      const strong = s % 4 === 0, play = strong ? Math.random() < 0.85 : Math.random() < S.dens * (s % 2 ? 0.55 : 0.9);
-      if (!play){ out.push(null); continue; }
-      deg += [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]; deg = Math.max(2, Math.min(11, deg));
-      out.push({ deg, len:strong && Math.random() < 0.4 ? 2 : 1 });
+    for (let b = 0; b < 4; b++){
+      const ch = S.prog[b], rh = b === 3 ? [1, 0, 1, 0, 1, 0, 0, 0] : R, sign = b === 1 ? -1 : 1;
+      if (b === 2) deg = this.snap(S, deg + 2, ch);
+      for (let s = 0; s < 8; s++){
+        if (!rh[s]){ out.push(null); continue; }
+        if (s > 0 || b > 0) deg += moves[s] * sign;
+        deg = Math.max(3, Math.min(12, deg));
+        if (s % 4 === 0 || (b === 3 && s === 4)) deg = this.snap(S, deg, ch);   // 重拍和收尾落在和弦音
+        let len = 1; while (s + len < 8 && !rh[s + len]) len++;
+        out.push({ deg, len, acc:s % 4 === 0 });
+      }
     }
     return out;
   },
-  midi(S, deg){ const sc = S.scale, o = Math.floor(deg / sc.length); return S.root + 12 * o + sc[deg % sc.length]; },
-  hz(m){ return 440 * Math.pow(2, (m - 69) / 12); },
-  voice(type, f, t, dur, vol, att, dest){
+  out(dest, pan){ if (pan && actx.createStereoPanner){ const p = actx.createStereoPanner(); p.pan.value = pan; p.connect(dest); return p; } return dest; },
+  voice(type, f, t, dur, vol, att, verb, pan){
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (att || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.bus); if (dest) g.connect(dest);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (att || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const d = this.out(this.bus, pan); o.connect(g); g.connect(d); if (verb){ const s = actx.createGain(); s.gain.value = verb; g.connect(s); s.connect(this.verb); }
     o.start(t); o.stop(t + dur + 0.05);
   },
-  kalimba(m, t, v){ const f = this.hz(m); this.voice('sine', f, t, 1.4, 0.09 * v, 0.004, this.verb); this.voice('sine', f * 3.01, t, 0.18, 0.025 * v); this.voice('triangle', f * 2, t, 0.35, 0.018 * v); },
-  pad(ch, t, dur, v){
-    ch.slice(0, 3).forEach((iv, k) => {
-      const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
-      o.type = 'triangle'; o.frequency.value = this.hz(this.cur.root - 12 + iv); o.detune.value = (k - 1) * 6;
-      f.type = 'lowpass'; f.frequency.value = 700;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022 * v, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-      o.connect(f); f.connect(g); g.connect(this.bus); o.start(t); o.stop(t + dur + 0.05);
+  // 旋律：撥弦或鈴
+  lead(S, m, t, v){
+    const f = this.hz(m);
+    if (S.lead === 'bell'){ this.ep(m + 12, t, 1.6, 0.05 * v, 0.25, 0.6); return; }
+    const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = pluckBuf(f, 0); g.gain.value = 0.12 * v;
+    const d = this.out(this.bus, 0.18); s.connect(g); g.connect(d); const sg = actx.createGain(); sg.gain.value = 0.45; g.connect(sg); sg.connect(this.verb);
+    s.start(t); s.stop(t + 1.8);
+    this.voice('sine', f, t, 0.9, 0.035 * v, 0.004, 0, 0.18);   // 一點純音讓撥弦圓潤
+  },
+  // 電鋼琴：FM，調變比 1:1、調變量很快衰減，起音有「叮」的音頭，後面是溫暖的長音
+  ep(m, t, dur, vol, pan, verb){
+    const f = this.hz(m), c = actx.createOscillator(), mo = actx.createOscillator(), mg = actx.createGain(), g = actx.createGain();
+    c.frequency.value = f; mo.frequency.value = f; mg.gain.setValueAtTime(f * 0.75, t); mg.gain.exponentialRampToValueAtTime(f * 0.04, t + 0.35);
+    mo.connect(mg); mg.connect(c.frequency);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const d = this.out(this.bus, pan); c.connect(g); g.connect(d); const s = actx.createGain(); s.gain.value = verb == null ? 0.3 : verb; g.connect(s); s.connect(this.verb);
+    c.start(t); mo.start(t); c.stop(t + dur + 0.05); mo.stop(t + dur + 0.05);
+  },
+  // 和弦配置：每個音選離上一個和弦最近的八度（聲部進行平順，不會整組跳來跳去）
+  voicing(S, ch){
+    const base = S.root - 12, prev = this.prevVoicing, out = ch.slice(0, 4).map((iv, k) => {
+      let m = base + iv; if (prev && prev[k] != null){ while (m - prev[k] > 6) m -= 12; while (prev[k] - m > 6) m += 12; }
+      return Math.max(S.root - 17, Math.min(S.root + 7, m));
+    });
+    this.prevVoicing = out; return out;
+  },
+  chord(S, ch, t, beat, v){
+    const vo = this.voicing(S, ch);
+    if (S.keys === 'ep'){
+      vo.forEach((m, k) => this.ep(m, t + k * 0.012, beat * 6, 0.022 * v, (k - 1.5) * 0.25));
+      if (S.swing) vo.slice(1).forEach((m, k) => this.ep(m, t + beat * 3 + S.swing * beat, beat * 2, 0.012 * v, (k - 1) * 0.25));   // 反拍再輕輕補一下
+    } else vo.forEach((m, k) => {   // 鋪底：兩個微微走音的鋸齒波過低通，濾波慢慢打開再收起
+      [-7, 7].forEach(dt => {
+        const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.value = this.hz(m); o.detune.value = dt;
+        f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1100, t + beat * 4); f.frequency.linearRampToValueAtTime(500, t + beat * 8.4);
+        g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.008 * v, t + beat * 3); g.gain.linearRampToValueAtTime(0.0001, t + beat * 8.6);
+        const d = this.out(this.bus, (k - 1.5) * 0.35); o.connect(f); f.connect(g); g.connect(d); const s = actx.createGain(); s.gain.value = 0.4; g.connect(s); s.connect(this.verb);
+        o.start(t); o.stop(t + beat * 8.8);
+      });
     });
   },
+  bassNote(m, t, dur, v){ this.voice('sine', this.hz(m), t, dur, 0.075 * v, 0.008); this.voice('triangle', this.hz(m + 12), t, 0.12, 0.012 * v, 0.004); },
+  noiseHit(t, hp, dur, vol, pan){
+    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noiseB(); f.type = 'highpass'; f.frequency.value = hp;
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.out(this.bus, pan)); s.start(t, Math.random() * 0.7); s.stop(t + dur + 0.02);
+  },
+  kick(t, v){ const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.15 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 0.26); },
   cricket(t){
     const f = 4300 + Math.random() * 500;
     for (let k = 0; k < 4; k++){
       const s = t + k * 0.045, o = actx.createOscillator(), g = actx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(f, s);
-      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.0045, s + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.03);
-      o.connect(g); g.connect(this.bus); o.start(s); o.stop(s + 0.04);
+      g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.004, s + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.03);
+      o.connect(g); g.connect(this.out(this.bus, 0.6)); o.start(s); o.stop(s + 0.04);
     }
   },
   frog(t){
@@ -400,56 +562,52 @@ const bgm = {
       const s = t + k * 0.16, o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
       o.type = 'square'; o.frequency.setValueAtTime(210, s); o.frequency.exponentialRampToValueAtTime(150, s + 0.11);
       f.type = 'lowpass'; f.frequency.value = 520;
-      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.022, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.13);
-      o.connect(f); f.connect(g); g.connect(this.bus); o.start(s); o.stop(s + 0.15);
+      g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.02, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.13);
+      o.connect(f); f.connect(g); g.connect(this.out(this.bus, -0.5)); o.start(s); o.stop(s + 0.15);
     }
   },
   owl(t){
     [0, 0.55].forEach((d, k) => {
       const s = t + d, o = actx.createOscillator(), g = actx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(k ? 400 : 380, s); o.frequency.linearRampToValueAtTime(k ? 340 : 350, s + 0.4);
-      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.03, s + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.45);
-      o.connect(g); g.connect(this.bus); g.connect(this.verb); o.start(s); o.stop(s + 0.5);
+      g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.026, s + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.45);
+      o.connect(g); g.connect(this.out(this.bus, 0.4)); g.connect(this.verb); o.start(s); o.stop(s + 0.5);
     });
   },
-  noiseHit(t, hp, dur, vol){
-    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-    s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = hp;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(this.bus); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
-  },
-  kick(t, v){ const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12); g.gain.setValueAtTime(0.16 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 0.25); },
   pump(){
     if (!this.on || !actx) return;
     if (document.hidden){ this.next = actx.currentTime + 0.1; return; }
     while (this.next < actx.currentTime + 0.35){
       const sc = this.scene();
       if (this.step === 0 && this.bar % 4 === 0){
-        if (sc !== this.sc){ this.sc = sc; this.phrase = null; this.bar = 0; }
-        // A A B A：同一段旋律會重複，聽起來才像一首歌
+        if (sc !== this.sc){ this.sc = sc; this.phrase = null; this.bar = 0; this.prevVoicing = null; }
         if (!this.phrase || this.bar % 16 === 0){ this.phrase = this.makePhrase(BGM[sc]); this.phraseB = this.makePhrase(BGM[sc]); }
       }
-      const S = this.cur = BGM[this.sc], beat = 60 / S.bpm / 2, t = this.next, v = S.vol / 0.5;
-      const ch = S.prog[this.bar % 4], ph = (this.bar % 16) >= 8 && (this.bar % 16) < 12 ? this.phraseB : this.phrase;
-      const n = ph[(this.bar % 4) * 8 + this.step];
+      const S = this.cur = BGM[this.sc], beat = 60 / S.bpm / 2, v = S.vol / 0.5;
+      const t = this.next + (this.step % 2 ? (S.swing || 0) * beat : 0) + (Math.random() - 0.5) * 0.008;   // 搖擺＋一點人味的時間誤差
+      const bar16 = this.bar % 16, ch = S.prog[this.bar % 4], ph = bar16 >= 8 && bar16 < 12 ? this.phraseB : this.phrase;
+      const n = ph[(this.bar % 4) * 8 + this.step], rest = bar16 === 15 && this.step >= 4;   // 每 16 小節最後半小節留白換氣
       if (this.sc === 'off'){ this.next += beat; if (++this.step >= 8){ this.step = 0; this.bar++; } continue; }
-      if (this.sc === 'rain' && this.step % 2 === 0) this.noiseHit(t, 1800 + Math.random() * 1500, beat * 2.2, 0.014);   // 雨聲
-      // 森林夜晚：蟋蟀一陣一陣地叫，偶爾有青蛙和遠處的貓頭鷹
+      if (this.sc === 'rain' && this.step % 2 === 0) this.noiseHit(t, 1800 + Math.random() * 1500, beat * 2.2, 0.012, (Math.random() - 0.5) * 1.4);   // 雨聲
       if (this.sc === 'forest'){
         if (this.step % 2 === 0 && Math.random() < 0.55) this.cricket(t);
         if (this.step === 3 && Math.random() < 0.18) this.frog(t);
         if (this.step === 0 && this.bar % 4 === 2 && Math.random() < 0.35) this.owl(t);
       }
-      if (this.sc === 'jazz' && (this.step === 2 || this.step === 5 || this.step === 6)) this.noiseHit(t, 8000, 0.05, this.step === 5 ? 0.008 : 0.014);   // 刷鼓
       if (this.step === 0){
-        this.pad(ch, t, beat * 8.4, v);
-        this.voice('sine', this.hz(S.root - 24 + ch[0]), t, beat * 3, 0.07 * v, 0.01);
+        this.chord(S, ch, t, beat, v * (bar16 < 4 && this.bar < 16 ? 0.8 : 1));
+        this.bassNote(S.root - 24 + ch[0], t, beat * (S.bass === 'long' ? 7 : 3), v);
       }
-      if (this.step === 4) this.voice('sine', this.hz(S.root - 24 + ch[(this.bar & 1) ? 2 : 0]), t, beat * 2.5, 0.05 * v, 0.01);
-      if (n) this.kalimba(this.midi(S, n.deg), t + (this.step % 2 ? beat * 0.06 : 0), v * (this.step % 4 === 0 ? 1 : 0.75));
-      if (this.sc === 'room' && this.step === 6 && Math.random() < 0.3) this.voice('sine', this.hz(S.root + 24 + ch[1]), t, 2.2, 0.012, 0.3, this.verb);   // 夜裡遠遠的鈴聲
-      if (this.sc === 'home' && (this.step === 2 || this.step === 6)) this.noiseHit(t, 7000, 0.04, 0.012);
-      if (this.sc === 'pull'){ this.noiseHit(t, 6500, 0.05, this.step % 2 ? 0.02 : 0.03); if (this.step % 4 === 0) this.kick(t, v); }
+      if (S.bass === 'pulse' && this.step === 4) this.bassNote(S.root - 24 + ch[(this.bar & 1) ? 2 : 0], t, beat * 2.5, v * 0.8);
+      if (S.bass === 'pulse' && this.step === 7 && Math.random() < 0.4) this.bassNote(S.root - 24 + ch[1], t, beat * 0.9, v * 0.5);
+      if (S.bass === 'walk' && this.step % 2 === 0 && this.step){ const nx = S.prog[(this.bar + 1) % 4][0], tgt = [ch[1], ch[2], nx + (Math.random() < 0.5 ? 1 : -1)][this.step / 2 - 1]; this.bassNote(S.root - 24 + tgt, t, beat * 1.8, v * 0.85); }
+      if (n && !rest) this.lead(S, this.midi(S, n.deg), t, v * (n.acc ? 1 : 0.72) * (0.9 + Math.random() * 0.2));
+      if (S.shaker && !rest) this.noiseHit(t, 7500, this.step % 2 ? 0.035 : 0.05, (this.step % 2 ? 0.006 : 0.011) * v, 0.3);
+      if (S.brush && (this.step === 2 || this.step === 6)) this.noiseHit(t, 5000, 0.12, 0.012 * v, -0.2);
+      if (S.brush && (this.step === 3 || this.step === 7)) this.noiseHit(t, 8000, 0.04, 0.006 * v, 0.2);
+      if (S.kick && this.step % 4 === 0) this.kick(t, v);
+      if (S.kick && (this.step === 4)) this.noiseHit(t, 1500, 0.12, 0.02 * v);   // 拍手
+      if (this.sc === 'room' && this.step === 6 && Math.random() < 0.3) this.ep(S.root + 24 + ch[1], t, 2.4, 0.01, 0.5, 0.8);   // 夜裡遠遠的鈴聲
       this.next += beat;
       if (++this.step >= 8){ this.step = 0; this.bar++; }
     }
@@ -464,7 +622,7 @@ function chirpOnce(){
     o.type = 'sine';
     o.frequency.setValueAtTime(base, s);
     o.frequency.exponentialRampToValueAtTime(base * 1.35, s + 0.07);
-    g.gain.setValueAtTime(0.0001, s);
+    g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, s);
     g.gain.exponentialRampToValueAtTime(0.016, s + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, s + 0.1);
     o.connect(g); g.connect(audioOut());
@@ -1784,13 +1942,12 @@ function petBeetle(e){
   if (angry){ fx.burst = Math.max(fx.burst, 0.6); petTimes = []; }
   const spec = specimens[active], info = breedInfo(spec), grp = info.group || (/鍬/.test(spec.name || '') ? 'stag' : /天牛/.test(spec.name || '') ? 'longhorn' : 'any');
   const pool = (PET_LINES[grp] || []).concat(PET_LINES.any), line = angry ? '（被你惹毛了！）' : pool[Math.floor(Math.random() * pool.length)];
-  tone(angry ? 300 : 460 + Math.random() * 120, 0, 0.07, 'triangle', 0.035); tone(angry ? 220 : 360, 0.06, 0.09, 'triangle', 0.03);
+  petVoice(line, angry, grp);
   if (navigator.vibrate) try { navigator.vibrate(angry ? 25 : 8); } catch (err){}
   let lookYaw = null;   // 「轉頭看你」：算出要多轉幾度才會面向鏡頭
   if (current.userData.rig){ const q = current.getWorldQuaternion(new THREE.Quaternion()), f = current.userData.rig.fwd.clone().applyQuaternion(q), cp = camera.position;
     lookYaw = Math.atan2(-(cp.z - current.position.z), cp.x - current.position.x) - Math.atan2(-f.z, f.x); lookYaw = ((lookYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; }
   homeActPet(line, angry, lookYaw);
-  if (line === '（發出嘶嘶聲）') for (let k = 0; k < 6; k++) tone(2400 + Math.random() * 800, 0.15 + k * 0.13, 0.08, 'sawtooth', 0.006);
   const p = document.createElement('div');
   p.className = 'tap-pop' + (angry ? ' angry' : ''); p.textContent = line;
   p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
@@ -5549,12 +5706,21 @@ function smPopShow(html, cls){
 }
 // 相撲專用音效：太鼓、開始鑼、擺架勢的木頭聲、指針經過中間的提示音、摔落
 const smSfx = {
-  drum(){ tone(92, 0, 0.32, 'sine', 0.11); tone(61, 0.01, 0.4, 'sine', 0.09); tone(180, 0, 0.05, 'triangle', 0.04); },
-  go(){ tone(659, 0, 0.16, 'triangle', 0.06); tone(988, 0.08, 0.3, 'triangle', 0.06); tone(92, 0, 0.3, 'sine', 0.1); },
-  stance(){ for (let k = 0; k < 3; k++) tone(150 + Math.random() * 90, k * 0.045, 0.05, 'square', 0.022); },
-  center(){ tone(1760, 0, 0.03, 'sine', 0.018); },
-  fall(){ for (let k = 0; k < 6; k++) tone(520 - k * 60, k * 0.05, 0.08, 'triangle', 0.035); },
-  cheer(){ [523, 659, 784, 1047].forEach((f, k) => tone(f, k * 0.09, 0.22, 'triangle', 0.05)); }
+  drum(){   // 太鼓：鼓皮的低音往下掉，再加一點擊打的雜訊
+    if (!ac()) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(58, t + 0.25); g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    o.connect(g); g.connect(audioOut()); const r = revSend(); if (r){ const sg = actx.createGain(); sg.gain.value = 0.3; g.connect(sg); sg.connect(r); } o.start(t); o.stop(t + 0.6);
+    nz(0, 0.06, 0.05, 'lowpass', 900, 0.8, 0.2);
+  },
+  go(){ bell(196, 0, 2.2, 0.07, 0.5, 1.41); bell(294, 0.01, 1.8, 0.04, 0.5, 1.41); this.drum(); },   // 開始的鑼
+  stance(){ for (let k = 0; k < 3; k++) nz(k * 0.05, 0.02, 0.04, 'bandpass', 1400 + Math.random() * 500, 6, 0.1); },   // 拍子木
+  center(){ tone(1760, 0, 0.03, 'sine', 0.015, 0.1); },
+  fall(){ bugVoice.thud(0); bugVoice.thud(0.14); nz(0.05, 0.35, 0.03, 'lowpass', 600, 0.6, 0.2); },   // 翻倒落地
+  cheer(){   // 觀眾歡呼（一陣雜訊湧上來再退）加上勝利的鈴聲
+    if (ac()){ const t = actx.currentTime, s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = noiseB(); s.loop = true; f.type = 'bandpass'; f.frequency.value = 1200; f.Q.value = 0.5;
+      g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6); s.connect(f); f.connect(g); g.connect(audioOut()); s.start(t); s.stop(t + 1.7); }
+    [523, 659, 784, 1047].forEach((f, k) => pluck(f, k * 0.08, 0.09, null, (k - 1.5) * 0.3, 1, 0.3)); bell(1568, 0.36, 1, 0.03);
+  }
 };
 function startBout(){
   const g = curFoe(), fi = g.i;
