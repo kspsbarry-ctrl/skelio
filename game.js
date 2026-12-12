@@ -1151,6 +1151,122 @@ if (THREE.DRACOLoader){
 }
 if (window.MeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
+// ── 讓玩家自己的甲蟲模型會動：不改模型檔，載入後在遊戲裡自動加骨架
+//    俯視投影畫成格子 → 用「先縮再放」削掉細的部分，剩下的是身體 → 從身體伸出去的細長部分就是腳、觸角、大顎尖
+//    每一根給一根骨頭（根部是關節），腳用三腳步態走路（左前、右中、左後一組，另外三隻一組輪流抬）
+function rigAttr(a, i, c){
+  let v = c === 0 ? a.getX(i) : c === 1 ? a.getY(i) : a.getZ(i);
+  if (a.normalized){ const ar = a.array || (a.data && a.data.array); v = ar instanceof Int16Array ? Math.max(-1, v / 32767) : ar instanceof Uint16Array ? v / 65535 : ar instanceof Int8Array ? Math.max(-1, v / 127) : ar instanceof Uint8Array ? v / 255 : v; }
+  return v;
+}
+function rigBeetle(g){
+  try {
+    g.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), meshes = [];
+    g.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && o.geometry.attributes.position) meshes.push(o); });
+    if (!meshes.length) return null;
+    const v = new THREE.Vector3(), pts = meshes.map(m => {   // 每個頂點換到 g 的座標
+      const P = m.geometry.attributes.position, n = P.count, a = new Float32Array(n * 3), M2 = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
+      for (let i = 0; i < n; i++){ v.set(rigAttr(P, i, 0), rigAttr(P, i, 1), rigAttr(P, i, 2)).applyMatrix4(M2); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; }
+      return a;
+    });
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    pts.forEach(a => { for (let i = 0; i < a.length; i += 3){ x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 1]); z0 = Math.min(z0, a[i + 2]); z1 = Math.max(z1, a[i + 2]); } });
+    const alongX = x1 - x0 >= z1 - z0, G = 112, cs = Math.max(x1 - x0, z1 - z0) / (G - 8), gx0 = (x0 + x1) / 2 - cs * G / 2, gz0 = (z0 + z1) / 2 - cs * G / 2;
+    const cellOf = (x, z) => { const cx = Math.floor((x - gx0) / cs), cz = Math.floor((z - gz0) / cs); return cx < 0 || cz < 0 || cx >= G || cz >= G ? -1 : cz * G + cx; };
+    const occ = new Uint8Array(G * G);
+    meshes.forEach((m, mi) => { const a = pts[mi], ix = m.geometry.index;
+      for (let i = 0; i < a.length; i += 3){ const c = cellOf(a[i], a[i + 2]); if (c >= 0) occ[c] = 1; }
+      if (ix) for (let t = 0; t < ix.count; t += 3){ const A = ix.getX(t) * 3, B = ix.getX(t + 1) * 3, C = ix.getX(t + 2) * 3; const c = cellOf((a[A] + a[B] + a[C]) / 3, (a[A + 2] + a[B + 2] + a[C + 2]) / 3); if (c >= 0) occ[c] = 1; } });
+    const morph = (src, grow) => { const o = new Uint8Array(G * G); for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++){ let any = 0, all = 1;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const q = src[(y + dy) * G + x + dx]; any |= q; all &= q; } o[y * G + x] = grow ? any : all; } return o; };
+    let fill = morph(morph(occ, 1), 0);                   // 補小洞
+    let body = fill; const K = 4; for (let k = 0; k < K; k++) body = morph(body, 0); for (let k = 0; k < K; k++) body = morph(body, 1);
+    // 只留最大的一塊當身體
+    const lab = new Int32Array(G * G).fill(-1), comp = (mask, c0, id) => { const st = [c0], cells = []; lab[c0] = id;
+      while (st.length){ const c = st.pop(); cells.push(c); const y = (c / G) | 0, x = c % G;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= G || Y >= G) continue; const c2 = Y * G + X; if (mask[c2] && lab[c2] < 0){ lab[c2] = id; st.push(c2); } } }
+      return cells; };
+    let best = null; for (let c = 0; c < G * G; c++) if (body[c] && lab[c] < 0){ const cl = comp(body, c, 0); if (!best || cl.length > best.length) best = cl; }
+    if (!best || best.length < 30) return null;
+    const bodyM = new Uint8Array(G * G); best.forEach(c => bodyM[c] = 1);
+    const bodyD = morph(bodyM, 1);
+    // 身體的長度範圍、最寬的半寬
+    const L = c => alongX ? gx0 + (c % G + 0.5) * cs : gz0 + (((c / G) | 0) + 0.5) * cs, W = c => alongX ? gz0 + (((c / G) | 0) + 0.5) * cs : gx0 + (c % G + 0.5) * cs;
+    let b0 = Infinity, b1 = -Infinity, wc = 0; best.forEach(c => { b0 = Math.min(b0, L(c)); b1 = Math.max(b1, L(c)); wc += W(c); }); wc /= best.length;
+    const head = 1;   // 玩家的模型都是頭朝 +x 或 +z 匯出的（15 隻全部看過）；用寬窄、腳的位置猜都會猜錯幾隻
+    let hw = 0; best.forEach(c => { hw = Math.max(hw, Math.abs(W(c) - wc)); });
+    // 伸出去的部分分成一根一根
+    lab.fill(-1);
+    const parts = [];
+    for (let c = 0; c < G * G; c++) if (fill[c] && !bodyD[c] && lab[c] < 0){
+      const mask = fill.map((q, i) => q && !bodyD[i] ? 1 : 0), cells = comp(mask, c, parts.length);
+      if (cells.length < 5){ cells.forEach(q => lab[q] = -2); continue; }
+      // 根部：貼著身體的那幾格
+      let px = 0, pz = 0, pn = 0;
+      cells.forEach(q => { const y = (q / G) | 0, x = q % G; let near = false; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++){ const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < G && Y < G && bodyM[Y * G + X]){ near = true; break; } } if (near){ px += gx0 + (x + 0.5) * cs; pz += gz0 + (y + 0.5) * cs; pn++; } });
+      if (!pn){ cells.forEach(q => lab[q] = -2); continue; }   // 沒接到身體（浮在外面的碎片）就跟著身體
+      px /= pn; pz /= pn;
+      let tx = px, tz = pz, td = 0; cells.forEach(q => { const x = gx0 + (q % G + 0.5) * cs, z = gz0 + (((q / G) | 0) + 0.5) * cs, d = Math.hypot(x - px, z - pz); if (d > td){ td = d; tx = x; tz = z; } });
+      parts.push({ cells, px, pz, tx, tz, len:td, ys:0, yn:0 });
+    }
+    if (!parts.length) return null;
+    // 關節高度：根部附近頂點的平均高度
+    meshes.forEach((m, mi) => { const a = pts[mi]; for (let i = 0; i < a.length; i += 3){ const c = cellOf(a[i], a[i + 2]); if (c < 0) continue; const id = lab[c]; if (id >= 0){ const p = parts[id]; if (Math.hypot(a[i] - p.px, a[i + 2] - p.pz) < p.len * 0.3 + cs * 2){ p.ys += a[i + 1]; p.yn++; } } } });
+    const fwd = alongX ? new THREE.Vector3(head, 0, 0) : new THREE.Vector3(0, 0, head), up = new THREE.Vector3(0, 1, 0);
+    const uOf = (x, z) => ((alongX ? x : z) - (b0 + b1) / 2) / ((b1 - b0) / 2) * head;   // -1 尾 … +1 頭
+    parts.forEach(p => {
+      p.py = p.yn ? p.ys / p.yn : (y0 + y1) / 2;
+      p.u = uOf(p.px, p.pz); const tu = uOf(p.tx, p.tz), lat = ((alongX ? p.pz : p.px) - wc);
+      p.side = lat >= 0 ? 1 : -1;
+      const dl = (alongX ? p.tx - p.px : p.tz - p.pz) * head, dw = Math.abs(alongX ? p.tz - p.pz : p.tx - p.px);
+      p.kind = (tu > 0.95 && dl > 0 && Math.atan2(dw, dl) < 0.66 && (p.u > 0.55 || (p.u > 0.3 && Math.abs(lat) < hw * 0.6))) || (p.u > 0.5 && Math.abs(lat) < hw * 0.55 && tu > p.u + 0.05) ? 'front' : 'leg';   // 長在頭附近、尖端直直往前伸過頭：大顎或觸角
+      const t = new THREE.Vector3(p.tx - p.px, 0, p.tz - p.pz);
+      p.sw = Math.sign(new THREE.Vector3(t.z, 0, -t.x).dot(fwd)) || 1;               // 繞 y 轉正角度時腳尖往前還是往後
+      p.lf = Math.sign(new THREE.Vector3().crossVectors(fwd, t).dot(up)) || 1;        // 繞前進軸轉時腳尖往上還是往下
+    });
+    const legs = parts.filter(p => p.kind === 'leg');
+    [-1, 1].forEach(s => legs.filter(p => p.side === s).sort((a, b) => b.u - a.u).forEach((p, i) => { p.grp = (i + (s > 0 ? 1 : 0)) % 2; p.ord = i; }));
+    // 骨頭：0 號是身體，其他每一根一根
+    const root = new THREE.Group(); g.add(root);
+    const bones = [new THREE.Bone()]; root.add(bones[0]);
+    parts.forEach(p => { const b = new THREE.Bone(); b.position.set(p.px, p.py, p.pz); root.add(b); p.bone = b; bones.push(b); });
+    root.updateMatrixWorld(true);
+    const skel = new THREE.Skeleton(bones);
+    meshes.forEach((m, mi) => {
+      const a = pts[mi], n = a.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++){
+        const c = cellOf(a[i * 3], a[i * 3 + 2]), id = c >= 0 ? lab[c] : -1;
+        sw[i * 4] = 1;
+        if (id >= 0){ const p = parts[id], d = Math.hypot(a[i * 3] - p.px, a[i * 3 + 2] - p.pz), w = Math.min(1, Math.max(0, (d - cs) / Math.max(cs * 2, p.len * 0.18)));
+          si[i * 4] = id + 1; si[i * 4 + 1] = 0; sw[i * 4] = w; sw[i * 4 + 1] = 1 - w; }
+      }
+      const geo = m.geometry.clone(); geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      const mats = Array.isArray(m.material) ? m.material : [m.material]; mats.forEach(mt => { mt.skinning = true; mt.needsUpdate = true; });
+      const sm = new THREE.SkinnedMesh(geo, m.material); sm.position.copy(m.position); sm.quaternion.copy(m.quaternion); sm.scale.copy(m.scale);
+      sm.frustumCulled = false; sm.userData = m.userData; sm.name = m.name; sm.castShadow = m.castShadow;
+      const par = m.parent; par.add(sm); par.remove(m); sm.updateMatrixWorld(true); sm.bind(skel, sm.matrixWorld.clone());
+    });
+    const rig = { parts, legs, fwd, ph:0, walk:0, nLeg:legs.length };
+    rig.tick = (dt, moving, T, speed) => {   // speed：每秒走幾個身長，決定腳擺多快
+      rig.walk += ((moving ? 1 : 0) - rig.walk) * Math.min(1, dt * 6);
+      if (moving) rig.ph += dt * (6 + 10 * Math.min(1, speed || 0.3));
+      const q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+      parts.forEach((p, i) => {
+        let yaw = 0, lift = 0;
+        if (p.kind === 'leg'){
+          const ph = rig.ph + p.grp * Math.PI, w = rig.walk;
+          yaw = p.sw * Math.sin(ph) * 0.32 * w;
+          lift = p.lf * Math.max(0, Math.cos(ph)) * 0.22 * w;
+        } else {   // 觸角、大顎：輕輕晃
+          yaw = Math.sin(T * 1.7 + i * 1.9) * 0.08 * p.side; lift = Math.sin(T * 1.1 + i) * 0.05;
+        }
+        q.setFromAxisAngle(up, yaw); q2.setFromAxisAngle(fwd, lift); p.bone.quaternion.copy(q2).multiply(q);
+      });
+    };
+    return rig;
+  } catch (e){ return null; }
+}
 function prepareModel(obj, file){
   const ref = fitRef[file];
   const size = new THREE.Vector3(), center = new THREE.Vector3();
@@ -8449,6 +8565,8 @@ const makeBreedRoom = function(){
         const k = (0.3 + Math.min(1.5, r.mm / 100) * 0.42) / len; g.scale.setScalar(k); bug.half = len * k / 2;
         if (r.sh != null && SHINY_TINTS[r.sh]) g.traverse(o => { if (o.isMesh && o.material && o.material.color){ o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(SHINY_TINTS[r.sh][1]), 0.35); } });
         g.traverse(o => { if (o.isMesh){ o.frustumCulled = true; o.userData.bug = bug; } });
+        if (!window.__noRig){ bug.rig = rigBeetle(g);   // 自動加骨架；順便確認頭朝前走（不是倒退走）
+          if (bug.rig){ const f = bug.rig.fwd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y); if (f.x < 0) g.rotation.y += Math.PI; } }
         bug.model = g; holder.add(g);
       }).catch(() => {});
     });
@@ -8467,10 +8585,10 @@ const makeBreedRoom = function(){
         const want = Math.atan2(-dz, dx); let da = ((want - b.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         b.a += Math.max(-dt * 1.6, Math.min(dt * 1.6, da));
         if (Math.abs(da) < 0.9){ const s = b.sp * dt * (reduce ? 0.5 : 1); b.x += Math.cos(b.a) * s; b.z -= Math.sin(b.a) * s; }
-        b.model.position.y = Math.abs(Math.sin(T * 9 + n)) * 0.006;
-        b.model.rotation.z = Math.sin(T * 9 + n) * 0.02;
+        if (b.rig){ b.rig.tick(dt, true, T, b.sp / Math.max(0.05, b.half * 2)); b.model.position.y = Math.abs(Math.sin(b.rig.ph)) * 0.003; b.model.rotation.z = Math.sin(b.rig.ph) * 0.012; }
+        else { b.model.position.y = Math.abs(Math.sin(T * 9 + n)) * 0.006; b.model.rotation.z = Math.sin(T * 9 + n) * 0.02; }
       } else {
-        b.model.position.y = 0; b.model.rotation.z = 0;
+        b.model.position.y = 0; b.model.rotation.z = 0; if (b.rig) b.rig.tick(dt, false, T, 0);
         if (b.goJelly && jellyT > 0){ b.fed = true; b.eat = 6; }
         if (b.eat > 0){ b.eat -= dt; b.model.rotation.z = -0.06 - Math.abs(Math.sin(T * 5 + n)) * 0.05; const want = Math.atan2(-(jz - b.z), jx - b.x); b.a += (((want - b.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 3); }
         else if ((b.wait -= dt) <= 0){ b.goJelly = false; b.tx = sRnd(SHB.x0 + b.half, SHB.x1 - b.half); b.tz = sRnd(SHB.z0 + b.half * 0.6, SHB.z1 - b.half * 0.6); b.wait = sRnd(2, 7); }
