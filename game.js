@@ -7099,6 +7099,22 @@ const makeBreedRoom = function(){
   const plank = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.16, 1.5), woodM); plank.position.set(-0.8, -0.08, -0.25); sc.add(plank);
   const lip = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.1, 0.06), woodD); lip.position.set(-0.8, -0.12, 0.5); sc.add(lip);
   [-5.6, 3.9].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 1.2), woodD); br.position.set(x, -0.76, -0.4); sc.add(br); });
+  // 把程式做的家具換成 Tripo AI 模型：量原本的大小和位置，模型載好才把原本的藏起來（感應區、螢幕和標籤這些會用到的留著）
+  const swapM = new THREE.Matrix4();
+  function aiSwap(g, name, o){
+    o = o || {}; g.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), box = new THREE.Box3(), mb = new THREE.Box3(), mine = [];
+    g.traverse(m => { if (!m.isMesh || (o.keep && o.keep.includes(m)) || (m.layers.mask & 2) || (m.material && m.material.visible === false)) return; mine.push(m);
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); mb.copy(m.geometry.boundingBox).applyMatrix4(swapM.multiplyMatrices(inv, m.matrixWorld)); box.union(mb); });
+    if (box.isEmpty()) return Promise.resolve();
+    const sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    return loadProp(name).then(m => {
+      const f = fitProp(m, o.h ? 0 : o.w || Math.max(sz.x, sz.z), box.min.y, o.h ? (o.h === true ? sz.y : o.h) : 0);
+      f.position.x = c.x + (o.dx || 0); f.position.z = c.z + (o.dz || 0); f.rotation.y = o.ry || 0;
+      if (o.tint) f.traverse(q => { if (q.isMesh){ q.material = q.material.clone(); q.material.color.multiply(new THREE.Color(o.tint)); } });
+      mine.forEach(q => q.visible = false); g.add(f); return f;
+    }).catch(() => {});
+  }
   // 檯燈
   const lampG = new THREE.Group(); lampG.position.set(4.15, 0, -0.6); sc.add(lampG);
   const lampMetal = M(0x3c4a34, { roughness:0.5, metalness:0.3 });
@@ -7111,6 +7127,7 @@ const makeBreedRoom = function(){
   [0.08, 1.92].forEach(y => { const j = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), lampMetal); j.position.y = y; lampG.add(j); });
   const sw = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.06), M(0xd8c8a0)); sw.position.set(0.12, 0.08, 0.12); lampG.add(sw);
   const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.18, 0.03, -0.1), new THREE.Vector3(0.5, 0.01, -0.3), new THREE.Vector3(0.7, -0.05, -0.5), new THREE.Vector3(0.75, -0.6, -0.55)]), 16, 0.012, 5), M(0x222018)); lampG.add(cord);
+  aiSwap(lampG, 'r_lamp', { h:1.8, keep:[bulb, cord] });
   // 小盆栽，房間比較有生活感
   const pot = new THREE.Group(); pot.position.set(-4.6, -1.44, -0.45); sc.add(pot);
   const potM = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.36, 12), M(0xb8673e)); potM.position.y = 0.18; pot.add(potM);
@@ -7119,6 +7136,7 @@ const makeBreedRoom = function(){
   const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.04, 14), M(0xa85d36)); saucer.position.y = 0.02; pot.add(saucer);
   const leafG = new THREE.SphereGeometry(1, 6, 4);
   for (let k = 0; k < 7; k++){ const lf = new THREE.Mesh(leafG, M(k % 2 ? 0x5a9a3a : 0x6aaa44)); lf.scale.set(0.07, 0.26, 0.03); lf.position.set(Math.cos(k) * 0.09, 0.55, Math.sin(k) * 0.09); lf.rotation.set(Math.sin(k * 2) * 0.6, k, Math.cos(k) * 0.6); pot.add(lf); }
+  aiSwap(pot, 'r_pot', { h:0.72 });
 
   // ── 木屑的顆粒貼圖（菌絲瓶多一些白色菌絲）
   function grainTex(hex, fungus){
@@ -7153,29 +7171,214 @@ const makeBreedRoom = function(){
   function jitterGeo(g){ const p = g.attributes.position; for (let k = 0; k < p.count; k++){ const x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = 1 + 0.07 * Math.sin(x * 9 + y * 5) * Math.cos(z * 7); p.setXYZ(k, x * n, y * n, z * n); } g.computeVertexNormals(); return g; }
 
   // ── 小動物：幼蟲（一節一節的 C 形）、卵、蛹
-  const grubMat = M(0xf1e7cf, { roughness:0.6, flatShading:false }), headMat = M(0xb5651d, { roughness:0.5 }), preMat = M(0xe8cf8a, { roughness:0.6, flatShading:false });
+  // ── 幼蟲的材質：身體是帶一點透光感的乳白（打一點自發光模擬皮膚透光）、表面微微油亮；頭殼硬而亮
+  const PM = (c, o) => new THREE.MeshPhysicalMaterial(Object.assign({ color:L(c), roughness:0.42, clearcoat:0.35, clearcoatRoughness:0.45, emissive:L(0x3a2c18), emissiveIntensity:0.2 }, o || {}));
+  const grubMat = PM(0xf2e8d0), preMat = PM(0xe4c47c, { roughness:0.6, clearcoat:0.15, emissive:L(0x3a2808) });
+  const grubMats = { stag:grubMat, rhino:PM(0xefdfba), longhorn:PM(0xf5eedc), l1:PM(0xe8e2d2, { emissiveIntensity:0.32 }) };
+  // 屁股那幾節裝滿吃下去的木屑，隔著皮看起來是灰藍、灰褐色；從尾巴往前慢慢變淡
+  const rearMats = [PM(0x6c7079), PM(0x878b92), PM(0xa9aaa8), PM(0xcfcbbf)];
+  const rearRhino = [PM(0x56514c), PM(0x6c6660), PM(0x8a847a), PM(0xb4aa98)];
+  const HM = (c, r) => new THREE.MeshPhysicalMaterial({ color:L(c), roughness:r || 0.3, clearcoat:0.9, clearcoatRoughness:0.2 });
+  const headMat = HM(0xb5651d);
   // 頭殼顏色依類別：鍬形蟲橘褐、兜蟲深褐、天牛淡黃（真的幼蟲大致是這樣，一眼就分得出是哪一類）
-  const headMats = { stag:headMat, rhino:M(0x6e3814, { roughness:0.45 }), longhorn:M(0xd9a75a, { roughness:0.5 }) };
-  // 幼蟲：一節一節的身體，屁股那幾節裝滿吃下的木屑所以偏灰藍；胸部三對腳、頭上一對大顎、身體兩側一排氣門
-  const crumbMat = M(0x5a3d22), rearMat = M(0x8f8f96, { roughness:0.5, flatShading:false }), legMat = M(0xc98a4a, { roughness:0.5 }), jawMat = M(0x2a160a, { roughness:0.3 }), dotMat = M(0x9a5a22, { roughness:0.5 });
-  const legGeo = new THREE.CylinderGeometry(0.16, 0.09, 1, 6), jawGeo = new THREE.ConeGeometry(0.2, 0.55, 6), dotGeo = new THREE.SphereGeometry(1, 6, 4);
+  const headMats = { stag:headMat, rhino:HM(0x5e3012, 0.35), longhorn:HM(0xd9a75a, 0.4) };
+  const crumbMat = M(0x5a3d22), legMat = HM(0xc98a4a, 0.4), jawMat = HM(0x1e1006, 0.25), dotMat = M(0x8a4a18, { roughness:0.5 });
+  const lineMat = new THREE.MeshStandardMaterial({ color:L(0x8a7f6c), roughness:0.6, transparent:true, opacity:0.55, depthWrite:false });
+  const hairMat = M(0xc8a060, { roughness:0.6 }), slitMat = M(0x3a2410);
+  // 一節身體：中間鼓、兩端收（節與節之間就有一圈凹痕），背上再多一道淺淺的皺摺
+  const segGeo = (function(){ const pts = [];
+    for (let k = 0; k <= 24; k++){ const y = -0.36 + k * 0.03, q = Math.abs(y) / 0.36; pts.push(new THREE.Vector2((1 - 0.17 * Math.pow(q, 2.2)) * (1 - 0.018 * Math.exp(-Math.pow(y / 0.05, 2))), y)); }
+    pts.unshift(new THREE.Vector2(0.001, -0.38)); pts.push(new THREE.Vector2(0.001, 0.38));
+    const g = new THREE.LatheGeometry(pts, 20); g.computeVertexNormals(); return g; })();
+  const legGeo = new THREE.CylinderGeometry(0.12, 0.09, 1, 6), jawGeo = new THREE.ConeGeometry(0.2, 0.62, 7), dotGeo = new THREE.SphereGeometry(1, 8, 6), hairGeo = new THREE.CylinderGeometry(0.035, 0.012, 1, 3);
   function makeGrub(){
-    const g = new THREE.Group(), N = 12, sph = new THREE.SphereGeometry(1, 12, 9);
+    const g = new THREE.Group(), N = 12, sph = new THREE.SphereGeometry(1, 16, 12), headGeo = new THREE.SphereGeometry(1, 18, 14).scale(1.02, 0.86, 1.08);
+    const parts = { legs:[], hairs:[], ant:[], slitV:null, slitH:null, lines:[] };
     for (let k = 0; k < N; k++){
       const t = k / (N - 1), a = -1.25 + t * 2.6, rad = 0.042 * (0.72 + 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.12)));
-      const s = new THREE.Mesh(sph, k === N - 1 ? headMat : k < 3 ? rearMat : grubMat); s.userData.head = k === N - 1; s.userData.rear = k < 3;
-      s.scale.set(rad, rad, rad * 0.8); s.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0); s.rotation.z = a; s.userData.t = t; s.userData.a = a; s.userData.rad = rad; g.add(s);
+      const head = k === N - 1, tail = k === 0;
+      const s = new THREE.Mesh(head ? headGeo : tail ? sph : segGeo, head ? headMat : k < 4 ? rearMats[k] : grubMat); s.userData.head = head; s.userData.rear = k < 4; s.userData.k = k;
+      s.scale.set(rad, rad, rad * 0.8); s.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0); s.rotation.z = a; s.userData.t = t; s.userData.a = a; s.userData.rad = s.userData.rad0 = rad;
+      s.userData.ly = s.userData.ly0 = head || tail ? 1 : Math.max(1, 0.026 / (rad * 0.62)); g.add(s);
       // 子物件用「單位球」座標：+x 背、-x 肚子、+y 往頭的方向、z 身體兩側
       if (k >= N - 4 && k < N - 1){
-        [-1, 1].forEach(sd => { const l = new THREE.Mesh(legGeo, legMat); l.scale.set(0.9, 0.55, 0.9); l.position.set(-0.85, 0.15, sd * 0.45); l.rotation.set(sd * 0.35, 0, Math.PI / 2 + 0.7); s.add(l); });
-      } else if (k === N - 1){
-        [-1, 1].forEach(sd => { const j = new THREE.Mesh(jawGeo, jawMat); j.position.set(-0.35, 0.95, sd * 0.32); j.rotation.set(0, 0, -0.5 + sd * 0.05); s.add(j); });
-        const lip = new THREE.Mesh(dotGeo, jawMat); lip.scale.set(0.22, 0.12, 0.45); lip.position.set(-0.55, 0.8, 0); s.add(lip);
+        // 三對胸足：大腿、小腿、爪，往肚子那邊彎
+        [-1, 1].forEach(sd => {
+          const leg = new THREE.Group(); leg.position.set(-0.7, 0.05, sd * 0.5); leg.rotation.set(sd * 0.3, 0, Math.PI / 2 + 0.55); s.add(leg);
+          const f = new THREE.Mesh(legGeo, legMat); f.scale.set(1, 0.5, 1); f.position.y = 0.25; leg.add(f);
+          const tb = new THREE.Group(); tb.position.y = 0.5; tb.rotation.z = -0.9; leg.add(tb);
+          const ti = new THREE.Mesh(legGeo, legMat); ti.scale.set(0.8, 0.45, 0.8); ti.position.y = 0.22; tb.add(ti);
+          const cl = new THREE.Mesh(jawGeo, jawMat); cl.scale.set(0.35, 0.35, 0.35); cl.position.y = 0.5; tb.add(cl);
+          parts.legs.push(leg);
+        });
+      } else if (head){
+        // 大顎：黑色、粗壯、往內彎；上唇和頭頂的 Y 字縫；兩側一對短觸角
+        [-1, 1].forEach(sd => {
+          const j = new THREE.Mesh(jawGeo, jawMat); j.position.set(-0.35, 0.98, sd * 0.3); j.rotation.set(sd * -0.25, 0, -0.45); s.add(j);
+          const ant = new THREE.Group(); ant.position.set(-0.05, 0.8, sd * 0.78); ant.rotation.set(sd * 0.9, 0, -0.4); s.add(ant); parts.ant.push(ant);
+          for (let q = 0; q < 3; q++){ const c = new THREE.Mesh(legGeo, legMat); c.scale.set(0.45 - q * 0.08, 0.32, 0.45 - q * 0.08); c.position.y = 0.16 + q * 0.3; ant.add(c); }
+        });
+        const lip = new THREE.Mesh(dotGeo, HM(0xd89a58, 0.4)); lip.scale.set(0.2, 0.14, 0.42); lip.position.set(-0.5, 0.82, 0); s.add(lip);
+        const sut = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.6, 0.04), jawMat); sut.position.set(0.95, 0.15, 0); sut.rotation.z = 0.2; s.add(sut);
+        [-1, 1].forEach(sd => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.035), jawMat); b.position.set(0.82, 0.55, sd * 0.18); b.rotation.set(sd * 0.6, 0, 0.5); s.add(b); });
       }
-      if (k >= 2 && k < N - 1) [-1, 1].forEach(sd => { const d = new THREE.Mesh(dotGeo, dotMat); d.scale.set(0.12, 0.09, 0.05); d.position.set(0.15, 0, sd * 0.99); s.add(d); });
+      // 氣門：身體兩側一排褐色小橢圓（第一對在胸部，比較大）
+      if (k >= 2 && k < N - 1 && k !== N - 3 && k !== N - 2) [-1, 1].forEach(sd => { const d = new THREE.Mesh(dotGeo, dotMat); const big = k === N - 4; d.scale.set(big ? 0.16 : 0.12, big ? 0.11 : 0.08, 0.04); d.position.set(0.12, 0, sd * 0.985); s.add(d); });
+      // 背上一道隱約的深色線：透過皮膚看到的消化道
+      if (k >= 3 && k <= 7){ const l = new THREE.Mesh(dotGeo, lineMat); l.scale.set(0.2, 0.42, 0.16); l.position.set(0.86, 0, 0); s.add(l); parts.lines.push(l); }
+      // 稀疏的短毛
+      if (!head) for (let q = 0; q < 3; q++){ const h = new THREE.Mesh(hairGeo, hairMat); const an = -0.9 + q * 0.9; h.position.set(Math.cos(an) * 0.97, (q - 1) * 0.12, Math.sin(an) * 0.97); h.scale.set(1, 0.42, 1); h.rotation.set(an * 0.9, 0, -Math.PI / 2 + 0.25); s.add(h); parts.hairs.push(h); }
+      // 尾端的肛門：鍬形蟲是直的一條，兜蟲是橫的
+      if (tail){ parts.slitV = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.05), slitMat); parts.slitV.position.set(0, -0.98, 0); s.add(parts.slitV);
+        parts.slitH = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.55), slitMat); parts.slitH.position.set(-0.1, -0.98, 0); s.add(parts.slitH); }
     }
     for (let q = 0; q < 4; q++){ const c = new THREE.Mesh(dotGeo, crumbMat); c.userData.crumb = true; c.userData.q = q; c.visible = false; g.add(c); }   // 挖下來的土屑
+    g.userData.parts = parts; g.userData.look = '';
     return g;
+  }
+  // 依種類和齡期換外觀：一齡頭大身體細、半透明；三齡最胖；兜蟲肥、尾袋大又深、毛多；天牛細長、前胸寬、幾乎沒有腳；前蛹發黃起皺、腸子清空
+  function grubLook(gr, kind, st){
+    const key = kind + st; if (gr.userData.look === key) return; gr.userData.look = key;
+    const P2 = gr.userData.parts, pre = st === 'pre', l1 = st === 'l1', rh = kind === 'rhino', lh = kind === 'longhorn';
+    const body = pre ? preMat : l1 ? grubMats.l1 : grubMats[kind] || grubMat, rears = rh ? rearRhino : rearMats;
+    const bodyK = (rh ? 1.16 : lh ? 0.84 : 1) * (l1 ? 0.84 : st === 'l2' ? 0.94 : pre ? 0.92 : 1.04);
+    const headK = (l1 ? 1.4 : st === 'l2' ? 1.15 : 1) * (lh ? 0.8 : rh ? 1.05 : 1) / bodyK;
+    gr.children.forEach(c => { const u = c.userData; if (u.a == null) return;
+      let k = bodyK; if (lh && u.k === 10) k *= 1.35; if (lh && u.k < 4) k *= 0.9; if (rh && u.k < 3) k *= 1.12;
+      u.rad = u.rad0 * (u.head ? bodyK * headK : k); u.ly = u.head || u.k === 0 ? 1 : Math.max(1, 0.026 / (u.rad * 0.62));
+      c.material = u.head ? headMats[kind] || headMat : pre || lh ? body : u.rear ? rears[u.k] : body; });
+    P2.legs.forEach(l => { l.visible = !lh; l.scale.setScalar(pre ? 0.65 : 0.82); });
+    P2.ant.forEach(a => { a.visible = !lh; });
+    P2.hairs.forEach((h, q) => { h.visible = !pre && (rh || q % (l1 ? 3 : 2) === 0); h.scale.set(0.8, rh ? 0.3 : 0.22, 0.8); });
+    P2.lines.forEach(l => { l.visible = !pre && !l1; });
+    P2.slitV.visible = !rh; P2.slitH.visible = rh;
+    gr.userData.curl0 = lh ? -0.6 : pre ? -0.22 : rh ? 0.08 : 0;
+    gr.userData.skinKey = pre ? 'pre' : GRUB_GLB[kind] ? kind : 'rhino';   // 天牛幼蟲幾乎是直的，前蛹也慢慢伸直；兜蟲捲得最緊
+  }
+  // ── Tripo AI 做的幼蟲模型：先把它拉直（不管原本彎向哪邊），再彎到 12 節的程式骨架上做蒙皮，
+  //    所以在通道裡一節一節蠕動、掉頭縮成 C 字、依齡期變胖變長，全都跟著骨架動
+  const GRUB_GLB = { stag:'grub_stag', rhino:'grub_rhino2', longhorn:'grub_longhorn', pre:'grub_prepupa' }, GRUB_FLIP = { rhino:1 }, GRUB_SIDE = { rhino:1 }, GRUB_FAT = { rhino:1.3 }, grubSkin = {};
+  const GA0 = -1.25, GAS = 2.6, GE = 0.3;   // 骨架節點的角度範圍（和 makeGrub 一樣）；模型頭尾各多伸出一點
+  function attrGet(a, i, c){
+    let v = c === 0 ? a.getX(i) : c === 1 ? a.getY(i) : a.getZ(i);
+    if (a.normalized){ const ar = a.array || (a.data && a.data.array); v = ar instanceof Int16Array ? Math.max(-1, v / 32767) : ar instanceof Uint16Array ? v / 65535 : ar instanceof Int8Array ? Math.max(-1, v / 127) : ar instanceof Uint8Array ? v / 255 : v; }
+    return v;
+  }
+  function bendGrub(root, flip, side, fat){   // flip：脊線方向是尾→頭還是頭→尾；side：模型是側面彎成 C（背腹方向），不是俯視彎
+    root.updateMatrixWorld(true);
+    let src = null; root.traverse(o => { if (o.isMesh && !src) src = o; });
+    const sg = src.geometry, Pa = sg.attributes.position, Na = sg.attributes.normal, Ua = sg.attributes.uv, n = Pa.count, mw = src.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(mw);
+    const p = new Float32Array(n * 3), nr = new Float32Array(n * 3), v3 = new THREE.Vector3();
+    for (let i = 0; i < n; i++){
+      // side：座標輪換 (x,y,z)→(z,x,y)，讓側面那個平面變成下面程式處理的「俯視平面」（輪換不會左右顛倒）
+      v3.set(attrGet(Pa, i, 0), attrGet(Pa, i, 1), attrGet(Pa, i, 2)).applyMatrix4(mw); if (side) v3.set(v3.z, v3.x, v3.y); p[i * 3] = v3.x; p[i * 3 + 1] = v3.y; p[i * 3 + 2] = v3.z;
+      if (Na){ v3.set(attrGet(Na, i, 0), attrGet(Na, i, 1), attrGet(Na, i, 2)).applyMatrix3(nm).normalize(); if (side) v3.set(v3.z, v3.x, v3.y); nr[i * 3] = v3.x; nr[i * 3 + 1] = v3.y; nr[i * 3 + 2] = v3.z; }
+    }
+    // 俯視（xz 平面）找脊線：把投影畫成格子、削掉細細的腳，找身體裡最長的一條路，再讓它走在正中間
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < n; i++){ x0 = Math.min(x0, p[i * 3]); x1 = Math.max(x1, p[i * 3]); z0 = Math.min(z0, p[i * 3 + 2]); z1 = Math.max(z1, p[i * 3 + 2]); }
+    const G = 64, cs = Math.max(x1 - x0, z1 - z0) / (G - 8), gx0 = x0 - cs * 4, gz0 = z0 - cs * 4, occ = new Uint8Array(G * G);
+    const cell = (x, z) => Math.min(G - 1, Math.max(0, Math.floor((z - gz0) / cs))) * G + Math.min(G - 1, Math.max(0, Math.floor((x - gx0) / cs)));
+    const ix = sg.index;
+    if (ix) for (let t = 0; t < ix.count; t += 3){   // 每個三角形的投影都塗上（取幾個內部點）
+      const A0 = ix.getX(t), B0 = ix.getX(t + 1), C0 = ix.getX(t + 2);
+      for (let q = 0; q < 6; q++){ const w1 = [1, 0, 0, 0.5, 0.5, 0][q], w2 = [0, 1, 0, 0.5, 0, 0.5][q], w3 = 1 - w1 - w2;
+        occ[cell(p[A0 * 3] * w1 + p[B0 * 3] * w2 + p[C0 * 3] * w3, p[A0 * 3 + 2] * w1 + p[B0 * 3 + 2] * w2 + p[C0 * 3 + 2] * w3)] = 1; } }
+    else for (let i = 0; i < n; i++) occ[cell(p[i * 3], p[i * 3 + 2])] = 1;
+    const morph = (src0, grow) => { const o = new Uint8Array(G * G); for (let y = 1; y < G - 1; y++) for (let x = 1; x < G - 1; x++){ let any = 0, all = 1;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const v = src0[(y + dy) * G + x + dx]; any |= v; all &= v; } o[y * G + x] = grow ? any : all; } return o; };
+    let fill = morph(morph(occ, 1), 1); fill = morph(morph(fill, 0), 0);
+    const dt = new Float32Array(G * G).fill(1e9), Q = [];   // 到邊界的距離
+    for (let c = 0; c < G * G; c++) if (!fill[c]){ dt[c] = 0; Q.push(c); }
+    for (let h = 0; h < Q.length; h++){ const c = Q[h], y = (c / G) | 0, x = c % G;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= G || Y >= G) return; const c2 = Y * G + X; if (dt[c2] > dt[c] + 1){ dt[c2] = dt[c] + 1; Q.push(c2); } }); }
+    let dmax = 0; for (let c = 0; c < G * G; c++) if (fill[c]) dmax = Math.max(dmax, dt[c]);
+    const keep = c => fill[c] && dt[c] >= Math.max(1, dmax * 0.4);
+    const NB8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+    const dij = (start, wt) => { const D = new Float32Array(G * G).fill(Infinity), prev = new Int32Array(G * G).fill(-1), done = new Uint8Array(G * G); D[start] = 0;
+      const open = [start];
+      while (open.length){ let bi = 0; for (let q = 1; q < open.length; q++) if (D[open[q]] < D[open[bi]]) bi = q; const c = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+        if (done[c]) continue; done[c] = 1; const y = (c / G) | 0, x = c % G;
+        NB8.forEach(([dx, dy, l]) => { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= G || Y >= G) return; const c2 = Y * G + X; if (!keep(c2) || done[c2]) return;
+          const nd = D[c] + l * (wt ? Math.pow(dmax / dt[c2], 2) : 1); if (nd < D[c2]){ D[c2] = nd; prev[c2] = c; open.push(c2); } }); }
+      return { D, prev }; };
+    let seed = -1; for (let c = 0; c < G * G; c++) if (keep(c) && (seed < 0 || dt[c] > dt[seed])) seed = c;
+    const far = D => { let b = seed; for (let c = 0; c < G * G; c++) if (isFinite(D[c]) && D[c] > D[b]) b = c; return b; };
+    const EA = far(dij(seed).D), EB = far(dij(EA).D), pr = dij(EA, true).prev;
+    let path = []; for (let c = EB; c >= 0; c = pr[c]) path.push([gx0 + (c % G + 0.5) * cs, gz0 + (((c / G) | 0) + 0.5) * cs]);
+    if (path.length < 3) path = [[x0, (z0 + z1) / 2], [(x0 + x1) / 2, (z0 + z1) / 2], [x1, (z0 + z1) / 2]];
+    for (let it = 0; it < 3; it++) path = path.map((q, i) => i === 0 || i === path.length - 1 ? q : [(path[i - 1][0] + q[0] * 2 + path[i + 1][0]) / 4, (path[i - 1][1] + q[1] * 2 + path[i + 1][1]) / 4]);
+    const pc = [0]; for (let i = 1; i < path.length; i++) pc.push(pc[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    const sr = new Float32Array(n), lt = new Float32Array(n), tx = new Float32Array(n), tz = new Float32Array(n), last = path.length - 2;
+    for (let i = 0; i < n; i++){   // 每個點投影到脊線上：沿脊線的距離、偏左右多少；兩端可以往外延伸
+      const x = p[i * 3], z = p[i * 3 + 2]; let best = Infinity;
+      for (let q = 0; q <= last; q++){ const A1 = path[q], B1 = path[q + 1], ex = B1[0] - A1[0], ez = B1[1] - A1[1], ll = Math.max(1e-9, ex * ex + ez * ez);
+        let t = ((x - A1[0]) * ex + (z - A1[1]) * ez) / ll; if (q > 0) t = Math.max(0, t); if (q < last) t = Math.min(1, t);
+        const px2 = A1[0] + ex * t, pz2 = A1[1] + ez * t, dd = (x - px2) * (x - px2) + (z - pz2) * (z - pz2);
+        if (dd < best){ best = dd; const L1 = Math.sqrt(ll), ux = ex / L1, uz = ez / L1; sr[i] = pc[q] + t * L1; tx[i] = ux; tz[i] = uz; lt[i] = -(x - px2) * uz + (z - pz2) * ux; } }
+    }
+    // 側面彎的模型：彎的外側是背（C 字的肚子朝內）
+    let turn = 0; for (let i = 1; i < path.length - 1; i++){ const a1 = path[i][0] - path[i - 1][0], b1 = path[i][1] - path[i - 1][1], a2 = path[i + 1][0] - path[i][0], b2 = path[i + 1][1] - path[i][1]; turn += a1 * b2 - b1 * a2; }
+    const dsign = turn > 0 ? -1 : 1, sig = side ? dsign * (flip ? -1 : 1) : -1;
+    const dor = new Float32Array(n), lat = new Float32Array(n);
+    for (let i = 0; i < n; i++){ dor[i] = side ? lt[i] * dsign : p[i * 3 + 1]; lat[i] = side ? p[i * 3 + 1] : lt[i]; }
+    let s0 = Infinity, s1 = -Infinity; for (let i = 0; i < n; i++){ s0 = Math.min(s0, sr[i]); s1 = Math.max(s1, sr[i]); }
+    const Ls = Math.max(1e-6, s1 - s0), sn = i => (sr[i] - s0) / Ls;
+    const map = src.material && src.material.map;
+    // 每一段的脊線中心（高度、左右）
+    const NB = 24, ymn = new Float32Array(NB).fill(Infinity), ymx = new Float32Array(NB).fill(-Infinity), lmn = new Float32Array(NB).fill(Infinity), lmx = new Float32Array(NB).fill(-Infinity);
+    const tn = new Float32Array(n);
+    for (let i = 0; i < n; i++){ let t = sn(i); if (flip){ t = 1 - t; if (!side) lat[i] = -lat[i]; tx[i] = -tx[i]; tz[i] = -tz[i]; } tn[i] = t;
+      const b = Math.min(NB - 1, Math.floor(t * NB)), y = dor[i]; ymn[b] = Math.min(ymn[b], y); ymx[b] = Math.max(ymx[b], y); lmn[b] = Math.min(lmn[b], lat[i]); lmx[b] = Math.max(lmx[b], lat[i]); }
+    const yc = [], lc = [];
+    for (let b = 0; b < NB; b++){ yc.push(isFinite(ymn[b]) ? (ymn[b] + ymx[b]) / 2 : null); lc.push(isFinite(lmn[b]) ? (lmn[b] + lmx[b]) / 2 : null); }
+    [yc, lc].forEach(arr => { for (let b = 0; b < NB; b++) if (arr[b] == null) arr[b] = arr[b - 1] != null ? arr[b - 1] : arr.find(v => v != null) || 0;
+      const c = arr.slice(); for (let b = 0; b < NB; b++) arr[b] = (c[Math.max(0, b - 1)] + c[b] * 2 + c[Math.min(NB - 1, b + 1)]) / 4; });
+    const at = (arr, t) => { const f = Math.min(NB - 1.001, Math.max(0, t * NB - 0.5)), b = Math.floor(f); return arr[b] + (arr[b + 1] - arr[b]) * (f - b); };
+    // 彎到骨架上：沿身體的長度 → 角度，背腹 → 半徑，左右 → z
+    const A = GAS + GE * 2, k = A * 0.11 / Ls, kf = k * (fat || 1), NS = 12;
+    const out = new Float32Array(n * 3), on = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++){
+      const t = tn[i], a = GA0 - GE + t * A, d = (dor[i] - at(yc, t)) * kf, l = (lat[i] - at(lc, t)) * kf, rr = 0.11 + d, ca = Math.cos(a), sa = Math.sin(a);
+      out[i * 3] = ca * rr; out[i * 3 + 1] = sa * rr; out[i * 3 + 2] = sig * l;
+      // 法線：原本的（沿身體、往上、往左右）三個分量轉到新的位置
+      const nx = nr[i * 3], ny = nr[i * 3 + 1], nz = nr[i * 3 + 2], nt = nx * tx[i] + nz * tz[i], np = (-nx * tz[i] + nz * tx[i]) * (flip ? -1 : 1);   // np：平面內垂直方向（用沒翻過的方向）
+      const nd = side ? np * dsign : ny, nl = side ? ny : np * (flip ? -1 : 1);
+      on[i * 3] = -sa * nt + ca * nd; on[i * 3 + 1] = ca * nt + sa * nd; on[i * 3 + 2] = sig * nl;
+      const f = Math.min(NS - 1, Math.max(0, (a - GA0) / GAS * (NS - 1))), i0 = Math.min(NS - 2, Math.floor(f)), w1 = Math.min(1, f - i0);
+      si[i * 4] = i0; si[i * 4 + 1] = i0 + 1; sw[i * 4] = 1 - w1; sw[i * 4 + 1] = w1;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(out, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(on, 3));
+    if (Ua){ const uv = new Float32Array(n * 2); for (let i = 0; i < n; i++){ uv[i * 2] = attrGet(Ua, i, 0); uv[i * 2 + 1] = attrGet(Ua, i, 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    if (sg.index){ const ix = sg.index, a2 = new Uint32Array(ix.count); for (let i = 0; i < ix.count; i++) a2[i] = ix.getX(i); geo.setIndex(new THREE.BufferAttribute(a2, 1)); }
+    const mat = new THREE.MeshStandardMaterial({ map, color:0xffffff, roughness:0.48, metalness:0, skinning:true, emissive:L(0x2a1a08), emissiveIntensity:0.35 });
+    if (map) map.anisotropy = 2;
+    return { geo, mat, flip, len:Ls };
+  }
+  function loadGrubSkin(key){
+    if (!grubSkin[key]){ const o = grubSkin[key] = { ready:null };
+      propsGo.then(() => gltfLoader.load('assets/props/' + GRUB_GLB[key] + '.glb?v=3', g => { try { o.ready = bendGrub(g.scene, !!GRUB_FLIP[key], !!GRUB_SIDE[key], GRUB_FAT[key]); } catch (e){ o.fail = true; } }, undefined, () => { o.fail = true; })); }
+    return grubSkin[key].ready;
+  }
+  // 每隻幼蟲一副骨頭（12 根，對應 12 節），可以同時掛好幾種模型，只顯示目前種類的那個
+  function grubBones(gr){
+    const u = gr.userData; if (u.bones) return u.bones;
+    const segs = gr.children.filter(c => c.userData.a != null), tmp = new THREE.Group();
+    u.bones = segs.map(s => { const b = new THREE.Bone(), a = s.userData.a; b.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0); b.rotation.z = a; tmp.add(b); return b; });
+    u.rest = segs.map(s => { const r = s.userData.rad0; return new THREE.Vector3(r, r * s.userData.ly0, r * 0.8); });
+    tmp.updateMatrixWorld(true); u.skel = new THREE.Skeleton(u.bones); u.segs = segs; u.skins = {};
+    return u.bones;
+  }
+  function skinSync(gr){
+    const u = gr.userData, key = u.skinKey; if (!key || window.__noTripoGrub) return;
+    const R0 = loadGrubSkin(key);
+    if (!R0){ if (u.skinOn){ u.skinOn = false; u.segs.forEach(s => s.visible = true); Object.values(u.skins).forEach(m => m.visible = false); } return; }
+    const bones = grubBones(gr);
+    if (!u.skins[key]){ const m = new THREE.SkinnedMesh(R0.geo, R0.mat); m.frustumCulled = false; m.bind(u.skel, new THREE.Matrix4()); u.skins[key] = m; gr.add(m); bones.forEach(b => { if (b.parent !== gr) gr.add(b); }); }
+    if (!u.skinOn || u.skinShown !== key){ u.skinOn = true; u.skinShown = key; u.segs.forEach(s => s.visible = false); Object.keys(u.skins).forEach(k2 => u.skins[k2].visible = k2 === key); }
+    u.segs.forEach((s, k2) => { const b = bones[k2], r = u.rest[k2]; b.position.copy(s.position); b.quaternion.copy(s.quaternion); b.scale.set(s.scale.x / r.x, s.scale.y / r.y, s.scale.z / r.z); });
   }
   // 幼蟲沿著通道鑽：身體順著通道的彎曲排開，頭在最前面挖；偶爾縮成 C 字型掉頭，退回去休息再爬回來
   function digGrub(j, gr, P, n, s, lv, gx, T, dt, poke){
@@ -7233,7 +7436,7 @@ const makeBreedRoom = function(){
     segs.forEach((c, k) => {
       const q = pose[k], u = c.userData;
       c.position.set(q.x, q.y, q.z); c.rotation.z = q.rz + (u.head && digging && !reduce ? Math.sin(T * 5.5 + j.n) * 0.3 : 0);
-      c.scale.set(u.rad, u.rad, u.rad * 0.8);
+      c.scale.set(u.rad, u.rad * (u.ly || 1), u.rad * 0.8);
     });
     // 頭在挖的時候，土屑往後掉
     const fx = H.tx * g.dir, fy = H.ty * g.dir;
@@ -7248,15 +7451,17 @@ const makeBreedRoom = function(){
     const th = Math.PI + H.x / W * Math.PI * 2, rr = R - 0.032;
     gr.position.set(Math.sin(th) * rr * SQF(th) + gx, 0.03 + H.y, Math.cos(th) * rr * SQF(th));
     gr.rotation.set(0, faceA(th), 0);
+    skinSync(gr);
   }
   function wriggle(gr, T, amp, curlK){
-    const curl = 1 + (curlK || 0) + 0.03 * amp * Math.sin(T * 1.2), nod = Math.sin(T * 1.9) * 0.1 * amp;
+    const curl = 1 + (curlK || 0) + (gr.userData.curl0 || 0) + 0.03 * amp * Math.sin(T * 1.2), nod = Math.sin(T * 1.9) * 0.1 * amp;
     gr.children.forEach(s => {
       const u = s.userData; if (u.crumb) s.visible = false; if (u.a == null) return;
-      const a = u.a * curl + (u.head ? nod : 0);
-      s.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.11, 0); s.rotation.z = a;
-      s.scale.set(u.rad, u.rad, u.rad * 0.8);
+      const a = u.a * curl + (u.head ? nod : 0), rr = curl < 1 ? 0.11 / Math.max(0.35, curl) : 0.11;   // 伸直時半徑跟著變大，身體長度不變
+      s.position.set(Math.cos(a) * rr - (rr - 0.11), Math.sin(a) * rr, 0); s.rotation.z = a;
+      s.scale.set(u.rad, u.rad * (u.ly || 1), u.rad * 0.8);
     });
+    skinSync(gr);
   }
   const pupaGeo = (function(){ const pts = []; for (let k = 0; k <= 12; k++){ const t = k / 12; pts.push(new THREE.Vector2(0.06 * Math.sin(Math.PI * Math.pow(t, 0.8)) * (1 + 0.15 * Math.sin(t * 20)) + 0.001, t * 0.24 - 0.12)); } return new THREE.LatheGeometry(pts, 10); })();
   const pupaMat = M(0xc98a3a, { roughness:0.4 });
@@ -7311,8 +7516,25 @@ const makeBreedRoom = function(){
     const skin = new THREE.Group(); skin.position.set(0.004, -0.2, 0.01); g.add(skin);
     for (let k = 0; k < 6; k++) part(exuMat, 0.02 - k * 0.0015, 0.012, 0.016, Math.sin(k * 1.9) * 0.008, -k * 0.009, Math.cos(k * 1.3) * 0.004, skin);
     part(headMat, 0.011, 0.009, 0.01, 0.006, 0.01, 0.008, skin);    // 舊皮上的頭殼
-    g.userData = { abd, horn, jaws, ant, kind:'' };
+    g.userData = { abd, horn, jaws, ant, skin, kind:'' };
     return g;
+  }
+  // Tripo AI 做的蛹（照網路上真的蛹的樣子下提示：離蛹、腳和觸角折貼在身上、乳白到琥珀色、會發亮；兜蟲的頭角往下折貼在肚子上）
+  // [模型, 繞 x 轉, 再繞 y 轉]：轉成「頭朝 +y、肚子朝 +z」，跟上面程式做的蛹同一個方向
+  const PUPA_AI = { stag:['pupa_stag4', 0, Math.PI / 2], rhino:['pupa_rhino5', Math.PI / 2, Math.PI], longhorn:['pupa_long', 0, -Math.PI / 2] };
+  function pupaAI(p3, kind){
+    const u = p3.userData, cfg = PUPA_AI[kind] || PUPA_AI.rhino, want = cfg[0];
+    if (u.aiName === want || window.__noTripoGrub) return; u.aiName = want;
+    loadProp(want).then(m => {
+      if (u.aiName !== want) return;
+      m.traverse(q => { if (q.isMesh){ q.material = q.material.clone(); q.material.roughness = 0.42; q.material.emissive = L(0x2a1806); q.material.emissiveIntensity = 0.4; } });
+      const a = new THREE.Group(), b = new THREE.Group(); m.rotation.x = cfg[1]; a.add(m); a.rotation.y = cfg[2]; b.add(a); b.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(b), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), k = 0.36 / Math.max(sz.x, sz.y, sz.z);
+      b.scale.setScalar(k); b.position.set(-c.x * k, -c.y * k + 0.01, -c.z * k + 0.02);
+      if (u.ai) p3.remove(u.ai);
+      u.ai = b; p3.add(b);
+      p3.children.forEach(ch => { if (ch !== b && ch !== u.skin) ch.visible = false; });
+    }).catch(() => {});
   }
   const tunnelMat = new THREE.MeshBasicMaterial({ color:0x2a1a0e, transparent:true, opacity:0.75, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
 
@@ -7481,6 +7703,10 @@ const makeBreedRoom = function(){
     const egg = new THREE.Group(); g.add(egg);
     const eggBody = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 12), new THREE.MeshPhysicalMaterial({ color:L(0xfbf4e2), roughness:0.25, clearcoat:0.6, clearcoatRoughness:0.3, sheen:0, emissive:L(0x3a3020), emissiveIntensity:0.25 }));
     eggBody.scale.set(1, 1.25, 0.95); eggBody.rotation.z = 0.5; egg.add(eggBody);
+    const emb = new THREE.Group(); emb.rotation.z = 0.5; egg.add(emb);   // 快孵化時，隔著卵殼看得到裡面小幼蟲的大顎和身體
+    [-1, 1].forEach(sd => { const d = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 4), M(0x3a1e0a)); d.position.set(sd * 0.008, 0.026, 0.03); emb.add(d); });
+    const embB = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.009, 6, 12, Math.PI * 1.3), new THREE.MeshBasicMaterial({ color:0xd8c8a0, transparent:true, opacity:0.45, depthWrite:false })); embB.position.set(0, 0, 0.022); embB.rotation.z = 2.2; emb.add(embB);
+    egg.userData = { body:eggBody, emb };
     const eggHi = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.55 })); eggHi.position.set(-0.012, 0.018, 0.03); egg.add(eggHi);
     for (let q = 0; q < 4; q++){ const c = new THREE.Mesh(frassGeo, frassMat); const a = q * 1.7; c.position.set(Math.cos(a) * 0.045, Math.sin(a) * 0.04, 0.012); c.scale.setScalar(0.7 + q * 0.15); egg.add(c); }
     const pupa = new THREE.Mesh(pupaGeo, pupaMat); g.add(pupa);
@@ -7547,6 +7773,7 @@ const makeBreedRoom = function(){
   const blades = new THREE.Group(); blades.position.set(0, 0.36, 0.01); fan.add(blades);
   for (let k = 0; k < 3; k++){ const bl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.15, 0.01), M(0x7fa8c8)); bl.position.y = 0.075; const pv = new THREE.Group(); pv.rotation.z = k * 2.094; pv.add(bl); blades.add(pv); }
   const climHit = [[heater, 1], [fan, -1]].map(([g, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.3), new THREE.MeshBasicMaterial({ visible:false })); m.position.y = 0.3; m.userData.d = d; g.add(m); return m; });
+  aiSwap(heater, 'r_heater', { h:0.52, ry:-Math.PI / 2 }); aiSwap(fan, 'r_fan', { h:0.55, ry:-Math.PI / 2 });
   let heatT = 0, fanT = 0;
   function nudgeTemp(d){
     const b = save.breed.boxes[idx];
@@ -7632,6 +7859,7 @@ const makeBreedRoom = function(){
   const plat = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.035, 24), M(0x7d8a86, { roughness:0.3, metalness:0.5 })); plat.position.y = 0.2; scaleG.add(plat);
   const scr = tagTex(192, 64);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.15), new THREE.MeshBasicMaterial({ map:scr.t, toneMapped:false })); screen.position.set(0, 0.095, 0.392); screen.layers.set(1); scaleG.add(screen);
+  aiSwap(scaleG, 'r_scale', { w:0.92 });
   const bags = {};
   Object.keys(FOODS).forEach((k, n) => {
     const b = new THREE.Group();
@@ -7646,6 +7874,7 @@ const makeBreedRoom = function(){
     const lt = new THREE.CanvasTexture(lc); lt.encoding = THREE.sRGBEncoding;
     const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.195), new THREE.MeshStandardMaterial({ map:lt, roughness:0.9 })); lab.position.set(0, 0.32, 0.226); lab.rotation.x = -0.05; lab.layers.set(1); b.add(lab);
     sc.add(b); bags[k] = { g:b, home:b.position.clone() };
+    aiSwap(b, 'r_bag', { ry:-Math.PI / 2, tint:[0xffffff, 0xf0e4d0, 0xe0ccb0][n] });
   });
 
   // ── 粒子：挖出來的木屑塊和倒進去的木屑粒
@@ -8112,6 +8341,7 @@ const makeBreedRoom = function(){
     for (let k = 0; k < 3; k++){ [-1, 1].forEach(s => { const sl = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.13, 0.03), woodM); sl.position.set(0, 0.08 + k * 0.17, s * 0.27); crate.add(sl); const sw = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.54), woodM); sw.position.set(s * 0.385, 0.08 + k * 0.17, 0); crate.add(sw); }); }
     [-1, 1].forEach(s => [-1, 1].forEach(t => { const po = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.52, 0.05), woodD); po.position.set(s * 0.37, 0.26, t * 0.25); crate.add(po); }));
     for (let k = 0; k < 4; k++){ const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.14, 10), new THREE.MeshStandardMaterial({ color:L(0xe8f0f0), transparent:true, opacity:0.6, roughness:0.2 })); cup.position.set(-0.22 + k * 0.15, 0.5 + (k % 2) * 0.03, 0); crate.add(cup); }
+    aiSwap(crate, 'r_crate', { w:0.85, ry:-Math.PI / 2 });
   }
   // ── 展示區：檯燈右邊多一個矮櫃和一座大玻璃缸，飼育室養大的成蟲住在裡面走來走去；每天可以放一次果凍
   const SHX = 7.7, SHB = { x0:6.62, x1:8.78, z0:-0.78, z1:0.12 }, SHY = 0.24;
@@ -8162,6 +8392,7 @@ const makeBreedRoom = function(){
     const stool = new THREE.Group(); stool.position.set(SHX + 2.4, -2.6, 0.6); showRoot.add(stool);
     const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 14), woodM); seat.position.y = 1.0; stool.add(seat);
     for (let k = 0; k < 3; k++){ const a = k * 2.094, l = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 6), woodD); l.position.set(Math.cos(a) * 0.28, 0.5, Math.sin(a) * 0.28); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); stool.add(l); }
+    aiSwap(stool, 'r_stool', { h:true });
     propAt(stool, 'potplant', 0, 0, 1.05, 0, 0.4, 0.75);
   }
   function grainMat(){ return new THREE.MeshStandardMaterial({ map:grainTex('#5a3d24', false), roughness:1 }); }
@@ -8473,6 +8704,7 @@ const makeBreedRoom = function(){
     j.egg.visible = st === 'egg' && !mine;
     j.egg.position.copy(onWall(P[0], R - 0.06));
     j.egg.rotation.y = faceA(Math.PI + P[0].u * Math.PI * 2);
+    if (j.egg.visible){ const pr = Math.min(1, Math.max(0, b.prog || 0)), eu = j.egg.userData; eu.body.scale.set(1 + pr * 0.22, 1.25 - pr * 0.1, 0.95 + pr * 0.18); eu.emb.visible = pr > 0.6; eu.body.material.color.copy(L(pr > 0.6 ? 0xf2e8cc : 0xfbf4e2)); }   // 卵吸水慢慢變圓、變大
     if (j.egg.visible && j.poke > 0){ j.poke -= dt; j.egg.rotation.z = Math.sin(T * 24) * 0.35 * Math.min(1, j.poke); } else j.egg.rotation.z = 0;
     j.pupa.visible = st === 'adult' && peek && j.n === idx;
     // 蛹期：隔著瓶壁看得到蛹室裡的蛹，偶爾扭一下腹部（點瓶子時扭得更用力，真的蛹被碰到就會這樣）
@@ -8480,7 +8712,7 @@ const makeBreedRoom = function(){
     p3.visible = st === 'pupa' && !mine && lv > 0.4;
     if (p3.visible){
       const kind = breedInfo(specByCode(b.code)).group, u = p3.userData;
-      if (u.kind !== kind){ u.kind = kind; u.horn.visible = kind === 'rhino'; u.jaws.visible = kind === 'stag'; u.ant.visible = kind === 'longhorn'; }
+      if (u.kind !== kind){ u.kind = kind; u.horn.visible = kind === 'rhino'; u.jaws.visible = kind === 'stag'; u.ant.visible = kind === 'longhorn'; pupaAI(p3, kind); }
       const s = 1.3 * Math.min(1.15, Math.max(0.85, grubScale(b)));
       p3.scale.set(s, s, s * 0.8);
       p3.position.copy(onWall({ u:end.u, v:end.v - 0.06 / lv }, R - 0.08)); p3.rotation.set(0, faceA(Math.PI + end.u * Math.PI * 2), Math.PI / 2);
@@ -8488,6 +8720,7 @@ const makeBreedRoom = function(){
       if (poke) j.poke -= dt;
       const burst = reduce ? 0 : Math.pow(Math.max(0, Math.sin(T * 0.8 + j.n * 2.1)), 12);
       u.abd.rotation.x = (burst * 0.18 + poke * 0.35) * Math.sin(T * 13);
+      if (u.ai){ u.ai.rotation.x = (burst * 0.06 + poke * 0.12) * Math.sin(T * 13); u.ai.rotation.z = poke * 0.08 * Math.sin(T * 9); }
       u.abd.rotation.z = poke * 0.12 * Math.sin(T * 9);
     }
     j.pupa.material = frassMat;
@@ -8508,8 +8741,7 @@ const makeBreedRoom = function(){
         gr.rotation.set(0, faceA(Math.PI + p0.u * Math.PI * 2), headA + 1.57);
         wriggle(gr, T + j.n * 1.7, 0.2, curlK);
       } else digGrub(j, gr, P, Math.max(2, Math.round(P.length * fracOf(b, st))), s, lv, gx, T, dt, curlK);
-      const hm = headMats[breedInfo(specByCode(b.code)).group] || headMat;
-      gr.children.forEach(c => { if (c.userData.head) c.material = hm; else if (!c.userData.crumb) c.material = st === 'pre' ? preMat : c.userData.rear ? rearMat : grubMat; });
+      grubLook(gr, breedInfo(specByCode(b.code)).group, st);
     } else {
       // 換木屑時先把幼蟲放在瓶子旁邊
       gr.visible = true;
@@ -8612,7 +8844,7 @@ const makeBreedRoom = function(){
       const u = Math.min(1, wg.t / 1.0), e = u * u * (3 - 2 * u);
       if (wg.t < 1.0) wg.done = false;
       gr.position.copy(bez(wg.from, top, pan, e));
-      gr.rotation.set(-1.4 * e, 0, Math.sin(T * 1.6) * 0.06); wriggle(gr, T, 1, 0.1 * Math.sin(T * 1.3));
+      gr.rotation.set(-1.4 * e, 0, Math.sin(T * 1.6) * 0.06); wriggle(gr, T, 1, -0.28 + 0.08 * Math.sin(T * 1.3));
       if (u >= 1){
         // 數字一路往上跳，最後停在體重
         const k = Math.min(1, (wg.t - 1.0) / 0.9);
