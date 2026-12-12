@@ -2726,3 +2726,47 @@ html.en .sm-mv.tip::before{ content:'Counter'; }
 @keyframes sideNudge{ 0%,100%{ transform:translateX(0); } 50%{ transform:translateX(3px); } }
 @media (max-width:520px){ .br-side{ top:42%; font-size:12px; padding:10px 6px 10px 8px; } }
 html.en .br-side b{ font-size:11px; letter-spacing:0; }
+
+  /* 基因培養 */
+  .gene-box, .gene-lab, .gene-cross{ margin:10px 0 8px; padding:8px 10px 9px; background:#f6ecd4; box-shadow:inset 0 -2px 0 #dcc597; color:#4a3410; }
+  .gene-head{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-bottom:6px; font-size:12px; }
+  .gene-head .m-sec{ margin:0 4px 0 0; }
+  .gene-head > b{ font-size:13px; }
+  .gene-head .btn{ margin-left:auto; padding:2px 10px; font-size:12px; }
+  .g-tag{ font-size:11px; font-weight:700; padding:1px 7px; color:#f6e6c8; background:linear-gradient(180deg, #4d7a3a, #2f5a22); box-shadow:inset 0 -2px 0 #1f3e16; }
+  .g-tag.plain{ color:#6b4a20; background:#e6d7b4; box-shadow:inset 0 -2px 0 #cdb58a; font-weight:400; }
+  .geno{ display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-bottom:7px; }
+  .geno span{ display:flex; flex-direction:column; align-items:center; padding:4px 2px 5px; background:#fbf5e6; box-shadow:inset 0 -2px 0 #e2cfa6; }
+  .geno small{ font-size:10px; color:var(--mute); }
+  .geno b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:17px; letter-spacing:.06em; }
+  .geno b i{ font-style:normal; color:#b39a70; }
+  .geno em{ display:flex; gap:2px; margin-top:3px; font-style:normal; }
+  .g-spl{ border:0; font:inherit; font-size:10px; padding:1px 4px; color:#fff; background:#7a5ab0; box-shadow:inset 0 -2px 0 #4f3780; cursor:var(--cur-tap, pointer); }
+  .g-spl:hover{ background:#8d6bc6; }
+  .gqs{ display:grid; gap:3px; margin-bottom:6px; }
+  .gq{ display:grid; grid-template-columns:5.5em 1fr 2em; align-items:center; gap:6px; font-size:11px; }
+  .gq small{ color:#6b4a20; }
+  .gq span{ height:7px; background:#e6d7b4; box-shadow:inset 0 1px 0 rgba(0,0,0,.12); }
+  .gq span i{ display:block; height:100%; background:linear-gradient(90deg, #8fbf3a, #4a8a1f); }
+  .gq b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; text-align:right; }
+  .gene-box .btn{ margin:2px 0 4px; }
+  .gene-cross{ background:#eef3e0; box-shadow:inset 0 -2px 0 #c8d6a4; }
+  .gene-cross > b{ font-size:12px; }
+  .gc-odds{ display:flex; flex-wrap:wrap; gap:4px; margin:5px 0; }
+  .gc-odds span{ font-size:12px; padding:1px 7px; background:#fff; box-shadow:inset 0 -2px 0 #d4dfb5; }
+  .gc-odds em{ font-style:normal; font-weight:700; margin-right:4px; color:#2f5a22; }
+  .gc-q{ font-size:11px; color:#5a6a3a; }
+  .gene-dex{ margin:0 0 10px; padding:7px 10px; background:#f6ecd4; box-shadow:inset 0 -2px 0 #dcc597; color:#4a3410; font-size:12px; }
+  .gene-dex summary{ cursor:var(--cur-tap, pointer); font-weight:700; }
+  .gene-dex summary b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:15px; color:#2f5a22; }
+  .gd-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:4px; margin:8px 0 4px; }
+  .gd-grid span{ display:flex; flex-direction:column; padding:5px 7px; background:#ece0c2; color:#9a8660; }
+  .gd-grid span.on{ background:linear-gradient(180deg, #fbf5e6, #f1e3bf); color:#4a3410; box-shadow:inset 0 -2px 0 #d4ae55; }
+  .gd-grid b{ font-size:13px; } .gd-grid small{ font-size:10px; }
+  .gene-lab{ background:linear-gradient(180deg, #ece6f6, #e0d6ef); box-shadow:inset 0 -2px 0 #b9a6d8; color:#3a2a5a; }
+  .gene-lab.pick{ text-align:center; font-size:12px; padding:9px; }
+  .lab-acts{ display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 6px; }
+  .egg-head .lab-tg{ margin-left:auto; padding:2px 10px; font-size:12px; }
+  .egg-head .lab-tg.on{ color:#fff; background:#7a5ab0; box-shadow:inset 0 -2px 0 #4f3780; }
+  .egg-dna{ font-style:normal; font-size:9px; padding:0 3px; color:#fff; background:#7a5ab0; vertical-align:2px; }
+  .bc-line .gt{ background:linear-gradient(180deg, #4d7a3a, #2f5a22); color:#f6e6c8; }
