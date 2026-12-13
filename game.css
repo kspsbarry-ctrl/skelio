@@ -2861,3 +2861,18 @@ body.pin-on{ background:radial-gradient(ellipse 90% 70% at 50% 40%, #8a6442, #5e
   .br-top:has(#brBack:not([hidden])) .br-title{ display:none; }
 }
 html body .ex-tabs button{ white-space:nowrap; letter-spacing:.02em; padding-left:2px; padding-right:2px; }
+/* 平板直式（761～1100px）：左邊資訊卡 + 右邊開箱區加起來比畫面寬，右邊被切掉；讓兩邊都可以縮，頂部品牌副標收起來 */
+@media (min-width:761px) and (max-width:1100px){
+  html body .bottom > .info{ flex:1 1 300px; min-width:0; }
+  html body .bottom > .nav{ flex:0 1 auto; min-width:0; }
+  html body .bottom{ gap:16px; }
+  html body .navrow, html body .navfoot{ min-width:0; }
+  html body .navrow > *, html body .navfoot > .tool{ min-width:0; }
+  html body .brand-sub{ display:none; }
+  html body .ui .top{ gap:12px; }
+}
+/* 平板直式：左邊資訊卡變窄時，購買／分享／打光那一排可以換行，不要被切掉 */
+@media (min-width:761px) and (max-width:1100px){
+  html body .info .row{ flex-wrap:wrap; row-gap:8px; }
+  html body .info .row .btn{ white-space:nowrap; }
+}
