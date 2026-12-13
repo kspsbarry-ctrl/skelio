@@ -688,9 +688,23 @@
   @media (min-width:821px){ body.room-on #breedModal .sheet{ box-shadow:6px 0 0 var(--woodD) inset, -10px 0 40px rgba(20,14,6,.35); } }
   body.room-on #breedModal{ z-index:9; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; place-items:end center; clip-path:none; transition:opacity .25s; }
   body.room-on #breedModal.on .sheet{ pointer-events:auto; }
-  body.room-on #breedModal .sheet{ width:min(560px, 100vw); max-height:48vh; border-radius:28px 28px 0 0; padding-top:26px; box-shadow:0 -10px 40px rgba(44,66,25,.18); transform:translateY(30px); transition:transform .3s; }
+  body.room-on #breedModal .sheet{ width:min(560px, 100vw); max-height:60vh; border-radius:28px 28px 0 0; padding-top:26px; box-shadow:0 -10px 40px rgba(44,66,25,.18); transform:translateY(30px); transition:transform .3s; }
   body.room-on #breedModal.on .sheet{ transform:none; }
-  @media (max-width:820px){ body.room-on:has(#breedModal.on) .br-tools{ bottom:calc(48vh + 12px); } }
+  @media (max-width:820px){ body.room-on:has(#breedModal.on) .br-tools{ bottom:calc(60vh + 12px); } }
+  /* 手機直式：筆記打開時上方空間很小，展示缸分頁先收起來（收起筆記就回來） */
+  @media (max-width:820px){
+    body.room-on:has(#breedModal.on) .br-side{ display:none; }
+    /* 提示條移到筆記正上方，不要蓋住瓶子名牌；短暫提示（toast）改到上方，不要壓在筆記內容上 */
+    body.room-on:has(#breedModal.on) .br-tip{ top:auto; bottom:calc(60vh + 10px); }
+    body.room-on.modal-open:has(#breedModal.on) .toast{ top:64px !important; bottom:auto !important; max-width:92vw; white-space:normal; text-align:center; }
+  }
+  /* 橫式手機（寬但很矮）：側邊筆記打開時，頂部列只留必要按鈕 */
+  @media (min-width:821px) and (max-width:1180px){
+    body.room-on:has(#breedModal.on) .br-brand, body.room-on:has(#breedModal.on) .br-clock, body.room-on:has(#breedModal.on) #brCards{ display:none; }
+  }
+  @media (min-width:821px) and (max-height:500px){
+    body.room-on #breedModal .sheet{ padding-left:16px; padding-right:16px; }
+  }
   @media (min-width:821px){
     body.room-on #breedModal{ place-items:stretch end; }
     body.room-on #breedModal .sheet{ width:420px; max-height:none; height:100vh; border-radius:28px 0 0 28px; transform:translateX(30px); }
