@@ -611,7 +611,7 @@ button, .btn, .toast, .br-tip, .m-sec, .rt-note, .q-opts button, .sm-sub, .tip{ 
   .br-tip.on{ opacity:1; transform:translate(-50%, 0); }
   .br-tools{ position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; gap:8px; align-items:center; z-index:2; transition:bottom .3s, transform .3s; }
   .br-tools .btn{ white-space:nowrap; }
-  @media (max-width:520px){ .br-tools{ gap:5px; max-width:calc(100vw - 16px); } .br-tools .btn{ padding:7px 9px; font-size:12px; letter-spacing:.02em; } .br-tools .btn.arrow, .br-tools [data-rt=prev], .br-tools [data-rt=next]{ padding:7px 8px; } }
+  @media (max-width:520px){ .br-tools{ gap:5px; width:max-content; max-width:calc(100vw - 16px); flex-wrap:wrap; justify-content:center; row-gap:6px; } .br-tools .btn{ padding:7px 9px; font-size:12px; letter-spacing:.02em; } .br-tools .btn.arrow, .br-tools [data-rt=prev], .br-tools [data-rt=next]{ padding:7px 8px; } }
   .br-chip{ position:absolute; z-index:1; transform:translate(-50%, -100%) translateY(6px); display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 12px 6px; font:inherit; color:#3a2814; background:#efe3c8; border:1.5px solid #6e4a2c; border-top:4px solid var(--lc); border-radius:8px; box-shadow:0 3px 0 #6e4a2c; cursor:var(--cur-tap, pointer); opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; white-space:nowrap; }
   .br-chip i{ position:absolute; top:-11px; left:-10px; padding:1px 6px; border-radius:6px; background:var(--lime, #7fa83c); color:#1f2a10; font-style:normal; font-size:11px; font-weight:700; letter-spacing:.06em; animation:chipNew 1.2s ease-in-out infinite; }
   @keyframes chipNew{ 50%{ transform:translateY(-3px); } }
@@ -712,7 +712,7 @@ button, .btn, .toast, .br-tip, .m-sec, .rt-note, .q-opts button, .sm-sub, .tip{ 
   @media (min-width:821px){
     body.room-on #breedModal{ place-items:stretch end; }
     body.room-on #breedModal .sheet{ width:420px; max-height:none; height:100vh; border-radius:28px 0 0 28px; transform:translateX(30px); }
-    body.room-on:has(#breedModal.on) .br-tools{ transform:translateX(calc(-50% - 210px)); }
+    body.room-on:has(#breedModal.on) .br-tools{ transform:translateX(calc(-50% - 210px)); max-width:calc(100vw - 440px); flex-wrap:wrap; justify-content:center; row-gap:6px; }
     body.room-on:has(#breedModal.on) .br-top{ padding-right:434px; }
     body.room-on:has(#breedModal.on) .br-tip{ left:calc(50% - 210px); max-width:min(calc(100vw - 460px), 560px); }
   }
