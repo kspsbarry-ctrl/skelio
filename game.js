@@ -9845,6 +9845,11 @@ const makeBreedRoom = function(){
       d.style.left = ((chipV.x + 1) / 2 * canvas.clientWidth).toFixed(1) + 'px'; d.style.top = ((1 - chipV.y) / 2 * canvas.clientHeight).toFixed(1) + 'px';
     });
     const W = canvas.clientWidth, Hh = canvas.clientHeight, placed = [];
+    // 名牌不能壓到上方按鈕列、提示條、右邊的展示缸分頁：重疊就先藏起來
+    const cvR = canvas.getBoundingClientRect(), blocks = [];
+    const addB = e => { if (e && !e.hidden && e.offsetParent !== null){ const r = e.getBoundingClientRect(); if (r.width && r.height) blocks.push(r); } };
+    [...el.querySelectorAll('.br-top > *')].forEach(addB); if (tipEl.textContent.trim() && getComputedStyle(tipEl).opacity > 0.05) addB(tipEl); addB(sideTab);
+    const hitsBlock = (c, x, y, big) => { const w = c.offsetWidth, h = c.offsetHeight, L = cvR.left + x - w / 2, T = cvR.top + (big ? y : y - h); return blocks.some(r => L < r.right && L + w > r.left && T < r.bottom && T + h > r.top); };
     chips.forEach((c, n) => {
       const big = on && mode === 'focus' && n === idx && !busy && !isOpen(), show = on && !busy && !locked(n) && (mode === 'shelf' || big);
       c.classList.toggle('on', show); c.classList.toggle('big', big);
@@ -9853,7 +9858,9 @@ const makeBreedRoom = function(){
       else chipV.set(JX[n], H + 0.32, 0).project(cam);
       const hw = c.offsetWidth / 2 + 6, raw = (chipV.x + 1) / 2 * W, x = Math.max(hw, Math.min(W - hw, raw));
       if (!big && (raw < 0 || raw > W)){ c.classList.remove('on'); return; }   // 瓶子已經在畫面外：名牌不要硬擠進來壓到別人
-      c.style.left = x.toFixed(1) + 'px'; c.style.top = ((1 - chipV.y) / 2 * Hh).toFixed(1) + 'px';
+      const y = (1 - chipV.y) / 2 * Hh;
+      if (hitsBlock(c, x, y, big)){ c.classList.remove('on'); return; }
+      c.style.left = x.toFixed(1) + 'px'; c.style.top = y.toFixed(1) + 'px';
       if (!big) placed.push({ c, x, hw, off:Math.abs(raw - x) });
     });
     // 瓶子在畫面邊緣時名牌會被推進來，可能壓到隔壁的名牌：重疊時藏起比較出畫面的那一個
