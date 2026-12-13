@@ -3276,7 +3276,7 @@ function renderWeekly(){
   const s = specimens[i], d = new Date(), left = (8 - (d.getDay() || 7)) % 7 || 7;
   // 還沒收集：給系列當線索，點一下就切到牠（看剪影和線索）
   const ser = SERIES.find(x => x.codes.includes(s.code));
-  el.innerHTML = '<b>本週主題</b>' + esc(owned(i) ? s.name : (ser ? ser.name.replace('系列', '') + '・' : '') + '？？？') + '<span>機率提高 · 還有 ' + left + ' 天</span>';
+  el.innerHTML = '<b>本週主題</b><em>' + esc(owned(i) ? s.name : (ser ? ser.name.replace('系列', '') + '・' : '') + '？？？') + '</em><span>機率提高 · 還有 ' + left + ' 天</span>';
   el.title = '本週主題甲蟲：抽到同稀有度時，有比較高的機率是牠。點一下看牠';
   if (!el.dataset.wired){ el.dataset.wired = 1; el.setAttribute('role', 'button'); el.tabIndex = 0;
     const go = () => { const w = weeklyIndex(); if (w >= 0 && typeof show === 'function'){ sfx.tap(); show(w); } };
@@ -6784,7 +6784,7 @@ function openAch(){
   // 一長串統計拆成幾格，掃一眼就看得到
   const stat = (k, v, u) => '<span class="st-c"><b>' + v + '</b><small>' + (u || '') + '</small><em>' + k + '</em></span>';
   $('achSub').innerHTML = '<div class="st-grid">' + stat('成就', ACH.filter(a => save.ach[a.id]).length, '/' + ACH.length) + stat('連續簽到', save.streak, '天')
-    + stat('今日孢子菇', shroomsToday(), '/' + SHROOM_DAILY) + stat('猜剪影答對', save.quizRight, '次') + stat('累計開箱', save.pulls, '次') + '</div>'
+    + stat('今日採菇', shroomsToday(), '/' + SHROOM_DAILY) + stat('剪影答對', save.quizRight, '次') + stat('累計開箱', save.pulls, '次') + '</div>'
     // 簽到日曆：連續 7 天的獎勵，已經簽到的天數亮起來
     + '<div class="daily-cal" aria-label="連續簽到獎勵">' + Array.from({ length:7 }, (x, k) => { const on = k < Math.min(save.streak || 0, 7); return '<span class="' + (on ? 'on' : '') + (k === 6 ? ' big' : '') + '"><small>第 ' + (k + 1) + ' 天</small><b>+' + (DAILY_BASE + DAILY_STEP * k) + '</b></span>'; }).join('') + '</div>';
   achModal.classList.add('on');

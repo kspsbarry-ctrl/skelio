@@ -1,5 +1,7 @@
 /* iPhone Safari 會自動放大部分段落的字，把格子撐出畫面：關掉 */
 html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+/* 按鈕、標題、提示的換行平均分配，不會剩一個字孤零零掉到下一行 */
+button, .btn, .toast, .br-tip, .m-sec, .rt-note, .q-opts button, .sm-sub, .tip{ text-wrap:balance; }
 /* 素樞 SKELIO 的樣式（從 index.html 拆出來）。改了之後，記得把 index.html 裡 game.css?v= 的版本號換新 */
   /* ── 顏色：取自主視覺（白底、灰色墨漬、萊姆綠、苔綠、木紋紅） ── */
   :root{
@@ -736,7 +738,7 @@ html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   .stg span.now::before{ background:var(--lime); box-shadow:0 0 0 3px color-mix(in srgb, var(--lime) 35%, transparent); }
   .bx-row{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:var(--blob-b); background:var(--pale); margin-bottom:8px; font-size:13px; }
   .bx-row > b{ font-weight:400; width:3.2em; flex:none; letter-spacing:.15em; color:var(--mute); }
-  .bx-row > span{ flex:none; min-width:5.5em; text-align:right; font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; }
+  .bx-row > span{ flex:none; min-width:4.6em; white-space:nowrap; text-align:right; font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; }
   .bar{ flex:1; height:8px; border-radius:4px; background:#fff; position:relative; overflow:hidden; }
   .bar i{ position:absolute; left:0; top:0; bottom:0; background:var(--lime); border-radius:4px; }
   .bar.warn i{ background:var(--ssr); }
@@ -891,6 +893,7 @@ html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   .st-c b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:19px; color:var(--ink); line-height:1.1; }
   .st-c small{ font-size:11px; margin-left:1px; color:var(--mute); }
   .st-c em{ flex-basis:100%; font-style:normal; font-size:11px; color:var(--mute); letter-spacing:.04em; white-space:nowrap; }
+  .st-c em{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   @media (max-width:420px){ .st-grid{ gap:4px; } .st-c{ padding:6px 2px 5px; } .st-c b{ font-size:16px; } .st-c em{ font-size:10px; letter-spacing:0; } }
   /* 手機上任務列不再超出視窗：名稱可以換行，右邊的進度和獎勵固定寬度 */
   .ser{ min-width:0; }
@@ -1471,6 +1474,9 @@ html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
     background:linear-gradient(180deg, #f8e9b8, #e8cd84); box-shadow:inset 0 -2px 0 #b48a35, inset 0 1px 0 #fff6d8; }
   .weekly b{ font-weight:700; font-size:11px; padding:1px 6px; color:#f6e6c8; background:#5a3519; letter-spacing:.1em; }
   .weekly span{ font-size:11px; opacity:.75; }
+  .weekly{ flex-wrap:wrap; row-gap:2px; }
+  .weekly b, .weekly span, .weekly em{ white-space:nowrap; flex-shrink:0; }
+  .weekly em{ font-style:normal; }
   .weekly:empty{ display:none; }
 
   .bc-line{ display:flex; justify-content:center; gap:3px; margin:2px 0 1px; }
@@ -2031,7 +2037,7 @@ body.sumo-on .sm-fight:has(.sm-end:not([hidden])) .sm-dock{ display:none; }
   html body .ui .top .tools > .tool{ flex-direction:column; justify-content:center; gap:1px; line-height:1; padding:5px 6px !important; min-width:38px; }
   html body .ui .top .tools > .tool .ico{ width:18px; height:18px; }
   html body .ui .top .tools > .tool span{ display:block !important; font-size:10px !important; letter-spacing:0 !important; }
-  html body .ui .top .tools > .tool small{ position:absolute; top:-5px; right:-5px; margin:0; min-width:16px; height:16px; padding:0 4px; font-size:10px; line-height:16px; border-radius:8px; text-align:center; }
+  html body .ui .top .tools > .tool small{ position:absolute; top:1px; right:1px; margin:0; min-width:16px; height:16px; padding:0 4px; font-size:10px; line-height:16px; border-radius:8px; text-align:center; }
   html body .ui .top .tools > .tool small:empty{ display:none; }
   html body .ui .top .tools > .tool.gear{ padding:5px 7px !important; }
 }
@@ -2381,7 +2387,7 @@ html body .ach .ach-bar{ display:block; height:4px; margin-top:4px; background:r
 html body .ach .ach-bar i{ display:block; height:100%; background:var(--lime); }
 html body .daily-cal{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin-top:8px; }
 html body .daily-cal span{ display:flex; flex-direction:column; align-items:center; padding:5px 2px; background:var(--pale); border-radius:8px; color:var(--mute); line-height:1.2; }
-html body .daily-cal span small{ font-size:10px; letter-spacing:0; }
+html body .daily-cal span small{ font-size:10px; letter-spacing:0; white-space:nowrap; }
 html body .daily-cal span b{ font-size:12px; font-weight:700; color:var(--ink); }
 html body .daily-cal span.on{ background:#e6f3d2; box-shadow:inset 0 0 0 1.5px #9be15d; }
 html body .daily-cal span.big b{ color:#9a6b12; }
@@ -2501,7 +2507,7 @@ html body .navfoot > .cab-btn{ flex:1.4 1 0; }
   html body .navfoot > .cab-btn .cab-t{ white-space:nowrap; letter-spacing:.02em; }
 }
 html body .navfoot > .cab-btn .cab-t{ white-space:nowrap; }
-html body .navfoot > .tool small{ top:3px !important; right:3px !important; font-size:10px; line-height:13px; min-width:13px; padding:0 3px; }
+html body .navfoot > .tool small{ top:-7px !important; right:-5px !important; z-index:2; font-size:10px; line-height:13px; min-width:13px; padding:0 3px; }
 @media (min-width:521px){ html body .navfoot > .cab-btn .cab-art{ transform:scale(.82); margin:0 -4px; } }
 html body .egg-sh{ font-style:normal; color:#8b78e6; }
 /* 探險插圖（AI 3D 模型拍成的像素小圖） */
@@ -2653,8 +2659,19 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html body #navCount{ position:relative; padding-bottom:7px; }
   html body #navCount::before{ content:''; position:absolute; left:6px; right:6px; bottom:0; height:4px; background:linear-gradient(90deg, #f2c443 var(--p, 0%), rgba(44,66,25,.25) 0); }
   /* 大字模式 */
-  html.bigtxt body .modal .sheet, html.bigtxt body .rc, html.bigtxt body .setmenu, html.bigtxt body .toast, html.bigtxt body .sm-dock, html.bigtxt body .br-tip{ zoom:1.15; }
+  html.bigtxt{ --bz:1.15; }
+  @media (max-width:420px){ html.bigtxt{ --bz:1.08; } }   /* 窄手機放大少一點，版面才排得下 */
+  html.bigtxt body .modal .sheet, html.bigtxt body .rc, html.bigtxt body .setmenu, html.bigtxt body .toast, html.bigtxt body .sm-dock, html.bigtxt body .br-tip{ zoom:var(--bz); }
   @media (min-width:761px){ html.bigtxt body .info, html.bigtxt body .nav{ zoom:1.12; } }
+  /* zoom 會把元素自己的寬高（包含 vw / vh）一起放大：放大後要把上限除回去，不然 92vw 會變成 106vw，整個視窗被撐出畫面 */
+  html.bigtxt body .modal .sheet{ max-width:calc(96vw / var(--bz)); max-height:calc(88dvh / var(--bz)); }
+  html.bigtxt body .rc{ max-width:calc(94vw / var(--bz)); max-height:calc((100dvh - 12px) / var(--bz)); }
+  html.bigtxt body .toast{ max-width:calc(92vw / var(--bz)); white-space:normal; text-align:center; }
+  html.bigtxt body .br-tip{ max-width:calc(92vw / var(--bz)); }
+  html.bigtxt body .sm-dock{ max-width:calc(100vw / var(--bz)); }
+  html.bigtxt body .setmenu{ max-height:calc((100dvh - 90px) / var(--bz)); }
+  html.bigtxt body.room-on #breedModal .sheet{ max-width:calc(100vw / var(--bz)); max-height:calc(60dvh / var(--bz)); }
+  @media (min-width:821px){ html.bigtxt body.room-on #breedModal .sheet{ width:calc(420px / var(--bz)); height:calc(100dvh / var(--bz)); max-height:none; } }
   /* 遠征收穫卡 */
   html body .ex-loot{ position:fixed; left:50%; top:50%; z-index:80; translate:-50% -50%; min-width:240px; max-width:calc(100vw - 40px); padding:16px 20px 12px; text-align:center; background:#f6f7f1; color:#2c4219; cursor:pointer;
     box-shadow:0 0 0 3px #2c4219, 0 0 0 6px #f4ecd6, 0 0 0 9px #7a5418, 0 14px 30px rgba(20,30,10,.35); animation:exIn .35s cubic-bezier(.3,1.5,.5,1) both; }
@@ -2843,3 +2860,4 @@ body.pin-on{ background:radial-gradient(ellipse 90% 70% at 50% 40%, #8a6442, #5e
   .br-title .ico{ width:18px; height:18px; }
   .br-top:has(#brBack:not([hidden])) .br-title{ display:none; }
 }
+html body .ex-tabs button{ white-space:nowrap; letter-spacing:.02em; padding-left:2px; padding-right:2px; }
