@@ -2818,3 +2818,12 @@ body.pin-on{ background:radial-gradient(ellipse 90% 70% at 50% 40%, #8a6442, #5e
 .q-opts.four .q-opt{ min-width:0; padding:12px 14px; }
 /* 相撲、整姿：標題加底，背景的樹和道具不會蓋住字 */
 .sumo:not(.pin) .sm-title{ padding:4px 14px; border-radius:18px; background:rgba(250,248,238,.88); box-shadow:0 2px 8px rgba(30,40,10,.14); }
+/* 飼育室：很窄的手機（約 360px 以下）上方按鈕放不下「離開」：縮小標題；推近瓶子時（有「‹ 層架」）先藏標題 */
+@media (max-width:380px){
+  .br-top{ gap:5px; padding:8px; }
+  .br-top .btn{ padding:6px 9px; font-size:12.5px; }
+  .br-top .mini-btn{ width:34px; height:34px; }
+  .br-title{ font-size:13px; padding:4px 8px; letter-spacing:.04em; }
+  .br-title .ico{ width:18px; height:18px; }
+  .br-top:has(#brBack:not([hidden])) .br-title{ display:none; }
+}
