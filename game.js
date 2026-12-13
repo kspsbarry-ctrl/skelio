@@ -7287,15 +7287,14 @@ let breedPeek = 0;
 const specByCode = code => specimens.find(s => s.code === code);
 function breedInfo(spec){
   const b = Object.assign({}, BREED_BY_CODE[spec.code] || {}, spec.breed || {});
-  if (b.no) return b;
-  if (!b.group){
+  if (!b.group && !b.no){
     const s = SERIES.find(x => x.codes.includes(spec.code));
     b.group = s && s.id === 'stag' ? 'stag' : s && s.id === 'rhino' ? 'rhino'
       : /鍬/.test(spec.name || '') ? 'stag' : /天牛/.test(spec.name || '') ? 'longhorn' : 'rhino';
   }
   const sz = parseFloat(spec.size) || 60;   // 體型範圍：放著不管會長到 min～max 的 35%，照顧得好才更大
   if (!b.min) b.min = Math.round(sz * 0.55);
-  if (!b.max) b.max = Math.round(sz * 1.12);
+  if (!b.max) b.max = Math.round(sz * 1.12);   // 不能飼育的種類也給範圍：舊存檔或活動送的個體卡片才不會顯示 undefined
   return b;
 }
 const breedable = spec => !breedInfo(spec).no;
@@ -9850,25 +9849,32 @@ const makeBreedRoom = function(){
     const addB = e => { if (e && !e.hidden && e.offsetParent !== null){ const r = e.getBoundingClientRect(); if (r.width && r.height) blocks.push(r); } };
     [...el.querySelectorAll('.br-top > *')].forEach(addB); if (tipEl.textContent.trim() && getComputedStyle(tipEl).opacity > 0.05) addB(tipEl); addB(sideTab);
     const hitsBlock = (c, x, y, big) => { const w = c.offsetWidth, h = c.offsetHeight, L = cvR.left + x - w / 2, T = cvR.top + (big ? y : y - h); return blocks.some(r => L < r.right && L + w > r.left && T < r.bottom && T + h > r.top); };
+    // 先決定每個名牌最後要不要顯示，最後才一次設定 class：
+    // 以前是先加 on 再拿掉，量尺寸時會強制重算樣式，淡出動畫每幀重來，結果被判定該藏的名牌一直藏不起來
+    const want = chips.map(() => false);
+    // 側邊面板打開時（寬螢幕），面板蓋住的那一段不放名牌
+    const visR = isOpen() && W > 820 ? W - 420 : W;
     chips.forEach((c, n) => {
       const big = on && mode === 'focus' && n === idx && !busy && !isOpen(), show = on && !busy && !locked(n) && (mode === 'shelf' || big);
-      c.classList.toggle('on', show); c.classList.toggle('big', big);
+      c.classList.toggle('big', big);
       if (!show) return;
       if (big) chipV.set(JX[n], 0.02, R + 0.42).project(cam);
       else chipV.set(JX[n], H + 0.32, 0).project(cam);
-      const hw = c.offsetWidth / 2 + 6, raw = (chipV.x + 1) / 2 * W, x = Math.max(hw, Math.min(W - hw, raw));
-      if (!big && (raw < 0 || raw > W)){ c.classList.remove('on'); return; }   // 瓶子已經在畫面外：名牌不要硬擠進來壓到別人
+      const hw = c.offsetWidth / 2 + 6, raw = (chipV.x + 1) / 2 * W, x = Math.max(hw, Math.min(visR - hw, raw));
+      if (!big && (raw < 0 || raw > visR)) return;   // 瓶子已經在畫面外：名牌不要硬擠進來壓到別人
       const y = (1 - chipV.y) / 2 * Hh;
-      if (hitsBlock(c, x, y, big)){ c.classList.remove('on'); return; }
+      if (hitsBlock(c, x, y, big)) return;
       c.style.left = x.toFixed(1) + 'px'; c.style.top = y.toFixed(1) + 'px';
-      if (!big) placed.push({ c, x, hw, off:Math.abs(raw - x) });
+      want[n] = true;
+      if (!big) placed.push({ n, x, hw, off:Math.abs(raw - x) });
     });
-    // 瓶子在畫面邊緣時名牌會被推進來，可能壓到隔壁的名牌：重疊時藏起比較出畫面的那一個
+    // 瓶子在畫面邊緣時名牌會被推進來，或鏡頭拉遠時瓶子靠很近，可能壓到隔壁的名牌：重疊時藏起比較出畫面的那一個
     placed.sort((a, b) => a.x - b.x);
     for (let k = 1; k < placed.length; k++){
       const a = placed[k - 1], b = placed[k];
-      if (b.x - a.x < a.hw + b.hw - 10){ const lose = b.off >= a.off ? b : a; lose.c.classList.remove('on'); if (lose === a) placed[k - 1] = b; placed.splice(k, 1); k--; }
+      if (b.x - a.x < a.hw + b.hw - 10){ const lose = b.off >= a.off ? b : a; want[lose.n] = false; if (lose === a) placed[k - 1] = b; placed.splice(k, 1); k--; }
     }
+    chips.forEach((c, n) => { if (c.classList.contains('on') !== want[n]) c.classList.toggle('on', want[n]); });
   }
   function drawTag(j, b){
     let l1, l2, warn = false;
@@ -10339,7 +10345,7 @@ const makeBreedRoom = function(){
     cam.aspect = W / Hh;
     // 面板打開時把畫面往旁邊（桌機）或往上（手機）讓位
     if (sheet && wide) cam.setViewOffset(W, Hh, 210, 0, W, Hh);
-    else if (sheet) cam.setViewOffset(W, Hh, 0, Hh * 0.25, W, Hh);
+    else if (sheet) cam.setViewOffset(W, Hh, 0, Hh * 0.30, W, Hh);   // 面板佔下方 60%：畫面中心往上移一半
     else cam.clearViewOffset();
     cam.fov = cam.aspect < 0.8 ? 50 : 36;
     cam.updateProjectionMatrix();
@@ -10359,7 +10365,7 @@ const makeBreedRoom = function(){
     // 依畫面寬度退後，讓整排層架（或瓶子加磅秤）剛好放得下
     const baseD = goalPos.distanceTo(goalLook), halfW = mode === 'shelf' ? (cam.aspect < 0.8 ? 1.75 : 5.25) : mode === 'show' ? 1.45 : mode === 'gear' ? (gearSel === 'thermo' || gearSel === 'lamp' ? 2.2 : gearSel === 'plants' ? 1.3 : 1.05) : busy === 'weigh' ? 1.0 : busy === 'lens' ? 0.7 : cam.aspect < 0.8 ? 1.04 : 1.25;
     const cw = canvas.clientWidth, side = isOpen() && cw > 820, effA = side ? cam.aspect * (cw - 420) / cw : cam.aspect, tf = Math.tan(cam.fov * Math.PI / 360);
-    const halfH = mode === 'focus' && busy !== 'weigh' && busy !== 'lens' ? (isOpen() && cw <= 820 ? 2.1 : 1.1) : 0;
+    const halfH = mode === 'focus' && busy !== 'weigh' && busy !== 'lens' ? (isOpen() && cw <= 820 ? 2.7 : 1.1) : 0;
     const far = Math.max(1, halfW / (tf * effA) / baseD, halfH / tf / baseD);
     tmpV.copy(goalPos).sub(goalLook).multiplyScalar(far).add(goalLook);
     camPos.lerp(tmpV, Math.min(1, dt * 3.5)); camLook.lerp(goalLook, Math.min(1, dt * 3.5));
