@@ -1907,7 +1907,19 @@ const PET_LINES = {
 const PET_ACT = { '（張開大顎）':'jawOpen', '（大顎夾了兩下）':'jawClap', '（往後退一步）':'back', '（把角抬起來）':'hornUp', '（用角頂了一下）':'butt',
   '（發出嘶嘶聲）':'hiss', '（揮了揮觸角）':'antWave', '（觸角抖個不停）':'antTrem', '（爬了兩步）':'walk', '（腳動了一下）':'leg', '（轉頭看你）':'look', '（抖了抖身體）':'shake' };
 const homeAct = { q:[], cur:null, yaw:0, off:0, pitch:0, crouch:0, roll:0 };
-function homeActReset(delay){ homeAct.q = [{ n:'rest', d:delay || 0.8 }, { n:'sense', d:2.2 }]; homeAct.cur = null; homeAct.yaw = 0; homeAct.off = 0; homeAct.pitch = 0; homeAct.crouch = 0; homeAct.roll = 0; }
+const ACT_DBG = /[?&]actdbg/.test(location.search); if (ACT_DBG) window.__actLog = [];
+const actLog = m => { if (ACT_DBG) window.__actLog.push([Math.round(performance.now()), m]); };
+// 玩家看到標本後第 4 秒開始做第一個身體動作（之前會先休息、只動觸角，常常要等 4～12 秒才動，前搖太久）
+//   homeT4：開始動作的時間點（ms）；標本出現時設定，開場畫面還蓋著的話，等開場收起才開始算
+let homeT4 = 0;
+const HOME_FIRST_MS = 4000;
+function homeActFirst(){
+  const r = Math.random();
+  if (r < 0.45){ const to = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.3); return { n:'turn', d:1.5 + Math.abs(to), to }; }
+  if (r < 0.75) return { n:'walk', d:1.1 + Math.random() * 0.4, dir:1 };
+  return { n:'leg', d:0.8 };
+}
+function homeActReset(){ homeAct.q = [{ n:'rest', d:60, lead:1.4 }, { n:'sense', d:1.4, toT4:true }, homeActFirst(), { n:'rest', d:1.5 + Math.random() * 1.5 }]; homeAct.cur = null; homeAct.yaw = 0; homeAct.off = 0; homeAct.pitch = 0; homeAct.crouch = 0; homeAct.roll = 0; }
 function homeActPick(){
   const r = Math.random(), A = homeAct;
   if (Math.abs(A.off) > 0.12) return { n:'walk', d:1.4, dir:-Math.sign(A.off) };       // 走遠了就走回來
@@ -1925,9 +1937,12 @@ function homeActPet(line, angry, look){
 // 每格：回傳給 rig.drive 的參數，並更新身體的轉向／位移／仰角
 function homeActStep(dt, T, rig){
   const A = homeAct, c = { idle:true, antYaw:0.15, antLift:0.1 };
-  if (!A.cur || A.cur.t >= A.cur.d){ A.cur = A.q.shift() || homeActPick(); A.cur.t = 0;
+  if (!A.cur || A.cur.t >= A.cur.d){ A.cur = A.q.shift() || homeActPick(); A.cur.t = 0; actLog('act ' + A.cur.n + ' ' + A.cur.d.toFixed(1));
     if (rig.legs.length < 4 && /^(walk|back|turn)$/.test(A.cur.n) && Math.abs(A.off) < 0.01) A.cur.n = A.cur.n === 'turn' ? 'rest' : 'sense';   // 腳收在身體下面、偵測不到幾隻腳的模型（像吉丁蟲）：不走路不轉身，免得看起來像在滑
  if (A.cur.n === 'look' && A.cur.look != null) A.cur.to = Math.max(-1.1, Math.min(1.1, A.cur.look - A.yaw)); }
+  if (A.cur.lead != null && performance.now() >= homeT4 - A.cur.lead * 1000) A.cur.t = A.cur.d = Math.max(A.cur.t, 1e-3);
+  if (A.cur.toT4){ A.cur.toT4 = false; A.cur.endAt = homeT4; A.cur.d = Math.max(0.3, Math.min(2.5, (homeT4 - performance.now()) / 1000)); }
+  if (A.cur.endAt && performance.now() >= A.cur.endAt){ A.cur.endAt = 0; A.cur.d = Math.max(A.cur.t, 1e-3); }   // 用真實時間對準第 4 秒（手機卡頓時也不會拖到）
   const s = A.cur; s.t += dt; const u = Math.min(1, s.t / s.d), env = Math.sin(Math.PI * u), ease = u * u * (3 - 2 * u);
   let pitch = 0, crouch = 0, roll = 0;
   const turnTo = to => { const want = s.y0 == null ? (s.y0 = A.yaw) : s.y0; const tgt = want + to * ease, w = (tgt - A.yaw) / Math.max(dt, 1e-3); A.yaw = tgt; c.w = w; };
@@ -3238,7 +3253,7 @@ function show(i, opts){
     if (owned(i) && !opts.quiz && shinyShown(i)) setShiny(current, tintOf(i)[1]);
     bugLayer(current); scene.add(current);
     view.targetY = (current.userData.height || 1) * 0.45;
-    appear = reduce ? 1 : 0;
+    appear = reduce ? 1 : 0; actLog('shown'); homeT4 = performance.now() + HOME_FIRST_MS;
     revealSpin = opts.reveal && !reduce ? 1 : 0;
     revealGlow = revealSpin ? 1 : 0;
     wakeOk = owned(i) && !opts.quiz && !reduce;
@@ -10914,7 +10929,7 @@ function tick(now){
     const ud = current.userData;
     if (ud.rig === undefined && appear >= 1 && !revealSpin && !window.__noRig){
       ud.rig = null; const g0 = current;
-      setTimeout(() => { if (current !== g0){ delete g0.userData.rig; return; } g0.userData.rig = rigBeetle(g0) || false; if (g0.userData.rig){ homeActReset(0.3); if (g0.userData.spin) g0.userData.spin.rotation.set(0, 0, 0); } }, 600);
+      setTimeout(() => { if (current !== g0){ delete g0.userData.rig; return; } g0.userData.rig = rigBeetle(g0) || false; actLog('rig'); if (g0.userData.rig){ homeActReset(); if (g0.userData.spin) g0.userData.spin.rotation.set(0, 0, 0); } }, 30);   // 出場動畫一結束就加骨架（以前等 0.6 秒）
     }
     if (revealGlow > 0){
       revealGlow = Math.max(0, revealGlow - dt * 0.75);
@@ -11081,7 +11096,7 @@ function bootFinish(){
   booted = true;
   const f = $('bootFill'); if (f) f.style.width = '100%';
   setTimeout(makeExArt, 1200);   // 探險畫面的小插圖先拍好，打開時就有
-  $('boot').classList.add('off');
+  $('boot').classList.add('off'); actLog('bootoff'); homeT4 = Math.max(homeT4, performance.now() + HOME_FIRST_MS);
   setTimeout(() => {
     if (!save.tutorial && !save.pulls){ save.newsSeen = NEWS_VER; runCoach(dailyCheckIn); }
     else { dailyCheckIn(); setTimeout(showAwayReport, 900); setTimeout(maybeNews, 2600); setTimeout(maybeBkNag, 6000); }
