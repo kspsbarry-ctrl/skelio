@@ -13,7 +13,7 @@ self.addEventListener('activate', e => {
   );
 });
 
-const PAGE = /\/(index\.html)?$|\/specimens\.js$|\/sw\.js$|\/game\.(js|css)$/;
+const PAGE = /\/(index\.html)?$|\/specimens\.js$|\/sw\.js$|\/game(\.min)?\.(js|css)$/;
 const ASSET = /\.(glb|png|jpe?g|webp|svg|woff2?|wasm|js)(\?|$)/i;
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|www\.gstatic\.com|fonts\.gstatic\.com|fonts\.googleapis\.com)\//;
 
