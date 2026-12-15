@@ -1365,7 +1365,7 @@ if (THREE.DRACOLoader){
   gltfLoader.setDRACOLoader(draco);
   draco.preload();   // 解壓程式跟第一隻模型同時下載，不用等模型下載完才開始抓
 }
-if (window.MeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+if (window.MeshoptDecoder){ try { if (window.Worker && MeshoptDecoder.useWorkers) MeshoptDecoder.useWorkers(Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 1))); } catch (e){} gltfLoader.setMeshoptDecoder(MeshoptDecoder); }   // 解壓模型交給背景執行緒，換標本時畫面不會凍住
 
 // ── 讓玩家自己的甲蟲模型會動：不改模型檔，載入後在遊戲裡自動加骨架
 //    俯視投影畫成格子 → 「先縮再放」削掉細的部分，剩下的是身體 → 從身體伸出去的細長部分是腳、觸角、大顎
@@ -3383,11 +3383,14 @@ function show(i, opts){
     syncDetail();
     // 背景預載下一隻和上一隻（第一次開網頁時等開場收起後再載，不跟第一隻搶下載與解壓）
     // 手機或省流量模式：不預載 2 MB 以上的大模型，免得跟玩家正在做的事搶網路
-    const lean = matchMedia('(pointer:coarse)').matches || (navigator.connection && navigator.connection.saveData);
-    // 剛打開網頁時也先不預載大模型：玩家還沒切換，不必一開就多抓 2 MB
-    const warm = (j, light) => { if ((lean || light) && packedModel[specimens[j].model]){ setTimeout(() => warmGL(j), 2500); return; } ensure(j).then(() => setTimeout(() => warmGL(j), 400)).catch(() => {}); };
+    // 手機載的是手機版（大模型也只有 1.2 MB 左右），一樣先預載，不然每換一隻都要當場下載、解壓；只有省流量模式才不預載大模型
+    const lean = !!(navigator.connection && navigator.connection.saveData);
+    // 剛打開網頁時，電腦版先不預載 2.6 MB 的大模型：玩家還沒切換，不必一開就多抓
+    const warm = (j, light) => { if ((lean || (light && !LEAN_MODELS)) && packedModel[specimens[j].model]){ setTimeout(() => warmGL(j), 2500); return; } ensure(j).then(() => setTimeout(() => warmGL(j), 400)).catch(() => {}); };
     const warmNext = light => { if (active !== i) return; warm((i + 1) % N, light); warm((i - 1 + N) % N, light); };
     if (firstShow){ firstShow = false; setTimeout(() => warmNext(true), 1500); } else warmNext();
+    // 再往外一圈也先載（連續滑兩下也不用等）：等前後兩隻好了、閒下來再抓，省流量模式不做
+    if (!lean) setTimeout(() => { if (active !== i) return; const go = () => { if (active === i){ warm((i + 2) % N, true); warm((i - 2 + N) % N, true); } }; Promise.all([cache[(i + 1) % N], cache[(i - 1 + N) % N]].map(c => c ? c.promise.catch(() => {}) : null)).then(() => setTimeout(go, 1200)); }, 2000);
     trimCache();
   }).catch(err => {
     console.error('模型載入失敗', spec.model, err);
