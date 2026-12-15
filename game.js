@@ -36,7 +36,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
     '熱帶森林地表':'tropical forest floor', '秘魯':'Peru', '亞馬遜流域':'Amazon basin', '緬甸':'Myanmar', '欽邦高地':'Chin Hills', '菲律賓':'Philippines', '巴拉望島':'Palawan',
-    '燈誘採集':'Light trapping', '配對':'Pair', '去配對 ›':'Go pair ›', '累代配對':'Breeding pairs', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
+    '燈誘採集':'Light trapping', '配對':'Pair', '去配對 ›':'Go pair ›', '累代配對':'Breeding pairs', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '俯視':'Top view', '標本':'Specimen', '標本台':'Pinning board', '開始製作':'Start pinning', '製作中':'Pinning', '斜看':'Angled', '拖曳空白的地方可以轉動視角，從各個角度看甲蟲。':'Drag an empty spot to turn the view and see the beetle from every side.', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
     '🔬 實驗室':'🔬 Lab', '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
     '西非':'West Africa', '非洲及阿拉伯半島':'Africa & Arabia', '非洲':'Africa', '熱帶地區':'tropics'
   };
@@ -2192,7 +2192,7 @@ function renderLabel(i){
       + (lv >= 2 && !spec.size ? '' : rowL('體長', spec.size))
       + row('持有', '×' + save.owned[keyOf(spec)] + (lv >= MAX_LV ? '　已滿級' : '　再 ' + (MAX_LV - lv) + ' 隻滿級'))
       + (best ? row('最大', best.toFixed(1) + ' mm · ' + sizeTier(spec, best) + ((save.breed.best[keyOf(spec)] || 0) >= (save.big[keyOf(spec)] || 0) ? '（飼育）' : '')) : '')
-      + (save.pin && save.pin.best[keyOf(spec)] ? row('標本', '整姿 ' + pinGrade(save.pin.best[keyOf(spec)]) + ' · ' + save.pin.best[keyOf(spec)] + ' 分') : '')
+      + (save.pin && save.pin.best[keyOf(spec)] ? row('標本', '評價 ' + pinGrade(save.pin.best[keyOf(spec)]) + ' · ' + save.pin.best[keyOf(spec)] + ' 分') : '')
       + (shinyHas(i) ? row('異色', '✦ ' + SHINY_TINTS.filter((t, n) => shinyMask(i) & (1 << n)).map(t => t[0]).join('、') + '（' + shinyN(i) + '/' + SHINY_TINTS.length + '）') : '')
       + '</dl>' : '')
     + '<div class="l-foot">' + pips + '<span class="l-tip">拖動移位 · 點兩下歸位</span></div>';
@@ -6323,7 +6323,7 @@ const board = (function(){
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; sc.add(sh);
     holder.updateMatrixWorld(true);
     writeLabel(spec, mm);
-    cur = { holder, model:group, shadow:sh, k, R:Math.max(d.x, d.z) * k * 0.62, rings:[] };
+    cur = { holder, model:group, shadow:sh, k, R:Math.max(d.x, d.z) * k * 0.62, H:d.y * k, rings:[] };
     return cur;
   }
   function addRings(parts){
@@ -6339,6 +6339,8 @@ const board = (function(){
     dispose(cur.model); cur = null;
   }
   let camD = 14, camY = 0;
+  // 視角：yaw 繞著板子轉、tilt 從正上方往下傾斜的角度（0 = 正上方）；拖曳空白處可以轉，看得出甲蟲是立體的
+  const view = { yaw:0, tilt:0.85, ty:0, tt:0.85, spin:0 };
   function frame(dt, insets, snap){
     const w = innerWidth, h = innerHeight;
     cam.aspect = w / h;
@@ -6346,16 +6348,19 @@ const board = (function(){
     const t = Math.tan(cam.fov * Math.PI / 360);
     const need = Math.max(R / t * (h / avH), R / (t * cam.aspect) * (w / avW)) * 1.04;
     camD = snap ? need : camD + (need - camD) * Math.min(1, dt * 4);
-    const tilt = 0.2;
-    cam.position.set(0, Math.cos(tilt) * camD, Math.sin(tilt) * camD);
-    cam.lookAt(0, 0, 0);
+    if (view.spin) view.ty += dt * view.spin;
+    const kk = snap ? 1 : Math.min(1, dt * 7);
+    view.yaw += (view.ty - view.yaw) * kk; view.tilt += (view.tt - view.tilt) * kk;
+    const tilt = view.tilt, lookY = cur ? cur.H * 0.35 * Math.sin(tilt) : 0;
+    cam.position.set(Math.sin(tilt) * Math.sin(view.yaw) * camD, Math.cos(tilt) * camD + lookY, Math.sin(tilt) * Math.cos(view.yaw) * camD);
+    cam.lookAt(0, lookY, 0);
     camY = (insets.bottom - insets.top) / 2;
     cam.setViewOffset(w, h, 0, camY, w, h);
     cam.updateProjectionMatrix();
     // 珠針落下
     pins.forEach(p => { const u = p.userData; if (u.t < 1){ u.t = Math.min(1, u.t + dt / 0.14); p.position.y = u.y1 + u.y0 * (1 - u.t * u.t); } });
   }
-  return { sc, cam, mount, unmount, frame, addPin, removePin, clearPins, addRings, decor, tweezersTo, get cur(){ return cur; }, pins };
+  return { sc, cam, mount, unmount, frame, addPin, removePin, clearPins, addRings, decor, tweezersTo, view, get cur(){ return cur; }, pins };
 })();
 
 /* ── 整姿頁面 ── */
@@ -6463,7 +6468,8 @@ function pinShowPick(){
   pinG = null;
   board.clearPins();
   $('pnDockPick').hidden = false; $('pnDockWork').hidden = true; $('pnEnd').hidden = true; $('pnHud').hidden = true;
-  $('pnTitleSub').textContent = '整姿台';
+  $('pnTitleSub').textContent = '標本台';
+  pinView('pick');
   const st = pinState(), left = pinLeftN(), { mine, rf } = pinPickable();
   $('pnDaily').textContent = (left ? '今天再做 ' + left + ' 件有孢子獎勵' : '今天的獎勵拿完了 · 還是可以練習、刷新紀錄') + ' · 已完成 ' + Object.keys(st.best).length + ' 種';
   const badge = key => { const b = st.best[key]; return b ? '<em class="pn-g g' + pinGrade(b) + '">' + pinGrade(b) + ' ' + b + '</em>' : '<em class="pn-g">未製作</em>'; };
@@ -6517,7 +6523,7 @@ function pinStart(){
     if (!ok || pinEl.hidden) return;
     const c = board.cur, rig = c && c.rig;
     const parts = rig ? rig.parts.filter(p => p.kind !== 'tiny' && p.len >= rig.bodyLen * 0.12) : [];   // 太小的碎片（藏在頭下面）點不到，不列入
-    if (!rig || parts.length < 2){ sfx.wrong(); toast('這隻的模型太精細，暫時無法整姿，換一隻試試', 2800); return; }
+    if (!rig || parts.length < 2){ sfx.wrong(); toast('這隻的模型太精細，暫時無法做成標本，換一隻試試', 2800); return; }
     sfx.dig();
     const sgn = () => Math.random() < 0.5 ? -1 : 1;
     parts.forEach(p => {
@@ -6535,7 +6541,8 @@ function pinStart(){
     const rings = board.addRings(parts);
     pinG = { phase:'relax', t:0, t0:0, parts, rings, rig, main:null, bodyScore:0, left:PIN_TIME, drag:null, spec:specimens[pinPickI], r:pinPickR, i:pinPickI };
     $('pnDockPick').hidden = true; $('pnDockWork').hidden = false; $('pnEnd').hidden = true;
-    $('pnTitleSub').textContent = '整姿中';
+    $('pnTitleSub').textContent = '製作中';
+    pinView('work');
     pinSay('從軟化箱取出…腳和觸角都縮起來了');
     $('pnProg').textContent = ''; $('pnTime').textContent = '⏱ ' + PIN_TIME;
     pinSnap = true;
@@ -6556,9 +6563,22 @@ function pinHit(x, y){
 }
 const angOf = (c, x, y) => Math.atan2(y - c.y, x - c.x);
 const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
-function pinDown(e){
-  const g = pinG; if (!g) return;
-  if (g.phase === 'body'){
+// 視角：選甲蟲時慢慢轉一圈；開始製作後轉回正面、斜斜往下看；「俯視」切到正上方方便對準
+let pnTop = false, pnOrbit = null;
+function pinView(mode){
+  const v = board.view; v.yaw = wrapA(v.yaw); v.ty = wrapA(v.ty);
+  if (mode === 'pick'){ v.spin = 0.32; v.tt = 0.85; }
+  else { v.spin = 0; v.ty = 0; v.tt = pnTop ? 0.1 : 0.78; }
+  const b = $('pnView'); if (b){ b.classList.toggle('on', pnTop); b.setAttribute('aria-pressed', pnTop); b.textContent = pnTop ? '斜看' : '俯視'; }
+}
+function pinOrbitStart(e, tap){
+  const v = board.view;
+  pnOrbit = { x:e.clientX, y:e.clientY, yaw:v.ty, tilt:v.tt, moved:false, tap, id:e.pointerId };
+  try { $('pnTap').setPointerCapture(e.pointerId); } catch (err){}
+}
+function pinBodyTap(e){
+  const g = pinG;
+  {
     // 模型的頂點可能是壓縮過的，內建的射線檢測抓不到；改成射到身體頂部高度的水平面，再用身體的輪廓（橢圓）判斷
     const r = $('pnTap').getBoundingClientRect(), rig = g.rig;
     pnRay.setFromCamera({ x:(e.clientX - r.left) / r.width * 2 - 1, y:-(e.clientY - r.top) / r.height * 2 + 1 }, board.cam);
@@ -6579,9 +6599,12 @@ function pinDown(e){
     pinSay();
     return;
   }
-  if (g.phase !== 'pose') return;
+}
+function pinDown(e){
+  const g = pinG;
+  if (!g || g.phase !== 'pose'){ pinOrbitStart(e, g && g.phase === 'body'); return; }
   const p = pinHit(e.clientX, e.clientY);
-  if (!p) return;
+  if (!p){ pinOrbitStart(e, false); return; }
   const c = pinProject(p.b0.getWorldPosition(pnV));
   // 量一下：這個部位轉正角度時，在螢幕上是順時針還是逆時針、轉多少
   const y0 = p.pz.y, t0 = pinProject(pinTipWorld(p, pnV2));
@@ -6595,6 +6618,15 @@ function pinDown(e){
   try { $('pnTap').setPointerCapture(e.pointerId); } catch (err){}
 }
 function pinMove(e){
+  const o = pnOrbit;
+  if (o){
+    const dx = e.clientX - o.x, dy = e.clientY - o.y;
+    if (!o.moved && Math.hypot(dx, dy) < 7) return;
+    o.moved = true;
+    const v = board.view; v.spin = 0;
+    v.ty = o.yaw - dx * 0.009; v.tt = Math.max(0.05, Math.min(1.2, o.tilt - dy * 0.007));
+    return;
+  }
   const g = pinG, d = g && g.drag; if (!d) return;
   if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0p) < 7) return;
   if (!d.moved){
@@ -6611,6 +6643,8 @@ function pinMove(e){
   if (Math.abs(z.y) > 0.08) d.snd = false;
 }
 function pinUp(e){
+  const o = pnOrbit;
+  if (o){ pnOrbit = null; if (!o.moved && o.tap && pinG && pinG.phase === 'body') pinBodyTap(e); return; }
   const g = pinG, d = g && g.drag; if (!d) return;
   g.drag = null;
   if (d.moved) return;
@@ -6659,11 +6693,12 @@ function pinFinish(){
   setTimeout(() => { if (gr === 'S') sfx.open('SR'); else if (gr === 'A') sfx.up(); else sfx.coin(); }, 120);
   if (sp) setTimeout(() => { addSpores(sp, $('pnRes')); pinWallet(); }, 500);
   addXp(xp);
-  srSay('整姿完成，' + score + ' 分，評價 ' + gr);
+  srSay('標本完成，' + score + ' 分，評價 ' + gr);
   checkAch();
   renderPinBtn();
   pinSnap = true;
   pinG.score = score; pinG.grade = gr;
+  Object.assign(board.view, { spin:0.25, tt:0.75 });   // 做好的標本慢慢轉一圈給你看
 }
 function pinKey(e){
   if (e.key === 'Escape'){ e.preventDefault(); $('pnQuit').click(); return; }
@@ -6672,7 +6707,8 @@ function pinKey(e){
 $('pnTap').addEventListener('pointerdown', pinDown);
 $('pnTap').addEventListener('pointermove', pinMove);
 $('pnTap').addEventListener('pointerup', pinUp);
-$('pnTap').addEventListener('pointercancel', () => { if (pinG) pinG.drag = null; });
+$('pnTap').addEventListener('pointercancel', () => { pnOrbit = null; if (pinG) pinG.drag = null; });
+$('pnView').addEventListener('click', () => { sfx.tap(); pnTop = !pnTop; pinView('work'); });
 $('pnQuit').addEventListener('click', () => {
   if (pinG && (pinG.phase === 'body' || pinG.phase === 'pose')){ if (!confirm('標本還沒做完，確定要離開嗎？')) return; }
   sfx.tap(); closePin();
@@ -6693,7 +6729,7 @@ $('pnAgain').addEventListener('click', () => { sfx.tap(); pinStart(); });
 $('pnBack').addEventListener('click', () => { sfx.tap(); pinShowPick(); });
 $('pnShare').addEventListener('click', () => {
   sfx.tap(); const g = pinG; if (!g || g.score == null) return;
-  shareText('我在素樞 SKELIO 把「' + g.spec.name + '」做成標本，整姿評價 ' + g.grade + '（' + g.score + ' 分）！', location.origin + location.pathname);
+  shareText('我在素樞 SKELIO 把「' + g.spec.name + '」做成標本，評價 ' + g.grade + '（' + g.score + ' 分）！', location.origin + location.pathname);
 });
 $('pnRoster').addEventListener('click', e => {
   const b = e.target.closest('.sm-pk'); if (!b) return;
@@ -7195,8 +7231,8 @@ const ACH = [
   { id:'vis1k',   icon:'39', name:'人氣標本館',   desc:'標本館累計收到 1,000 孢子門票', reward:300, test:() => !!(save.vis && save.vis.total >= 1000) },
   { id:'moon',    icon:'37', name:'月光下的異色', desc:'得到一隻月光異色',          reward:300,  test:() => Object.values(save.shinyT || {}).some(m => m & (1 << 4)) },
   { id:'shinyBred', icon:'48', name:'異色血統',   desc:'養出一隻異色個體',          reward:300,  test:() => save.breed.raised.some(r => r.sh != null) },
-  { id:'pin1',    icon:'45', name:'第一件標本',   desc:'完成一次標本整姿',          reward:100,  test:() => !!(save.pin && save.pin.total >= 1) },
-  { id:'pinS',    icon:'36', name:'博物館級',     desc:'整姿拿到 S 評價',           reward:300,  test:() => !!(save.pin && save.pin.s >= 1) },
+  { id:'pin1',    icon:'45', name:'第一件標本',   desc:'完成一件標本',          reward:100,  test:() => !!(save.pin && save.pin.total >= 1) },
+  { id:'pinS',    icon:'36', name:'博物館級',     desc:'標本拿到 S 評價',           reward:300,  test:() => !!(save.pin && save.pin.s >= 1) },
   { id:'pin10',   icon:'56', name:'標本師',       desc:'把 10 種甲蟲做成標本',      reward:400,  test:() => !!(save.pin && Object.keys(save.pin.best).length >= 10) },
   { id:'lt1',     icon:'25', name:'點燈的夜晚',   desc:'完成一次夜間燈誘採集',      reward:100,  test:() => !!(save.lt && save.lt.total >= 1) },
   { id:'lt20',    icon:'33', name:'燈下高手',     desc:'一次燈誘撈到 20 隻甲蟲',    reward:250,  test:() => !!(save.lt && save.lt.bestN >= 20) },
@@ -7447,7 +7483,7 @@ function openRates(){
   $('ratesBody').innerHTML += '<div class="m-sec">個體與紀錄</div><p class="rt-note" style="margin-top:0">每隻抽到的成蟲都有自己的體長（小型～極大）。打破這一種的最大紀錄，R +' + RECORD_SPORES.R + '、SR +' + RECORD_SPORES.SR + '、SSR +' + RECORD_SPORES.SSR + ' 孢子。羽化時機越準，越容易抽到大的；最頂端的尺寸只有自己飼育才養得出來；養出破紀錄的個體，孢子獎勵加倍。</p>'
     + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在飼育室的「配對」頁配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
     + '<div class="m-sec">基因培養</div><p class="rt-note" style="margin-top:0">每隻個體都有一組基因，一半來自父、一半來自母。外觀基因有黑化（顯性）、紅化（隱性）、白化（隱性、稀有）、光澤（Gg 有光澤、GG 強光澤）；數值基因有體型潛力、大顎／角、體寬、力量、耐力。隱性性狀要父母都帶著才會出現。<br>定序（' + SEQ_COST + ' 孢子）可以看到隱性基因，配對前會顯示後代預測。卵盒的「🔬 實驗室」可以定序卵、誘變照射（' + MUT_COST + '）、把基因庫裡的等位基因剪接進卵（' + SPLICE_COST + '）。養出新性狀會收進基因圖鑑，每種 +' + GENE_DEX_REWARD + ' 孢子。</p>'
-    + '<div class="m-sec">標本製作</div><p class="rt-note" style="margin-top:0">首頁的「整姿」：選一隻收集到的甲蟲（或飼育室養大的個體）放上保麗龍板。先在右翅鞘釘主針，再把縮起來的腳、觸角、大顎拖回自然姿勢（腳尖的提示環越綠越準），點一下釘上珠針。限時 ' + PIN_TIME + ' 秒，分數看主針位置、每個部位的角度、脛節有沒有拉直，越快完成還有速度加分；沒釘的部位只算一半。S（92 分以上）+' + PIN_REWARD.S + '、A +' + PIN_REWARD.A + '、B +' + PIN_REWARD.B + '、C +' + PIN_REWARD.C + ' 孢子，每天前 ' + PIN_DAILY + ' 件有獎勵；每一種的最佳分數都會記錄下來。</p>'
+    + '<div class="m-sec">標本製作</div><p class="rt-note" style="margin-top:0">首頁的「標本」：選一隻收集到的甲蟲（或飼育室養大的個體）放上保麗龍板。先在右翅鞘釘主針，再把縮起來的腳、觸角、大顎拖回自然姿勢（腳尖的提示環越綠越準），點一下釘上珠針。限時 ' + PIN_TIME + ' 秒，分數看主針位置、每個部位的角度、脛節有沒有拉直，越快完成還有速度加分；沒釘的部位只算一半。S（92 分以上）+' + PIN_REWARD.S + '、A +' + PIN_REWARD.A + '、B +' + PIN_REWARD.B + '、C +' + PIN_REWARD.C + ' 孢子，每天前 ' + PIN_DAILY + ' 件有獎勵；每一種的最佳分數都會記錄下來。</p>'
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
     + '</table><p class="rt-note">' + WOODS.map(w => 'Lv.' + w[2] + ' ' + w[1]).join('、') + '。點標本櫃右上角的館長牌換木材。</p>'
     + '<div class="m-sec">委託</div><p class="rt-note" style="margin-top:0">任務裡每天有三件委託：交出某種的卵、交出自己養到一定體長的成蟲、交出一顆優良以上的卵。交付後拿孢子和館長經驗，三件都交再 +50。多出來的卵和種蟲可以在這裡換成孢子。</p>'
