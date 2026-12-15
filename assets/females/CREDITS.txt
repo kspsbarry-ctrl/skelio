@@ -1,0 +1,11 @@
+母蟲 3D 模型：以下列母蟲照片為參考，由 Tripo AI 生成。
+Female beetle 3D models generated with Tripo AI from these reference photos:
+
+f_1000.glb — 長頸鹿鋸鍬 Prosopocoilus giraffa — photo: commoncarp — CC by-nc 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/181251303/original.jpg
+f_1601.glb — 巴拉望巨扁 Dorcus titanus palawanicus（巨扁共用） — photo: (c) Albert Kang, some rights reserved (CC BY-NC) — CC BY-NC — https://inaturalist-open-data.s3.amazonaws.com/photos/257258087/original.jpeg
+f_BNY.glb — 婆羅洲南洋大兜蟲 Chalcosoma moellenkampi — photo: Joss Carr — CC by 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/476568657/original.jpg
+f_LLC.glb — 龍荔天牛 Tithoes — photo: Dewald du Plessis — CC by-nc 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/615056933/original.jpg
+f_1200.glb — 泰坦天牛 Titanus giganteus — photo: The Trustees of the Natural History Museum, London — CC by 4.0 — https://data.nhm.ac.uk/media/f6bd0b93-97f2-474d-9bfd-5b8bc9734e75
+f_1100.glb — 澳洲彩虹鍬形蟲 Phalacrognathus muelleri — photo: possum11 — CC by-nc 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/258515553/original.jpeg
+f_RBB.glb — 彩虹藍（參考：P. muelleri 母蟲） — photo: Kai Squires — CC by 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/481780332/original.jpeg
+f_RGR.glb — 彩虹紅綠（參考：P. muelleri 母蟲） — photo: Kym Dragonfly — CC by-nc 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/660015500/original.jpg

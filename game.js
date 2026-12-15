@@ -36,7 +36,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
     '熱帶森林地表':'tropical forest floor', '秘魯':'Peru', '亞馬遜流域':'Amazon basin', '緬甸':'Myanmar', '欽邦高地':'Chin Hills', '菲律賓':'Philippines', '巴拉望島':'Palawan',
-    '燈誘採集':'Light trapping', '配對':'Pair', '去配對 ›':'Go pair ›', '累代配對':'Breeding pairs', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '俯視':'Top view', '標本':'Specimen', '標本台':'Pinning board', '開始製作':'Start pinning', '製作中':'Pinning', '斜看':'Angled', '拖曳空白的地方可以轉動視角，從各個角度看甲蟲。':'Drag an empty spot to turn the view and see the beetle from every side.', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
+    '燈誘採集':'Light trapping', '配對':'Pair', '去培育室配對 ›':'Pair in the nursery ›', '培育室':'Nursery', '交配箱':'Mating case', '培養皿':'Petri dish', '基因圖鑑':'Gene dex', '基因實驗室':'Gene lab', '💞 配對':'💞 Pair', '🔬 實驗室':'🔬 Lab', '🧬 圖鑑':'🧬 Dex', '布置培育室中…':'Setting up the nursery…', '累代配對':'Breeding pairs', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '俯視':'Top view', '標本':'Specimen', '標本台':'Pinning board', '開始製作':'Start pinning', '製作中':'Pinning', '斜看':'Angled', '拖曳空白的地方可以轉動視角，從各個角度看甲蟲。':'Drag an empty spot to turn the view and see the beetle from every side.', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
     '🔬 實驗室':'🔬 Lab', '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
     '西非':'West Africa', '非洲及阿拉伯半島':'Africa & Arabia', '非洲':'Africa', '熱帶地區':'tropics'
   };
@@ -2105,7 +2105,9 @@ function nextToast(){
   const topBar = document.querySelector('.ui .top');
   el.style.top = (innerWidth <= 520 && topBar && !document.body.classList.contains('modal-open') && !document.body.classList.contains('sumo-on')) ? Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px' : '';
   // 相撲頁：放在道場列／對戰資訊下面，不要蓋住
-  if (document.body.classList.contains('lt-on')){
+  if (document.body.classList.contains('nest-on')){
+    el.style.top = Math.round($('nsTopBar').getBoundingClientRect().bottom + 10) + 'px';
+  } else if (document.body.classList.contains('lt-on')){
     let y = $('ltTopBar').getBoundingClientRect().bottom;
     if ($('ltHud').offsetParent !== null) y = Math.max(y, $('ltHud').getBoundingClientRect().bottom);
     el.style.top = Math.round(y + 10) + 'px';
@@ -5106,6 +5108,7 @@ window.addEventListener('keydown', e => {
   if (!sumoEl.hidden){ sumoKey(e); return; }
   if (!pinEl.hidden){ pinKey(e); return; }
   if (!ltEl.hidden){ ltKey(e); return; }
+  if (!nestEl.hidden){ nestKey(e); return; }
   if (quiz){
     if (['1', '2', '3', '4'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b && !b.disabled) b.click(); }
     if ((e.key === 'Enter' || e.key === 'n' || e.key === 'N') && !$('qNext').hidden){ e.preventDefault(); $('qNext').click(); return; }
@@ -5804,7 +5807,7 @@ function smLoad(side, f){
 }
 function smWallet(){ $('smWallet').innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-33.png)"></i>' + save.spores; }
 function openSumo(){
-  if (pulling || quiz || coachOn || !sumoEl.hidden || !ltEl.hidden) return;
+  if (pulling || quiz || coachOn || !sumoEl.hidden || !ltEl.hidden || !nestEl.hidden) return;
   const mine = specimens.map((s, i) => i).filter(owned);
   if (!mine.length){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能上場相撲！', 2600); return; }
   sfx.tap();
@@ -6489,7 +6492,7 @@ function pinShowPick(){
   pinShown = ''; pinLoad();
 }
 function openPin(){
-  if (pulling || quiz || coachOn || !pinEl.hidden || !sumoEl.hidden || !ltEl.hidden) return;
+  if (pulling || quiz || coachOn || !pinEl.hidden || !sumoEl.hidden || !ltEl.hidden || !nestEl.hidden) return;
   const { mine } = pinPickable();
   if (!mine.length){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能做標本！', 2600); return; }
   sfx.tap();
@@ -6919,7 +6922,7 @@ function ltShowPick(){
   ltSnap = true;
 }
 function openLt(){
-  if (pulling || quiz || coachOn || !ltEl.hidden || !pinEl.hidden || !sumoEl.hidden) return;
+  if (pulling || quiz || coachOn || !ltEl.hidden || !pinEl.hidden || !sumoEl.hidden || !nestEl.hidden) return;
   if (!specimens.some((s, i) => owned(i))){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能去燈誘！', 2600); return; }
   sfx.tap();
   if (cabOpen) setCab(false);
@@ -7201,6 +7204,318 @@ $('ltShare').addEventListener('click', () => {
 window.addEventListener('popstate', () => { if (!ltEl.hidden) closeLt(true); });
 if (/[?&]ltdbg/.test(location.search)) window.__ltDbg = { night, g:() => ltG, bugs:() => ltBugs.map(b => ({ k:b.kind, st:b.st, p:ltProject(b.obj.getWorldPosition(new THREE.Vector3())), w:b.obj.position.toArray().map(x => +x.toFixed(2)), bb:new THREE.Box3().setFromObject(b.obj).getSize(new THREE.Vector3()).toArray().map(x => +x.toFixed(2)) })), beetles:() => !!ltBeetles };
 
+/* ── 培育室：專門用來配對和做基因實驗的房間。桌上一個玻璃交配箱，選好的 ♂ 和 ♀ 在裡面面對面；
+      配對成功後牠們靠近、冒出愛心，卵一顆顆埋進產卵木旁邊的木屑裡 ── */
+const nestSc = (function(){
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0x241a12);
+  sc.fog = new THREE.Fog(0x241a12, 14, 30);
+  sc.environment = scene.environment;
+  const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 120);
+  const key = new THREE.DirectionalLight(0xffeedd, 0.85); key.position.set(-4, 8, 5); sc.add(key);
+  const fill = new THREE.DirectionalLight(0xd8e4ff, 0.3); fill.position.set(5, 4, 3); sc.add(fill);
+  sc.add(new THREE.HemisphereLight(0xfff2de, 0x3a2818, 0.5));
+  const warm = new THREE.PointLight(0xffa860, 1.3, 9, 1.6); warm.position.set(2.3, 2.6, -0.4); sc.add(warm);   // 保溫燈
+  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // 木桌、後面的牆和一塊溫暖的光暈
+  const wood = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#6e4a2c'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 120; k++){ g.fillStyle = 'rgba(' + (34 + Math.random() * 40 | 0) + ',' + (20 + Math.random() * 18 | 0) + ',8,' + rnd(0.15, 0.4).toFixed(2) + ')'; g.fillRect(0, rnd(0, h), w, rnd(1, 5)); }
+    for (let k = 0; k < 40; k++){ g.fillStyle = 'rgba(230,180,120,0.1)'; g.fillRect(0, rnd(0, h), w, rnd(1, 2)); }
+  });
+  wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(3, 2);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshStandardMaterial({ map:wood, roughness:0.8 }));
+  table.rotation.x = -Math.PI / 2; sc.add(table);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), new THREE.MeshStandardMaterial({ color:lin(0x4a3a2c), roughness:1 }));
+  wall.position.set(0, 8, -4.2); sc.add(wall);
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(255,190,120,0.32)'], [1, 'rgba(255,190,120,0)']]), transparent:true, depthWrite:false }));
+  halo.position.set(0.6, 2.4, -4.15); sc.add(halo);
+  // 小小的繁殖箱：玻璃、木屑、苔蘚、樹皮窩、落葉床、水盤
+  const W = 3.6, D = 2.3, H = 1.65, SUB = 0.42;
+  const box = new THREE.Group(); sc.add(box);
+  const soil = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#5b3c22'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 2600; k++){ g.fillStyle = Math.random() < 0.5 ? 'rgba(140,96,54,0.5)' : 'rgba(30,18,8,0.45)'; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 4), rnd(1, 3)); }
+  });
+  const sub = new THREE.Mesh(new THREE.BoxGeometry(W - 0.06, SUB, D - 0.06), new THREE.MeshStandardMaterial({ map:soil, roughness:1 }));
+  sub.position.y = SUB / 2; box.add(sub);
+  const glass = new THREE.MeshStandardMaterial({ color:0xdcefff, transparent:true, opacity:0.08, roughness:0.05, metalness:0, depthWrite:false, side:THREE.DoubleSide });
+  // 前面那片玻璃不畫：鏡頭從前面看進去，不會有反光擋住
+  [[W, H, 0.02, 0, -D / 2], [0.02, H, D, W / 2, 0], [0.02, H, D, -W / 2, 0]].forEach(([a, b, c, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), glass); m.position.set(x, H / 2, z); m.renderOrder = 5; box.add(m); });
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, D)), new THREE.LineBasicMaterial({ color:0xeaf4ff, transparent:true, opacity:0.4 }));
+  edges.position.y = H / 2; box.add(edges);
+  { const rimM = new THREE.MeshStandardMaterial({ color:lin(0x5a4026), roughness:0.6 });
+    [[W + 0.08, 0.06, 0.06, 0, D / 2], [W + 0.08, 0.06, 0.06, 0, -D / 2], [0.06, 0.06, D, W / 2, 0], [0.06, 0.06, D, -W / 2, 0]].forEach(([a, b, c, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), rimM); m.position.set(x, H, z); box.add(m); }); }
+  // 卵：埋在落葉床前面的木屑表面（有 AI 模型就用模型）
+  let eggProto = null;
+  const eggGeo = new THREE.SphereGeometry(0.075, 14, 10); eggGeo.scale(1, 0.82, 1.2);
+  const eggMat = new THREE.MeshStandardMaterial({ color:lin(0xf3ead2), roughness:0.45 });
+  const eggs = [];
+  function clearEggs(){ eggs.forEach(e => box.remove(e)); eggs.length = 0; }
+  function addEgg(i){
+    const e = eggProto ? eggProto.clone() : new THREE.Mesh(eggGeo, eggMat);
+    e.position.set((i - 1.5) * 0.22 + rnd(-0.05, 0.05), SUB + 0.02, -0.4 + rnd(-0.06, 0.06));
+    e.rotation.y = rnd(0, 6); e.scale.setScalar(0.01); e.userData.t = 0; box.add(e); eggs.push(e); return e;
+  }
+  // 培養皿（實驗室分頁）：箱子前面
+  const dish = new THREE.Group(); dish.position.set(0, 0, 2.0); dish.visible = false; sc.add(dish);
+  { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.14, 40, 1, true), new THREE.MeshStandardMaterial({ color:0xe8f4ff, transparent:true, opacity:0.35, side:THREE.DoubleSide, depthWrite:false }));
+    m.position.y = 0.07; dish.add(m);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.02, 40), new THREE.MeshStandardMaterial({ color:0xf4fbff, transparent:true, opacity:0.5 })); b.position.y = 0.01; dish.add(b);
+    const agar = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.05, 40), new THREE.MeshStandardMaterial({ color:lin(0xe9dfae), roughness:0.3, transparent:true, opacity:0.85 })); agar.position.y = 0.04; dish.add(agar); }
+  const bigEgg = new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 20), new THREE.MeshStandardMaterial({ color:lin(0xf3ead2), roughness:0.35 }));
+  bigEgg.scale.set(1, 0.8, 1.25); bigEgg.position.y = 0.28; dish.add(bigEgg);
+  const glowTex = radialTexture([[0, 'rgba(160,255,200,0.7)'], [1, 'rgba(160,255,200,0)']]);
+  const eggGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending }));
+  eggGlow.scale.set(1.5, 1.5, 1); eggGlow.position.y = 0.3; dish.add(eggGlow);
+  let bigEggM = null, dishE = null; const bigEggMats = [];
+  function setDishEgg(e){
+    dish.visible = !!e; dishE = e; if (!e) return;
+    bigEgg.material.color.copy(lin(0xf3ead2)); if (e.sh != null) bigEgg.material.color.lerp(lin(SHINY_TINTS[e.sh][1]), 0.45);
+    bigEggMats.forEach(m => { m.color.setRGB(1, 1, 1); if (e.sh != null) m.color.lerp(lin(SHINY_TINTS[e.sh][1]), 0.5); });
+    eggGlow.visible = !!e.seq;
+  }
+  // 愛心
+  const heartTex = canvasTex(128, 128, (g) => { g.fillStyle = '#ff6f8f'; g.font = '100px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♥', 64, 70); });
+  const hearts = [];
+  function addHeart(x){
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:heartTex, transparent:true, depthWrite:false }));
+    s.scale.setScalar(0.26); s.position.set(x + rnd(-0.2, 0.2), SUB + 0.45, 0.35 + rnd(-0.1, 0.1)); s.userData = { t:0, vx:rnd(-0.12, 0.12) };
+    box.add(s); hearts.push(s);
+  }
+  // 道具（AI 模型）
+  let decorP = null;
+  function decor(){
+    if (decorP) return decorP;
+    decorP = Promise.all([
+      propAt(box, 'ns_moss', 0.85, -1.3, SUB - 0.03, -0.72, 0.3),
+      propAt(box, 'ns_bark', 0.85, 1.3, SUB - 0.04, -0.75, -0.25),
+      propAt(box, 'ns_leafbed', 0.8, 0, SUB - 0.03, -0.85, 0),
+      propAt(box, 'ns_dish', 0.36, 1.45, SUB - 0.02, 0.78, 0),
+      propAt(box, 'jelly', 0.26, -1.5, SUB - 0.02, 0.78, 0.4),
+      propAt(sc, 'ns_heater', 0.95, 2.35, 0, -1.45, -0.6),
+      propAt(sc, 'potplant', 1.1, -2.9, 0, -1.2, 0.3),
+      propAt(sc, 'g_books', 1.1, -2.7, 0, -1.6, 0.25),
+      loadProp('ns_egg').then(o => {
+        eggProto = fitProp(o, 0, 0, 0.15);
+        // 培養皿上的大顆卵也換成 AI 模型（材質複製一份，才能幫異色卵上色）
+        const big = fitProp(o.clone(), 0, 0.05, 0.5); big.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); bigEggMats.push(m.material); } });
+        big.rotation.z = Math.PI / 2; big.position.y = 0.3; dish.add(big); bigEggM = big; bigEgg.visible = false; if (dishE) setDishEgg(dishE);
+      }).catch(() => {})
+    ]).catch(() => {});
+    return decorP;
+  }
+  // ♀ 的模型：用各品種真正母蟲的照片（iNaturalist、倫敦自然史博物館，CC 授權）交給 Tripo AI 做成 3D。
+  // 找不到可靠母蟲照片的品種（巨顎叉角、戰神大兜、兔子、傑森暴龍、巨人柱）先用原本的模型
+  const FEM = { '1000':'1000', '1601':'1601', JBF:'1601', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
+  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Albert Kang · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "Dewald du Plessis · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "possum11 · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Kym Dragonfly · CC BY-NC"};
+  const FEM_RY = {};   // 各模型的頭朝向（弧度，讓頭轉到 +X）
+  function loadFemale(code){
+    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=1', g => {
+      const o = g.scene, b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+      o.position.set(-c.x, -b.min.y, -c.z);
+      o.traverse(m => { if (m.isMesh){ m.material.roughness = Math.min(m.material.roughness, 0.55); } });
+      const w = new THREE.Group(); w.add(o); w.rotation.y = FEM_RY[code] || 0;
+      const outer = new THREE.Group(); outer.add(w);
+      outer.userData.dims = { x:sz.x, y:sz.y, z:sz.z };   // 轉過之後，長軸由下面判斷
+      outer.userData.fem = 1;
+      res(outer);
+    }, undefined, rej));
+  }
+  // 兩隻甲蟲：♂ 在左、♀ 在右，面對面
+  const slots = { m:{ x:-0.82, dir:0, holder:null, model:null, key:'', tok:0, L:1 }, f:{ x:0.82, dir:Math.PI, holder:null, model:null, key:'', tok:0, L:1 } };
+  function clearSlot(sx){
+    const s = slots[sx]; s.tok++; s.key = '';
+    if (s.holder){ box.remove(s.holder); dispose(s.model); s.holder = s.model = null; }
+  }
+  function setSlot(sx, r, L){
+    const s = slots[sx], key = r ? save.breed.raised.indexOf(r) + '|' + r.code + '|' + (r.sh != null ? r.sh : '') : '';
+    if (key === s.key){ s.L = L; return Promise.resolve(); }
+    clearSlot(sx); s.key = key; s.L = L;
+    if (!r) return Promise.resolve();
+    const spec = specByCode(r.code); if (!spec) return Promise.resolve();
+    const tok = s.tok;
+    const load = sx === 'f' && FEM[r.code] ? loadFemale(r.code).catch(() => loadModel(spec).then(e => e.group)) : loadModel(spec).then(e => e.group);
+    return load.then(g => {
+      if (tok !== s.tok){ dispose(g); return; }
+      const d = g.userData.dims;
+      applyGenes(g, genome(r), null);
+      if (r.sh != null) setShiny(g, SHINY_TINTS[r.sh][1]);
+      if (!g.userData.fem) g.rotation.y = d.x >= d.z ? 0 : Math.PI / 2;   // 頭朝 +X
+      g.scale.multiplyScalar(1 / Math.max(d.x, d.z));
+      const h = new THREE.Group(); h.add(g); h.rotation.y = s.dir; h.position.set(s.x, SUB, 0.25);
+      h.userData = { ph:Math.random() * 6 };
+      box.add(h); s.holder = h; s.model = g;
+    }).catch(() => {});
+  }
+  let anim = null;   // 配對動畫
+  function playPair(){ anim = { t:0, t0:performance.now(), n:0, eggs:0, hearts:0 }; clearEggs(); }
+  function setEggN(n){ if (!anim) return; anim.n = n; if (!n) anim = null; }
+  function stopAnim(){ anim = null; hearts.forEach(h => { box.remove(h); h.material.dispose(); }); hearts.length = 0; }
+  // 視角：拖曳 3D 畫面可以左右轉、上下看
+  const view = { yaw:0, el:0.36, ty:0, te:0.36, drag:false };
+  let camD = 8;
+  function frame(dt, insets, snap, t){
+    const w = innerWidth, h = innerHeight;
+    cam.aspect = w / h;
+    const avH = Math.max(140, h - insets.top - insets.bottom), avW = Math.max(160, w - insets.right);
+    const tn = Math.tan(cam.fov * Math.PI / 360);
+    const showDish = dish.visible, hw = W * 0.52, hh = showDish ? 1.9 : 1.1;
+    const need = Math.max(hh / tn * (h / avH), hw / (tn * cam.aspect) * (w / avW));
+    camD = snap ? need : camD + (need - camD) * Math.min(1, dt * 4);
+    const kk = snap ? 1 : Math.min(1, dt * 7);
+    if (!view.drag){ const k2 = Math.min(1, dt * 0.5); view.ty += (0 - view.ty) * k2; view.te += (0.36 - view.te) * k2; }   // 放開後慢慢回到正面
+    view.yaw += (view.ty - view.yaw) * kk; view.el += (view.te - view.el) * kk;
+    const cz = showDish ? 0.8 : 0, ly = showDish ? H * 0.25 : SUB + 0.35, yaw = view.yaw + Math.sin(t * 0.15) * 0.03;
+    cam.position.set(Math.sin(yaw) * Math.cos(view.el) * camD, ly + Math.sin(view.el) * camD, cz + Math.cos(yaw) * Math.cos(view.el) * camD);
+    cam.lookAt(0, ly, cz);
+    cam.setViewOffset(w, h, insets.right / 2, (insets.bottom - insets.top) / 2, w, h);
+    cam.updateProjectionMatrix();
+    warm.intensity = 1.25 + Math.sin(t * 1.3) * 0.05;
+    // 待命：輕輕晃動；配對時靠近
+    const a = anim;
+    if (a){ a.t = Math.max(a.t + dt, (performance.now() - a.t0) / 1000); }
+    ['m', 'f'].forEach(sx => {
+      const s = slots[sx], hd = s.holder; if (!hd) return;
+      const L = s.L, u = hd.userData;
+      hd.scale.setScalar(L);
+      let x = s.x, bob = Math.sin(t * 2.2 + u.ph) * 0.008;
+      if (a){
+        const k = Math.min(1, a.t / 0.9), e = k * k * (3 - 2 * k), back = Math.max(0, Math.min(1, (a.t - 1.9) / 0.8));
+        x = s.x + (Math.sign(-s.x) * (Math.abs(s.x) - L * 0.42 - 0.05)) * e * (1 - back);
+        if (a.t > 0.9 && a.t < 1.9) bob += Math.abs(Math.sin(a.t * 18)) * 0.025;
+      }
+      hd.position.x += (x - hd.position.x) * Math.min(1, dt * 8);
+      hd.position.y = SUB + bob;
+      hd.rotation.y = s.dir + Math.sin(t * 0.7 + u.ph) * 0.1;
+    });
+    if (a){
+      if (a.t > 0.8 && a.hearts < 6 && a.t > 0.8 + a.hearts * 0.18){ a.hearts++; addHeart(0); }
+      if (a.t > 2.0 && a.eggs < a.n && a.t > 2.0 + a.eggs * 0.32){ addEgg(a.eggs); a.eggs++; tone(900 + a.eggs * 120, 0, 0.08, 'sine', 0.03, 0.05); }
+      if (a.t > 4.2){ while (a.eggs < a.n) addEgg(a.eggs++); anim = null; }
+    }
+    for (let k = hearts.length - 1; k >= 0; k--){
+      const s = hearts[k], u = s.userData; u.t += dt;
+      s.position.y += dt * 0.5; s.position.x += u.vx * dt; s.material.opacity = Math.max(0, 1 - u.t / 1.4);
+      if (u.t > 1.4){ box.remove(s); s.material.dispose(); hearts.splice(k, 1); }
+    }
+    eggs.forEach(e => { const u = e.userData; if (u.t < 1){ u.t = Math.min(1, u.t + dt / 0.35); const s = u.t < 0.7 ? u.t / 0.7 * 1.25 : 1.25 - (u.t - 0.7) / 0.3 * 0.25; e.scale.setScalar(Math.max(0.01, s)); } });
+    if (dish.visible){ bigEgg.rotation.y += dt * 0.5; if (bigEggM) bigEggM.rotation.y += dt * 0.5; eggGlow.material.opacity = 0.55 + Math.sin(t * 3) * 0.2; }
+  }
+  return { sc, cam, decor, frame, setSlot, clearSlot, playPair, setEggN, stopAnim, setDishEgg, clearEggs, view, FEM, FEM_RY, FEM_CREDIT, slots, get busy(){ return !!anim; } };
+})();
+
+const nestEl = $('nest');
+let nestTab = 'pair', nestFrom = '', nestT = 0, nestSnap = true;
+function nestInsets(){
+  const top = $('nsTopBar').getBoundingClientRect().bottom + 4, d = $('nsDock').getBoundingClientRect();
+  const side = (innerWidth >= 900 && innerWidth > innerHeight * 1.15) || (innerWidth > innerHeight && innerHeight <= 560);
+  return side ? { top, bottom:4, right:innerWidth - d.left + 8 } : { top, bottom:innerHeight - d.top + 4, right:0 };
+}
+function nestWallet(){ $('nsWallet').innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-33.png)"></i>' + save.spores; }
+// 3D：配對頁顯示選好的兩隻；實驗室顯示培養皿上的卵
+function nestSync(){
+  if (nestTab === 'pair' && !nestSc.busy){
+    pairPick();
+    const R = save.breed.raised, m = R[pairM], f = R[pairF];
+    const big = Math.max(m ? m.mm : 0, f ? f.mm : 0) || 1, L = r => 1.35 * Math.max(0.55, r.mm / big);
+    nestSc.setSlot('m', m || null, m ? L(m) : 1); nestSc.setSlot('f', f || null, f ? L(f) : 1);
+  }
+  if (nestTab !== 'pair'){ nestSc.stopAnim(); nestSc.clearSlot('m'); nestSc.clearSlot('f'); }
+  nestSc.setDishEgg(nestTab === 'lab' ? save.breed.eggs[labEgg] || null : null);
+  nestSnap = true;
+}
+function nestLabHtml(){
+  const E = save.breed.eggs;
+  let h = '<div class="pr-intro"><b>基因實驗室</b><span>挑一顆卵放上培養皿：定序看出隱性基因、誘變照射改變數值，或把基因庫裡的等位基因剪接進去。</span></div>';
+  if (!E.length) return h + '<div class="fact">卵盒裡沒有卵。配對產卵、開箱或到飼育室領養，都可以拿到卵。</div>';
+  if (!E[labEgg]) labEgg = -1;
+  h += labEgg >= 0 ? labHtml() : '<div class="gene-lab pick">🔬 點下面一顆卵放上培養皿</div>';
+  h += '<div class="eggs ns-eggs">' + E.map((e, n) => { const s = specByCode(e.code);
+    return '<button type="button" data-egg="' + n + '" class="' + (n === labEgg ? 'on' : '') + '" aria-pressed="' + (n === labEgg) + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code)
+      + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + (e.seq ? ' <em class="egg-dna">DNA</em>' : '') + '</button>'; }).join('') + '</div>';
+  return h;
+}
+function renderNest(){
+  if (nestEl.hidden) return;
+  const tabs = [['pair', '💞 配對', pairsReady() ? pairCount() + ' 組可配' : ''], ['lab', '🔬 實驗室', save.breed.eggs.length ? '卵 ' + save.breed.eggs.length : ''], ['dex', '🧬 圖鑑', GENE_DEX.filter(d => geneBank().dex[d[0]]).length + '/' + GENE_DEX.length]];
+  $('nsTabs').innerHTML = tabs.map(([k, t, s]) => '<button type="button" role="tab" data-ntab="' + k + '" class="' + (k === nestTab ? 'on' : '') + '" aria-selected="' + (k === nestTab) + '">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>').join('');
+  const body = $('nsBody'), st = body.scrollTop;
+  const fc = nestTab === 'pair' && nestSc.FEM[pairCode] ? '<div class="m-sub ns-credit">♀ 模型依真實母蟲照片製作（' + esc(nestSc.FEM_CREDIT[nestSc.FEM[pairCode]] || '') + '）</div>' : '';
+  body.innerHTML = nestTab === 'pair' ? pairHtml().replace('到卡冊點牠的卡「定序基因」', '到飼育室的卡冊點牠的卡「定序基因」') + fc
+    : nestTab === 'lab' ? nestLabHtml() : geneDexHtml().replace('<details class="gene-dex">', '<details class="gene-dex" open>');
+  body.scrollTop = st;
+  $('nsTitleSub').textContent = { pair:'交配箱', lab:'培養皿', dex:'基因圖鑑' }[nestTab];
+  nestWallet();
+  nestSync();
+}
+function openNest(from, tab){
+  if (pulling || quiz || coachOn || !nestEl.hidden || !pinEl.hidden || !sumoEl.hidden || !ltEl.hidden) return;
+  sfx.tap();
+  nestFrom = from || '';
+  if (from === 'room' || breedModal.classList.contains('on') || roomOn()) closeBreed();
+  if (cabOpen) setCab(false);
+  if (tab) nestTab = tab;
+  nestEl.hidden = false; nestEl.setAttribute('aria-hidden', 'false');
+  try { history.pushState({ skNest:1 }, ''); } catch (e){}
+  requestAnimationFrame(() => nestEl.classList.add('on'));
+  document.body.classList.add('sumo-on', 'nest-on');
+  $('nsLoad').hidden = false;
+  nestSc.decor().then(() => { $('nsLoad').hidden = true; });
+  nestSnap = true;
+  renderNest();
+}
+function closeNest(fromPop){
+  if (nestEl.hidden) return;
+  if (!fromPop && history.state && history.state.skNest) try { history.back(); } catch (e){}
+  nestEl.classList.remove('on'); nestEl.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('sumo-on', 'nest-on');
+  nestSc.clearSlot('m'); nestSc.clearSlot('f'); nestSc.clearEggs(); nestSc.setDishEgg(null);
+  nestEl.hidden = true;
+  renderBreedBadge();
+  resize();
+  if (nestFrom === 'room' && !fromPop) setTimeout(openBreed, 30);
+}
+function nestFrame(now, dt){
+  nestT += dt;
+  nestSc.frame(dt, nestInsets(), nestSnap, nestT);
+  nestSnap = false;
+  renderMain(nestSc.sc, nestSc.cam);
+}
+$('nsTabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-ntab]'); if (!t || t.dataset.ntab === nestTab) return;
+  sfx.tap(); nestTab = t.dataset.ntab; $('nsBody').scrollTop = 0; renderNest();
+});
+$('nsBody').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const R = save.breed.raised;
+  if (t.dataset.pkind){ if (pairCode !== t.dataset.pkind){ pairCode = t.dataset.pkind; pairM = pairF = -1; } sfx.tap(); renderNest(); }
+  else if (t.dataset.pmate != null){ const n = +t.dataset.pmate, r = R[n]; if (!r) return; if (sexOf(r) === 'm') pairM = n; else pairF = n; sfx.tap(); renderNest(); }
+  else if (t.dataset.dopair){
+    const m = R[pairM], f = R[pairF]; if (!m || !f || nestSc.busy) return;
+    const n0 = save.breed.eggs.length;
+    nestSc.playPair();                       // 先開始動畫：配對後面板會重畫，動畫期間不換掉箱子裡的兩隻
+    pairBreed(m, f);
+    const n = save.breed.eggs.length - n0;
+    nestSc.setEggN(n);
+    if (n > 0) setTimeout(() => { if (!nestEl.hidden && nestTab === 'pair') renderNest(); }, 4400);
+  }
+  else if (t.dataset.egg != null){ labEgg = +t.dataset.egg; sfx.tap(); renderNest(); }
+  else if (t.dataset.labx){ labEgg = -1; sfx.tap(); renderNest(); }
+  else if (t.dataset.lab){ labAct(t.dataset.lab); }
+  else if (t.dataset.spl){ labAct('spl', t.dataset.spl); }
+});
+// 拖曳 3D 畫面：左右轉、上下看；放開後慢慢回正
+let nsOrb = null;
+$('nsTap').addEventListener('pointerdown', e => { const v = nestSc.view; v.drag = true; nsOrb = { x:e.clientX, y:e.clientY, yaw:v.ty, el:v.te }; try { $('nsTap').setPointerCapture(e.pointerId); } catch (err){} });
+$('nsTap').addEventListener('pointermove', e => { if (!nsOrb) return; const v = nestSc.view; v.ty = Math.max(-0.65, Math.min(0.65, nsOrb.yaw - (e.clientX - nsOrb.x) * 0.008)); v.te = Math.max(0.12, Math.min(1.1, nsOrb.el + (e.clientY - nsOrb.y) * 0.006)); });
+['pointerup', 'pointercancel'].forEach(k => $('nsTap').addEventListener(k, () => { nsOrb = null; nestSc.view.drag = false; }));
+$('nsQuit').addEventListener('click', () => { if (nestSc.busy) return; sfx.tap(); closeNest(); });
+function nestKey(e){ if (e.key === 'Escape'){ e.preventDefault(); $('nsQuit').click(); } }
+window.addEventListener('popstate', () => { if (!nestEl.hidden) closeNest(true); });
+if (/[?&]nestdbg/.test(location.search)) window.__nest = { sc:nestSc, open:openNest, tab:() => nestTab };
+
 /* ── 成就 ── */
 const ACH = [
   { id:'first',   icon:'19', name:'第一次開箱',   desc:'完成第一次開箱',            reward:100,  test:() => save.pulls >= 1 },
@@ -7481,7 +7796,7 @@ function openRates(){
     + eggRow('perfect', '完美羽化') + eggRow('good', '不錯') + eggRow('miss', '沒對準')
     + '</table><p class="rt-note">卵和幼蟲放在卵盒裡（最多 ' + EGG_MAX + ' 個），滿了會換成 ' + FULL_EGG_SPORES + ' 孢子。優良卵體型 +' + Math.round(EGG_GRADES.g.bonus * 100) + '%、極品卵 +' + Math.round(EGG_GRADES.x.bonus * 100) + '% 的加成。</p>';
   $('ratesBody').innerHTML += '<div class="m-sec">個體與紀錄</div><p class="rt-note" style="margin-top:0">每隻抽到的成蟲都有自己的體長（小型～極大）。打破這一種的最大紀錄，R +' + RECORD_SPORES.R + '、SR +' + RECORD_SPORES.SR + '、SSR +' + RECORD_SPORES.SSR + ' 孢子。羽化時機越準，越容易抽到大的；最頂端的尺寸只有自己飼育才養得出來；養出破紀錄的個體，孢子獎勵加倍。</p>'
-    + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在飼育室的「配對」頁配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
+    + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在「培育室」配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
     + '<div class="m-sec">基因培養</div><p class="rt-note" style="margin-top:0">每隻個體都有一組基因，一半來自父、一半來自母。外觀基因有黑化（顯性）、紅化（隱性）、白化（隱性、稀有）、光澤（Gg 有光澤、GG 強光澤）；數值基因有體型潛力、大顎／角、體寬、力量、耐力。隱性性狀要父母都帶著才會出現。<br>定序（' + SEQ_COST + ' 孢子）可以看到隱性基因，配對前會顯示後代預測。卵盒的「🔬 實驗室」可以定序卵、誘變照射（' + MUT_COST + '）、把基因庫裡的等位基因剪接進卵（' + SPLICE_COST + '）。養出新性狀會收進基因圖鑑，每種 +' + GENE_DEX_REWARD + ' 孢子。</p>'
     + '<div class="m-sec">標本製作</div><p class="rt-note" style="margin-top:0">首頁的「標本」：選一隻收集到的甲蟲（或飼育室養大的個體）放上保麗龍板。先在右翅鞘釘主針，再把縮起來的腳、觸角、大顎拖回自然姿勢（腳尖的提示環越綠越準），點一下釘上珠針。限時 ' + PIN_TIME + ' 秒，分數看主針位置、每個部位的角度、脛節有沒有拉直，越快完成還有速度加分；沒釘的部位只算一半。S（92 分以上）+' + PIN_REWARD.S + '、A +' + PIN_REWARD.A + '、B +' + PIN_REWARD.B + '、C +' + PIN_REWARD.C + ' 孢子，每天前 ' + PIN_DAILY + ' 件有獎勵；每一種的最佳分數都會記錄下來。</p>'
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
@@ -8292,7 +8607,7 @@ function lineageHtml(r){
   let act;
   if (r.bad) act = '<div class="m-sub">羽化不全的個體不能配對。</div>';
   else if (r.used) act = '<div class="m-sub">這隻已經配對產過卵了。</div>';
-  else if (mate) act = '<button type="button" class="btn go" data-gopair="' + save.breed.raised.indexOf(r) + '">去配對 ›</button><span class="m-sub">有同種的' + (sexOf(r) === 'm' ? ' ♀ 母' : ' ♂ 公') + '可以配對</span>'
+  else if (mate) act = '<button type="button" class="btn go" data-gopair="' + save.breed.raised.indexOf(r) + '">去培育室配對 ›</button><span class="m-sub">有同種的' + (sexOf(r) === 'm' ? ' ♀ 母' : ' ♂ 公') + '可以配對</span>'
     + '<div class="m-sub">會產下 2～4 顆 F' + next + ' 的卵。F' + next + ' 最大可以長到 ' + genCap(info, next).toFixed(1) + ' mm。</div>';
   else act = '<div class="m-sub">再養出一隻' + (sexOf(r) === 'm' ? ' ♀ 母' : ' ♂ 公') + '的同種，就能配對產下一代。</div>';
   return '<div class="bcd-line"><span class="sx sx-' + sexOf(r) + '">' + SEX[sexOf(r)] + '</span><span class="gen">F' + gen + '</span><small>第 ' + gen + ' 代</small>' + (r.sh != null ? '<span class="sh-tag">✦ ' + SHINY_TINTS[r.sh][0] + '異色</span>' : '') + '</div>'
@@ -8772,13 +9087,14 @@ const roomOn = () => typeof breedRoom !== 'undefined' && breedRoom && breedRoom.
     const n = +t.dataset.box; if (save.breed.boxes[n]) return;
     breedSel = n; breedView = 'box'; const egg = save.breed.eggs.splice(dragEgg, 1)[0]; dragEgg = null; if (egg) startBox(egg.code, egg.grade, egg.si || 0, egg); }); }
 function renderBreed(){
+  if (document.body.classList.contains('nest-on')) renderNest();
   const body = $('breedBody'), b = save.breed.boxes[breedSel];
   let html = '<div class="bx-tabs">' + save.breed.boxes.map((x, n) => {
     const nd = boxNeed(x);
     return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">飼育瓶 ' + (n + 1) + '<small>'
       + (x ? esc(specByCode(x.code) ? (specByCode(x.code).short || specByCode(x.code).name) : '') + ' · ' + STAGES[x.si].short : '空') + '</small>' + (nd && nd !== 'egg' ? '<em></em>' : '') + '</button>';
   }).join('') + '<button type="button" data-view="cards" class="' + (breedView === 'cards' ? 'on' : '') + '">卡冊<small>' + save.breed.raised.length + ' 張</small></button>'
-    + '<button type="button" data-view="pair" class="' + (breedView === 'pair' ? 'on' : '') + '">配對<small>' + (pairsReady() ? pairCount() + ' 組可配' : '累代') + '</small>' + (pairsReady() ? '<em class="ok"></em>' : '') + '</button></div>';
+    + '<button type="button" data-view="pair" class="' + (breedView === 'pair' ? 'on' : '') + '">培育室<small>' + (pairsReady() ? pairCount() + ' 組可配' : '累代') + '</small>' + (pairsReady() ? '<em class="ok"></em>' : '') + '</button></div>';
   if (breedView === 'pair'){
     body.innerHTML = html + pairHtml();
     if (breed3d) breed3d.stop();
@@ -11157,7 +11473,7 @@ const makeBreedRoom = function(){
   });
   syncAmb();
   $('brCards').addEventListener('click', () => { if (busy) return; sfx.tap(); breedView = 'cards'; renderBreed(); breedModal.classList.add('on'); fitKey = ''; renderTools(); });
-  $('brPair').addEventListener('click', () => { if (busy) return; sfx.tap(); breedView = 'pair'; renderBreed(); breedModal.classList.add('on'); fitKey = ''; renderTools(); });
+  $('brPair').addEventListener('click', () => { if (busy) return; openNest('room', 'pair'); });
   $('brClose').addEventListener('click', () => { if (busy) return; closeBreed(); });
   function placeEgg(n){
     focus(n); renderBreed(); breedModal.classList.add('on'); breedModal.setAttribute('aria-hidden', 'false'); fitKey = ''; renderTools();
@@ -11177,11 +11493,12 @@ breedModal.addEventListener('click', e => {
   if (t.dataset.view === 'cards'){
     breedView = 'cards'; breedPeek = 0; sfx.tap(); renderBreed();
   } else if (t.dataset.view === 'pair'){
-    breedView = 'pair'; breedPeek = 0; sfx.tap(); renderBreed();
+    if (breedView === 'pair') breedView = 'cards';
+    openNest('room', 'pair');
   } else if (t.dataset.gopair != null){
     const r = save.breed.raised[+t.dataset.gopair]; if (!r) return;
     pairCode = r.code; if (sexOf(r) === 'm') pairM = +t.dataset.gopair; else pairF = +t.dataset.gopair;
-    breedView = 'pair'; sfx.tap(); renderBreed(); breedModal.querySelector('.sheet') && (breedModal.querySelector('.sheet').scrollTop = 0);
+    openNest('room', 'pair');
   } else if (t.dataset.pkind){
     if (pairCode !== t.dataset.pkind){ pairCode = t.dataset.pkind; pairM = pairF = -1; } sfx.tap(); renderBreed();
   } else if (t.dataset.pmate != null){
@@ -11609,6 +11926,7 @@ function tick(now){
   if (!sumoEl.hidden){ sumoFrame(now, dt); requestAnimationFrame(tick); return; }
   if (!pinEl.hidden){ pinFrame(now, dt); requestAnimationFrame(tick); return; }
   if (!ltEl.hidden){ ltFrame(now, dt); requestAnimationFrame(tick); return; }
+  if (!nestEl.hidden){ nestFrame(now, dt); requestAnimationFrame(tick); return; }
   if (!dragging){
     view.theta += view.vTheta;
     view.phi = clampPhi(view.phi + view.vPhi);
