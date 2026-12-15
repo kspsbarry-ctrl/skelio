@@ -36,7 +36,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
     '熱帶森林地表':'tropical forest floor', '秘魯':'Peru', '亞馬遜流域':'Amazon basin', '緬甸':'Myanmar', '欽邦高地':'Chin Hills', '菲律賓':'Philippines', '巴拉望島':'Palawan',
-    '燈誘採集':'Light trapping', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
+    '燈誘採集':'Light trapping', '配對':'Pair', '去配對 ›':'Go pair ›', '累代配對':'Breeding pairs', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
     '🔬 實驗室':'🔬 Lab', '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
     '西非':'West Africa', '非洲及阿拉伯半島':'Africa & Arabia', '非洲':'Africa', '熱帶地區':'tropics'
   };
@@ -7445,7 +7445,7 @@ function openRates(){
     + eggRow('perfect', '完美羽化') + eggRow('good', '不錯') + eggRow('miss', '沒對準')
     + '</table><p class="rt-note">卵和幼蟲放在卵盒裡（最多 ' + EGG_MAX + ' 個），滿了會換成 ' + FULL_EGG_SPORES + ' 孢子。優良卵體型 +' + Math.round(EGG_GRADES.g.bonus * 100) + '%、極品卵 +' + Math.round(EGG_GRADES.x.bonus * 100) + '% 的加成。</p>';
   $('ratesBody').innerHTML += '<div class="m-sec">個體與紀錄</div><p class="rt-note" style="margin-top:0">每隻抽到的成蟲都有自己的體長（小型～極大）。打破這一種的最大紀錄，R +' + RECORD_SPORES.R + '、SR +' + RECORD_SPORES.SR + '、SSR +' + RECORD_SPORES.SSR + ' 孢子。羽化時機越準，越容易抽到大的；最頂端的尺寸只有自己飼育才養得出來；養出破紀錄的個體，孢子獎勵加倍。</p>'
-    + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在卡冊裡配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
+    + '<div class="m-sec">累代飼育</div><p class="rt-note" style="margin-top:0">養到出土的成蟲有公有母。同種的一公一母可以在飼育室的「配對」頁配對，產下 2～4 顆下一代的卵（F2、F3…）。每多一代，體型上限 +2.5%（到 F7 為止）；父母越大，卵越優良。</p>'
     + '<div class="m-sec">基因培養</div><p class="rt-note" style="margin-top:0">每隻個體都有一組基因，一半來自父、一半來自母。外觀基因有黑化（顯性）、紅化（隱性）、白化（隱性、稀有）、光澤（Gg 有光澤、GG 強光澤）；數值基因有體型潛力、大顎／角、體寬、力量、耐力。隱性性狀要父母都帶著才會出現。<br>定序（' + SEQ_COST + ' 孢子）可以看到隱性基因，配對前會顯示後代預測。卵盒的「🔬 實驗室」可以定序卵、誘變照射（' + MUT_COST + '）、把基因庫裡的等位基因剪接進卵（' + SPLICE_COST + '）。養出新性狀會收進基因圖鑑，每種 +' + GENE_DEX_REWARD + ' 孢子。</p>'
     + '<div class="m-sec">標本製作</div><p class="rt-note" style="margin-top:0">首頁的「整姿」：選一隻收集到的甲蟲（或飼育室養大的個體）放上保麗龍板。先在右翅鞘釘主針，再把縮起來的腳、觸角、大顎拖回自然姿勢（腳尖的提示環越綠越準），點一下釘上珠針。限時 ' + PIN_TIME + ' 秒，分數看主針位置、每個部位的角度、脛節有沒有拉直，越快完成還有速度加分；沒釘的部位只算一半。S（92 分以上）+' + PIN_REWARD.S + '、A +' + PIN_REWARD.A + '、B +' + PIN_REWARD.B + '、C +' + PIN_REWARD.C + ' 孢子，每天前 ' + PIN_DAILY + ' 件有獎勵；每一種的最佳分數都會記錄下來。</p>'
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
@@ -8005,6 +8005,7 @@ function eggBadge(){
   return (nE ? '卵' + nE : '') + (nE && nL ? ' ' : '') + (nL ? '幼' + nL : '');
 }
 function renderBreedBadge(){
+  { const d = document.getElementById('brPairDot'); if (d) d.hidden = !pairsReady(); }
   rollPests();
   const need = breedNeeds(), el = $('breedCount'), busy = save.breed.boxes.filter(Boolean).length;
   el.classList.toggle('alert', !!need && need !== 'egg');
@@ -8242,6 +8243,7 @@ function sexOf(r){
   if (!r.sex){ let x = 0; const s = r.code + '|' + r.mm + '|' + r.date + '|' + (r.days || 0); for (let k = 0; k < s.length; k++) x = (x * 31 + s.charCodeAt(k)) | 0; r.sex = (x >>> 3) % 2 ? 'm' : 'f'; persist(); }
   return r.sex;
 }
+function pairCount(){ const c = {}; save.breed.raised.forEach(r => { if (!r.used && !r.bad){ const k = c[r.code] || (c[r.code] = {}); k[sexOf(r)] = 1; } }); return Object.values(c).filter(k => k.m && k.f).length; }
 function pairsReady(){ return save.breed.raised.some(r => !r.used && !r.bad && mateFor(r)); }
 const SEX = { m:'♂ 公', f:'♀ 母' };
 function mateFor(r){
@@ -8254,16 +8256,16 @@ function lineageHtml(r){
   let act;
   if (r.bad) act = '<div class="m-sub">羽化不全的個體不能配對。</div>';
   else if (r.used) act = '<div class="m-sub">這隻已經配對產過卵了。</div>';
-  else if (mate) act = crossHtml(r, mate) + '<button type="button" class="btn go" data-pair="' + save.breed.raised.indexOf(r) + '">和 ' + (mate.sex === 'f' ? '♀' : '♂') + ' ' + mate.mm.toFixed(1) + ' mm 配對產卵 → F' + next + '</button>'
+  else if (mate) act = '<button type="button" class="btn go" data-gopair="' + save.breed.raised.indexOf(r) + '">去配對 ›</button><span class="m-sub">有同種的' + (sexOf(r) === 'm' ? ' ♀ 母' : ' ♂ 公') + '可以配對</span>'
     + '<div class="m-sub">會產下 2～4 顆 F' + next + ' 的卵。F' + next + ' 最大可以長到 ' + genCap(info, next).toFixed(1) + ' mm。</div>';
   else act = '<div class="m-sub">再養出一隻' + (sexOf(r) === 'm' ? ' ♀ 母' : ' ♂ 公') + '的同種，就能配對產下一代。</div>';
   return '<div class="bcd-line"><span class="sx sx-' + sexOf(r) + '">' + SEX[sexOf(r)] + '</span><span class="gen">F' + gen + '</span><small>第 ' + gen + ' 代</small>' + (r.sh != null ? '<span class="sh-tag">✦ ' + SHINY_TINTS[r.sh][0] + '異色</span>' : '') + '</div>'
     + (r.sh != null && !r.used && !r.bad ? '<div class="m-sub">異色會遺傳：配對產下的卵有 30% 帶著牠的顏色（兩隻都是異色 55%）。</div>' : '')
     + (r.par ? '<div class="bcd-ped"><span>血統</span>♂ 父 <b>' + r.par[0].toFixed(1) + '</b> mm　×　♀ 母 <b>' + r.par[1].toFixed(1) + '</b> mm' + (r.mm > Math.max(r.par[0], r.par[1]) ? '<em>超越父母</em>' : '') + '</div>' : '') + act;
 }
-function pairBreed(r){
-  const mate = mateFor(r);
-  if (!mate || r.used || r.bad) return;
+function pairBreed(r, pick){
+  const mate = pick || mateFor(r);
+  if (!mate || r.used || r.bad || mate.used || mate.bad || mate.code !== r.code || sexOf(mate) === sexOf(r)) return;
   const room = EGG_MAX - save.breed.eggs.length;
   if (room <= 0){ sfx.wrong(); toast('卵盒滿了（' + EGG_MAX + ' 個），先把一些卵放進飼育瓶', 2600); return; }
   const info = breedInfo(specByCode(r.code)), frac = x => Math.max(0, Math.min(1.2, (x.mm - info.min) / (info.max - info.min)));
@@ -8284,6 +8286,49 @@ function pairBreed(r){
   persist(); sfx.up();
   toast('配對成功！產下 ' + n + ' 顆 F' + gen + ' 的卵' + (shEggs ? '，其中 ' + shEggs + ' 顆帶著異色血統 ✦' : '') + '，放進卵盒了', 3200);
   renderBreed(); renderBreedBadge();
+}
+/* ── 配對頁：獨立的一頁，選種類 → 挑一隻 ♂、一隻 ♀ → 看後代預測 → 配對 ── */
+let pairCode = '', pairM = -1, pairF = -1;
+const pairable = r => !r.used && !r.bad;
+function pairPick(){
+  const R = save.breed.raised, kinds = {};
+  R.forEach(r => { if (!pairable(r)) return; const k = kinds[r.code] || (kinds[r.code] = { m:0, f:0 }); k[sexOf(r)]++; });
+  const codes = Object.keys(kinds).sort((a, b) => (Math.min(kinds[b].m, kinds[b].f) > 0) - (Math.min(kinds[a].m, kinds[a].f) > 0));
+  if (!kinds[pairCode]) pairCode = codes[0] || '';
+  const best = sx => R.filter(r => r.code === pairCode && pairable(r) && sexOf(r) === sx).sort((a, b) => b.mm - a.mm)[0];
+  const ok = (n, sx) => { const r = R[n]; return r && r.code === pairCode && pairable(r) && sexOf(r) === sx; };
+  if (!ok(pairM, 'm')){ const b = best('m'); pairM = b ? R.indexOf(b) : -1; }
+  if (!ok(pairF, 'f')){ const b = best('f'); pairF = b ? R.indexOf(b) : -1; }
+  return { kinds, codes };
+}
+function pairHtml(){
+  const R = save.breed.raised, { kinds, codes } = pairPick();
+  let h = '<div class="pr-intro"><b>累代配對</b><span>挑同種的一隻 ♂ 公、一隻 ♀ 母（都要是從卵養到出土的成蟲），產下 2～4 顆下一代的卵。父母越大，卵越好；外觀基因一半來自父、一半來自母。</span></div>';
+  if (!codes.length){
+    const used = R.filter(r => r.used).length;
+    return h + '<div class="fact">還沒有可以配對的成蟲。<br>把卵養到出土，就會得到有公有母的成蟲；同種的一公一母就能在這裡配對。' + (used ? '<br><small>（已經配對過的 ' + used + ' 隻不能再配）</small>' : '') + '</div>';
+  }
+  h += '<div class="pr-kinds">' + codes.map(c => { const sp = specByCode(c), k = kinds[c], ready = k.m && k.f;
+    return '<button type="button" data-pkind="' + c + '" class="' + (c === pairCode ? 'on' : '') + (ready ? ' ready' : '') + '"><b>' + esc(sp ? sp.short || sp.name : c) + '</b><small>♂ ' + k.m + ' · ♀ ' + k.f + '</small></button>'; }).join('') + '</div>';
+  const row = (sx, sel) => {
+    const list = R.map((r, n) => ({ r, n })).filter(x => x.r.code === pairCode && pairable(x.r) && sexOf(x.r) === sx).sort((a, b) => b.r.mm - a.r.mm);
+    if (!list.length) return '<div class="pr-none">還沒有 ' + SEX[sx] + '<small>再養出一隻同種的' + (sx === 'm' ? '公' : '母') + '就能配對</small></div>';
+    return list.map(({ r, n }) => { const tags = phenoOf(genome(r)).tags;
+      return '<button type="button" data-pmate="' + n + '" class="pr-mate sx-' + sx + (n === sel ? ' on' : '') + '" aria-pressed="' + (n === sel) + '"><b>' + r.mm.toFixed(1) + '<i>mm</i></b><span>F' + (r.gen || 1) + (r.sh != null ? ' · ✦' + SHINY_TINTS[r.sh][0] : '') + (r.seq ? ' · 🧬已定序' : '') + '</span>' + (tags.length ? '<em>' + tags.map(esc).join('・') + '</em>' : '') + '</button>'; }).join('');
+  };
+  h += '<div class="pr-cols"><div class="pr-col"><div class="pr-h sx-m">♂ 父</div>' + row('m', pairM) + '</div><div class="pr-x">×</div><div class="pr-col"><div class="pr-h sx-f">♀ 母</div>' + row('f', pairF) + '</div></div>';
+  const m = R[pairM], f = R[pairF];
+  if (m && f){
+    const info = breedInfo(specByCode(pairCode)), next = Math.max(m.gen || 1, f.gen || 1) + 1;
+    const frac = x => Math.max(0, Math.min(1.2, (x.mm - info.min) / (info.max - info.min))), avg = (frac(m) + frac(f)) / 2;
+    const grade = avg + 0.125 > 0.95 ? '極品卵為主' : avg + 0.125 > 0.7 ? '優良卵為主' : '普通卵為主';
+    const sh = [m.sh, f.sh].filter(t => t != null).length;
+    h += crossHtml(m, f)
+      + '<div class="pr-sum"><span>下一代 <b>F' + next + '</b></span><span>最大可長到 <b>' + genCap(info, next).toFixed(1) + '</b> mm</span><span>' + grade + '</span>' + (sh ? '<span>異色遺傳 <b>' + (sh > 1 ? 55 : 30) + '%</b></span>' : '') + '</div>'
+      + (!m.seq || !f.seq ? '<div class="m-sub">想知道牠們帶了哪些隱性基因？到卡冊點牠的卡「定序基因」。</div>' : '')
+      + '<div class="pr-go"><button type="button" class="btn go" data-dopair="1">配對產卵（卵盒還能放 ' + Math.max(0, EGG_MAX - save.breed.eggs.length) + ' 顆）</button></div>';
+  }
+  return h;
 }
 function cardsHtml(){
   const nm = x => x.s.spec ? x.s.spec.name : x.r.code;
@@ -8696,7 +8741,13 @@ function renderBreed(){
     const nd = boxNeed(x);
     return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">飼育瓶 ' + (n + 1) + '<small>'
       + (x ? esc(specByCode(x.code) ? (specByCode(x.code).short || specByCode(x.code).name) : '') + ' · ' + STAGES[x.si].short : '空') + '</small>' + (nd && nd !== 'egg' ? '<em></em>' : '') + '</button>';
-  }).join('') + '<button type="button" data-view="cards" class="' + (breedView === 'cards' ? 'on' : '') + '">卡冊<small>' + save.breed.raised.length + ' 張</small></button></div>';
+  }).join('') + '<button type="button" data-view="cards" class="' + (breedView === 'cards' ? 'on' : '') + '">卡冊<small>' + save.breed.raised.length + ' 張</small></button>'
+    + '<button type="button" data-view="pair" class="' + (breedView === 'pair' ? 'on' : '') + '">配對<small>' + (pairsReady() ? pairCount() + ' 組可配' : '累代') + '</small>' + (pairsReady() ? '<em class="ok"></em>' : '') + '</button></div>';
+  if (breedView === 'pair'){
+    body.innerHTML = html + pairHtml();
+    if (breed3d) breed3d.stop();
+    return;
+  }
   if (breedView === 'cards'){
     body.innerHTML = html + cardsHtml();
     if (breed3d) breed3d.stop();
@@ -11070,6 +11121,7 @@ const makeBreedRoom = function(){
   });
   syncAmb();
   $('brCards').addEventListener('click', () => { if (busy) return; sfx.tap(); breedView = 'cards'; renderBreed(); breedModal.classList.add('on'); fitKey = ''; renderTools(); });
+  $('brPair').addEventListener('click', () => { if (busy) return; sfx.tap(); breedView = 'pair'; renderBreed(); breedModal.classList.add('on'); fitKey = ''; renderTools(); });
   $('brClose').addEventListener('click', () => { if (busy) return; closeBreed(); });
   function placeEgg(n){
     focus(n); renderBreed(); breedModal.classList.add('on'); breedModal.setAttribute('aria-hidden', 'false'); fitKey = ''; renderTools();
@@ -11088,6 +11140,20 @@ breedModal.addEventListener('click', e => {
   const b = save.breed.boxes[breedSel];
   if (t.dataset.view === 'cards'){
     breedView = 'cards'; breedPeek = 0; sfx.tap(); renderBreed();
+  } else if (t.dataset.view === 'pair'){
+    breedView = 'pair'; breedPeek = 0; sfx.tap(); renderBreed();
+  } else if (t.dataset.gopair != null){
+    const r = save.breed.raised[+t.dataset.gopair]; if (!r) return;
+    pairCode = r.code; if (sexOf(r) === 'm') pairM = +t.dataset.gopair; else pairF = +t.dataset.gopair;
+    breedView = 'pair'; sfx.tap(); renderBreed(); breedModal.querySelector('.sheet') && (breedModal.querySelector('.sheet').scrollTop = 0);
+  } else if (t.dataset.pkind){
+    if (pairCode !== t.dataset.pkind){ pairCode = t.dataset.pkind; pairM = pairF = -1; } sfx.tap(); renderBreed();
+  } else if (t.dataset.pmate != null){
+    const n = +t.dataset.pmate, r = save.breed.raised[n]; if (!r) return;
+    if (sexOf(r) === 'm') pairM = n; else pairF = n; sfx.tap(); renderBreed();
+  } else if (t.dataset.dopair){
+    const m = save.breed.raised[pairM], f = save.breed.raised[pairF];
+    if (m && f) pairBreed(m, f);
   } else if (t.dataset.esort){
     eggSort = t.dataset.esort; sfx.tap(); renderBreed();
   } else if (t.dataset.stack){
