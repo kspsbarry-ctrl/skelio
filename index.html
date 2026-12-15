@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.css?v=20261230c">
+<link rel="stylesheet" href="game.css?v=20261230d">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -343,7 +343,7 @@
   <div class="sm-load" id="ltLoad" hidden><i></i>架設燈具中…</div>
   <div class="sm-dock lt-dock" id="ltDockPick">
     <div class="sm-label">夜間燈誘採集<small id="ltDaily"></small></div>
-    <p class="sm-rule">白布前點亮燈，甲蟲會被吸引飛來、停在布上。<b>點一下</b>甲蟲用網子撈起來，連續撈到有連擊加成！小心別撈到<b>飛蛾</b>（連擊中斷）和<b>虎頭蜂</b>（被螫扣 3 秒）。偶爾會飛來閃閃發亮的<b>金色甲蟲</b>。</p>
+    <p class="sm-rule">白布前點亮燈，甲蟲會被吸引飛來、停在布上。<b>點一下</b>甲蟲用網子撈起來，連續撈到有連擊加成！綠色的<b>小金龜</b>也是甲蟲，可以撈（分數少一點）。小心別撈到<b>飛蛾、蟬、螽斯</b>（連擊中斷）和<b>虎頭蜂</b>（被螫扣 3 秒）。偶爾會飛來閃閃發亮的<b>金色甲蟲</b>。</p>
     <div class="sm-go"><button class="btn go" id="ltStart" type="button">點燈開始</button></div>
   </div>
   <div class="sm-end pn-end lt-end" id="ltEnd" hidden>
@@ -477,6 +477,6 @@
   </div>
 </div>
 
-<script defer src="game.js?v=20261230c"></script>
+<script defer src="game.js?v=20261230d"></script>
 </body>
 </html>
