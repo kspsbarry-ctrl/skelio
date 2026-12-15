@@ -242,18 +242,29 @@ let masterVol = 0.8, masterGain = null;
 try { const v = parseFloat(localStorage.getItem('skelio.vol')); if (v >= 0 && v <= 1) masterVol = v; } catch (e){}
 // 輸出鏈：所有聲音 → 總音量 → 壓縮限幅（大聲時不破音）→ 喇叭；另有一條共用的殘響（房間的空間感）
 let revIn = null;
-function makeIR(sec, decay){   // 合成殘響：兩聲道的雜訊，越後面越小聲、越悶
-  const sr = actx.sampleRate, n = Math.floor(sr * sec), b = actx.createBuffer(2, n, sr);
-  for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let lp = 0;
-    for (let k = 0; k < n; k++){ const t = k / n, cut = 0.9 - t * 0.75; lp += (Math.random() * 2 - 1 - lp) * cut; d[k] = lp * Math.pow(1 - t, decay) * (k < sr * 0.012 ? k / (sr * 0.012) : 1); } }
-  return b;
+// 分段合成殘響：每次只做一小段，做完再交給 cb，不會一次卡住畫面
+function makeIRLater(sec, decay, cb){
+  const sr = actx.sampleRate, n = Math.floor(sr * sec), b = actx.createBuffer(2, n, sr), fade = sr * 0.012, lp = [0, 0], STEP = 24576;
+  let k0 = 0;
+  const run = () => {
+    const end = Math.min(n, k0 + STEP);
+    for (let c = 0; c < 2; c++){ const d = b.getChannelData(c); let l = lp[c];
+      for (let j = k0; j < end; j += 128){
+        const j1 = Math.min(end, j + 128), e0 = Math.pow(1 - j / n, decay), e1 = Math.pow(1 - j1 / n, decay);
+        for (let k = j; k < j1; k++){ const t = k / n, cut = 0.9 - t * 0.75; l += (Math.random() * 2 - 1 - l) * cut; d[k] = l * (e0 + (e1 - e0) * (k - j) / 128) * (k < fade ? k / fade : 1); }
+      }
+      lp[c] = l; }
+    k0 = end;
+    if (k0 < n) setTimeout(run, 16); else { try { cb(b); } catch (e){} }
+  };
+  setTimeout(run, 40);
 }
 function audioOut(){
   if (!masterGain || masterGain._c !== actx){
     masterGain = actx.createGain(); masterGain._c = actx; masterGain.gain.value = masterVol;
     const lim = actx.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 6; lim.attack.value = 0.004; lim.release.value = 0.25;
     masterGain.connect(lim); lim.connect(actx.destination);
-    try { const cv = actx.createConvolver(); cv.buffer = makeIR(2.6, 3.2); revIn = actx.createGain(); const ret = actx.createGain(); ret.gain.value = 0.55; revIn.connect(cv); cv.connect(ret); ret.connect(masterGain); } catch (e){ revIn = null; }
+    try { const cv = actx.createConvolver(); makeIRLater(2.6, 3.2, b => { cv.buffer = b; }); revIn = actx.createGain(); const ret = actx.createGain(); ret.gain.value = 0.55; revIn.connect(cv); cv.connect(ret); ret.connect(masterGain); } catch (e){ revIn = null; }
   }
   return masterGain;
 }
@@ -459,7 +470,7 @@ const bgm = {
     this.verb = actx.createGain(); const r = revSend(); if (r) this.verb.connect(r);
     // 空靈用的大廳殘響（5 秒多的尾巴）＋慢的回音，聲音像飄在很大的空間裡
     this.hall = actx.createGain();
-    try { const cv = actx.createConvolver(); cv.buffer = makeIR(5.5, 1.9); const ret = actx.createGain(); ret.gain.value = 0.9; this.hall.connect(cv); cv.connect(ret); ret.connect(this.bus);
+    try { const cv = actx.createConvolver(); makeIRLater(5.5, 1.9, b => { cv.buffer = b; }); const ret = actx.createGain(); ret.gain.value = 0.9; this.hall.connect(cv); cv.connect(ret); ret.connect(this.bus);
       const d2 = actx.createDelay(2), f2 = actx.createGain(), w2 = actx.createGain(), lp2 = actx.createBiquadFilter(); d2.delayTime.value = 0.82; f2.gain.value = 0.42; w2.gain.value = 0.35; lp2.type = 'lowpass'; lp2.frequency.value = 2800;
       this.hall.connect(d2); d2.connect(lp2); lp2.connect(f2); f2.connect(d2); lp2.connect(w2); w2.connect(cv); } catch (e){}
     const dl = actx.createDelay(1), fb = actx.createGain(), wet = actx.createGain();
@@ -772,6 +783,10 @@ function bugLayer(obj){ if (obj) obj.traverse(x => x.layers.set(PIXEL.bug ? 0 : 
 
 /* ── 場景 ── */
 const stage = document.getElementById('stage');
+// 關掉 three.js 每個新材質的著色器錯誤檢查：檢查會逼瀏覽器當場等著色器編譯完（換標本、開新畫面時卡 0.1～0.5 秒）；網址加 ?glcheck 可以打開除錯
+{ const WR = THREE.WebGLRenderer, chk = /[?&]glcheck/.test(location.search);
+  THREE.WebGLRenderer = function(p){ const r = new WR(p); r.debug.checkShaderErrors = chk; return r; };
+  THREE.WebGLRenderer.prototype = WR.prototype; }
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
@@ -790,6 +805,7 @@ setTimeout(() => { let n = 0, t0 = 0;
   requestAnimationFrame(f); }, 9000);
 bugHooks.push(() => { renderer.setPixelRatio(mainRatio()); bugLayer(current); resize(); });
 renderer.outputEncoding = THREE.sRGBEncoding;
+if (/[?&]perfdbg/.test(location.search)) window.__r = renderer;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 // 透明背景，讓網頁的主視覺圖樣透出來
@@ -869,9 +885,12 @@ const PROP_ALL = ['ped2','leaves','rocks','shrooms','acorns','branch','diglog','
   'rock1','palm','bamboo','bracket','rosette','creek','buttress','lamp','cabinet','backpack'];
 // 飼育室的裝備模型不擋開場：首頁載好之後，閒下來再慢慢下載（進飼育室時多半已經好了）
 const PROP_LATER = ['g_books','g_radio','g_lens','g_mist','g_hygro','g_plants','g_feed'];
-const propLoad = { done:0, total:PROP_ALL.length, ready:false };
-setTimeout(() => { Promise.all(PROP_ALL.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true;
+// 開場只等首頁看得到的（展台、四周小東西、背景樹、展台造景）；開箱、相撲、飼育室、探險插圖用的等開場收起後再下載，開場快將近一半
+const PROP_HOME = ['ped2','leaves','rocks','shrooms','acorns','branch','tree_a','tree_b','fern','fernstump','arenalog','rock1','palm','bamboo','bracket','rosette'];
+const propLoad = { done:0, total:PROP_HOME.length, ready:false };
+setTimeout(() => { Promise.all(PROP_HOME.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true;
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  setTimeout(() => Promise.all(PROP_ALL.filter(n => !PROP_HOME.includes(n)).map(n => loadProp(n).catch(() => {}))), 1500);
   setTimeout(() => PROP_LATER.reduce((p, n) => p.then(() => new Promise(r => idle(() => loadProp(n).catch(() => {}).then(r)))), Promise.resolve()), 4000); }); }, 0);
 function loadProp(name){
   if (!propCache[name]) propCache[name] = propsGo.then(() => new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=2', g => {
@@ -3292,8 +3311,34 @@ const diorama = (function(){
     const t = now / 1000;
     sway.forEach(s => { if (s.o.parent) s.o.rotation.z = s.o.userData.base + Math.sin(t * s.speed + s.ph) * s.amp; });
   }
-  return { set, tick, has:code => !!BUILD[code] };
+  // 先在背景蓋好（換到這隻時就不用當場建）
+  function prep(code){
+    if (code && !BUILD[code] && ({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]) BUILD[code] = BUILD[({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]];
+    if (!code || !BUILD[code]) return null;
+    try { const g = cache[code] || (cache[code] = BUILD[code]()); if (!g.userData.fit){ g.userData.fit = 1; fitAll(g); } return g; } catch (e){ return null; }
+  }
+  return { set, tick, prep, has:code => !!BUILD[code] };
 })();
+// 預熱：閒下來時把下一隻／上一隻的模型和造景先送去編譯著色器，換過去時才不會卡一下
+const warmed = new WeakSet();
+const warmRT = new THREE.WebGLRenderTarget(16, 16); warmRT.texture.encoding = THREE.sRGBEncoding;
+function warmGL(j){
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 300));
+  idle(() => {
+    if (j === active) return;
+    const c = cache[j], g = c && c.entry ? c.entry.group : null, d = diorama.prep(keyOf(specimens[j]));
+    if ((!g || warmed.has(g)) && (!d || warmed.has(d))) return;
+    const w = new THREE.Group();
+    const parts = [g, d].filter(o => o && !o.parent);
+    if (!parts.length) return;
+    // 畫一次到 16×16 的看不見畫布：著色器編譯好、貼圖也先上傳到顯示卡（大貼圖第一次上傳在手機上很花時間）
+    parts.forEach(o => w.add(o)); w.visible = true; scene.add(w);
+    const prev = renderer.getRenderTarget();
+    try { renderer.compile(scene, camera); renderer.setRenderTarget(warmRT); renderer.render(scene, camera); } catch (e){}
+    renderer.setRenderTarget(prev);
+    parts.forEach(o => { w.remove(o); warmed.add(o); }); scene.remove(w);
+  }, { timeout:3000 });
+}
 
 let firstShow = true;
 function show(i, opts){
@@ -3340,7 +3385,7 @@ function show(i, opts){
     // 手機或省流量模式：不預載 2 MB 以上的大模型，免得跟玩家正在做的事搶網路
     const lean = matchMedia('(pointer:coarse)').matches || (navigator.connection && navigator.connection.saveData);
     // 剛打開網頁時也先不預載大模型：玩家還沒切換，不必一開就多抓 2 MB
-    const warm = (j, light) => { if ((lean || light) && packedModel[specimens[j].model]) return; ensure(j).catch(() => {}); };
+    const warm = (j, light) => { if ((lean || light) && packedModel[specimens[j].model]){ setTimeout(() => warmGL(j), 2500); return; } ensure(j).then(() => setTimeout(() => warmGL(j), 400)).catch(() => {}); };
     const warmNext = light => { if (active !== i) return; warm((i + 1) % N, light); warm((i - 1 + N) % N, light); };
     if (firstShow){ firstShow = false; setTimeout(() => warmNext(true), 1500); } else warmNext();
     trimCache();
@@ -11660,7 +11705,7 @@ function bootFinish(){
   if (booted) return;
   booted = true;
   const f = $('bootFill'); if (f) f.style.width = '100%';
-  setTimeout(makeExArt, 1200);   // 探險畫面的小插圖先拍好，打開時就有
+  setTimeout(() => (window.requestIdleCallback || (f => f()))(makeExArt, { timeout:6000 }), 6000);   // 探險畫面的小插圖等閒下來再拍好（會另開一個 3D 畫面，開場時做會卡）
   $('boot').classList.add('off'); actLog('bootoff'); homeT4 = Math.max(homeT4, performance.now() + HOME_FIRST_MS);
   setTimeout(() => {
     if (!save.tutorial && !save.pulls){ save.newsSeen = NEWS_VER; runCoach(dailyCheckIn); }
