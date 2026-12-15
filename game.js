@@ -7309,13 +7309,13 @@ const nestSc = (function(){
   // ♀ 的模型：用各品種真正母蟲的照片（iNaturalist、倫敦自然史博物館，CC 授權）交給 Tripo AI 做成 3D。
   // 找不到可靠母蟲照片的品種（巨顎叉角、戰神大兜、兔子、傑森暴龍、巨人柱）先用原本的模型
   const FEM = { '1000':'1000', '1601':'1601', JBF:'1601', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
-  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Albert Kang · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "Dewald du Plessis · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "possum11 · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Kym Dragonfly · CC BY-NC"};
+  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Shou Saito · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "Dewald du Plessis · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "possum11 · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Kym Dragonfly · CC BY-NC"};
   const FEM_RY = {};   // 各模型的頭朝向（弧度，讓頭轉到 +X）
   function loadFemale(code){
-    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=1', g => {
+    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=2', g => {
       const o = g.scene, b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
       o.position.set(-c.x, -b.min.y, -c.z);
-      o.traverse(m => { if (m.isMesh){ m.material.roughness = Math.min(m.material.roughness, 0.55); } });
+      o.traverse(m => { if (m.isMesh){ m.material.roughness = 0.72; m.material.envMapIntensity = 0.6; } });
       const w = new THREE.Group(); w.add(o); w.rotation.y = FEM_RY[code] || 0;
       const outer = new THREE.Group(); outer.add(w);
       outer.userData.dims = { x:sz.x, y:sz.y, z:sz.z };   // 轉過之後，長軸由下面判斷
@@ -7327,7 +7327,7 @@ const nestSc = (function(){
   const slots = { m:{ x:-0.82, dir:0, holder:null, model:null, key:'', tok:0, L:1 }, f:{ x:0.82, dir:Math.PI, holder:null, model:null, key:'', tok:0, L:1 } };
   function clearSlot(sx){
     const s = slots[sx]; s.tok++; s.key = '';
-    if (s.holder){ box.remove(s.holder); dispose(s.model); s.holder = s.model = null; }
+    if (s.holder){ box.remove(s.holder); dispose(s.model); s.holder = s.model = s.rig = null; }
   }
   function setSlot(sx, r, L){
     const s = slots[sx], key = r ? save.breed.raised.indexOf(r) + '|' + r.code + '|' + (r.sh != null ? r.sh : '') : '';
@@ -7344,15 +7344,19 @@ const nestSc = (function(){
       if (r.sh != null) setShiny(g, SHINY_TINTS[r.sh][1]);
       if (!g.userData.fem) g.rotation.y = d.x >= d.z ? 0 : Math.PI / 2;   // 頭朝 +X
       g.scale.multiplyScalar(1 / Math.max(d.x, d.z));
+      // 自動加骨架：走路時腳會一步一步划、觸角會晃（跟展示缸同一套）
+      let rig = null;
+      if (!window.__noRig){ rig = rigBeetle(g); if (rig){ const f = rig.fwd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y); if (f.x < 0) g.rotation.y += Math.PI; } }
       const h = new THREE.Group(); h.add(g); h.rotation.y = s.dir; h.position.set(s.x, SUB, 0.25);
-      h.userData = { ph:Math.random() * 6 };
-      box.add(h); s.holder = h; s.model = g;
+      h.userData = { ph:Math.random() * 6, x:s.x, z:0.25, a:s.dir, tx:s.x, tz:0.25, wait:rnd(0.6, 2.5), sp:rnd(0.16, 0.24) };
+      box.add(h); s.holder = h; s.model = g; s.rig = rig;
     }).catch(() => {});
   }
-  let anim = null;   // 配對動畫
-  function playPair(){ anim = { t:0, t0:performance.now(), n:0, eggs:0, hearts:0 }; clearEggs(); }
-  function setEggN(n){ if (!anim) return; anim.n = n; if (!n) anim = null; }
-  function stopAnim(){ anim = null; hearts.forEach(h => { box.remove(h); h.material.dispose(); }); hearts.length = 0; }
+  // 配對後卵直接冒出來（不演交配動作）
+  function layEggs(n){ clearEggs(); for (let i = 0; i < n; i++) setTimeout(() => { addEgg(i); tone(900 + i * 120, 0, 0.08, 'sine', 0.03, 0.05); }, 200 + i * 260); }
+  function stopAnim(){ hearts.forEach(h => { box.remove(h); h.material.dispose(); }); hearts.length = 0; }
+  // 箱子裡能走的範圍（避開後面的苔蘚、樹皮、落葉床和前面的果凍、餵食盤）
+  const WX = W / 2 - 0.3, WZ0 = -0.42, WZ1 = 0.62;
   // 視角：拖曳 3D 畫面可以左右轉、上下看
   const view = { yaw:0, el:0.36, ty:0, te:0.36, drag:false };
   let camD = 8;
@@ -7373,28 +7377,32 @@ const nestSc = (function(){
     cam.setViewOffset(w, h, insets.right / 2, (insets.bottom - insets.top) / 2, w, h);
     cam.updateProjectionMatrix();
     warm.intensity = 1.25 + Math.sin(t * 1.3) * 0.05;
-    // 待命：輕輕晃動；配對時靠近
-    const a = anim;
-    if (a){ a.t = Math.max(a.t + dt, (performance.now() - a.t0) / 1000); }
-    ['m', 'f'].forEach(sx => {
+    // 兩隻在箱子裡自己走來走去：挑一個點慢慢爬過去，停一下（觸角晃晃）再找下一個點
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ['m', 'f'].forEach((sx, n) => {
       const s = slots[sx], hd = s.holder; if (!hd) return;
-      const L = s.L, u = hd.userData;
+      const L = s.L, u = hd.userData, half = L / 2;
       hd.scale.setScalar(L);
-      let x = s.x, bob = Math.sin(t * 2.2 + u.ph) * 0.008;
-      if (a){
-        const k = Math.min(1, a.t / 0.9), e = k * k * (3 - 2 * k), back = Math.max(0, Math.min(1, (a.t - 1.9) / 0.8));
-        x = s.x + (Math.sign(-s.x) * (Math.abs(s.x) - L * 0.42 - 0.05)) * e * (1 - back);
-        if (a.t > 0.9 && a.t < 1.9) bob += Math.abs(Math.sin(a.t * 18)) * 0.025;
+      const x0 = -WX + half * 0.9, x1 = WX - half * 0.9, z0 = WZ0 + half * 0.35, z1 = Math.max(z0, WZ1 - half * 0.35);
+      const dx = u.tx - u.x, dz = u.tz - u.z, dist = Math.hypot(dx, dz);
+      if (dist > 0.04){
+        const want = Math.atan2(-dz, dx), da = ((want - u.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        const turn = Math.max(-dt * 1.5, Math.min(dt * 1.5, da)); u.a += turn;
+        const go = Math.abs(da) < 0.9, sp = u.sp * L * (reduce ? 0.5 : 1);
+        if (go){ u.x += Math.cos(u.a) * sp * dt; u.z -= Math.sin(u.a) * sp * dt; }
+        if (s.rig){ s.rig.drive(dt, t, { v:go ? sp / L : 0, w:turn / Math.max(dt, 1e-3) }); s.model.rotation.z = s.rig.roll; }
+        else s.model.position.y = Math.abs(Math.sin(t * 9 + n)) * 0.004;
+      } else {
+        if (s.rig) s.rig.drive(dt, t, { idle:true, antYaw:0.2 }); else s.model.position.y = 0;
+        if ((u.wait -= dt) <= 0){ u.tx = rnd(x0, x1); u.tz = rnd(z0, z1); u.wait = rnd(1.5, 5); }
       }
-      hd.position.x += (x - hd.position.x) * Math.min(1, dt * 8);
-      hd.position.y = SUB + bob;
-      hd.rotation.y = s.dir + Math.sin(t * 0.7 + u.ph) * 0.1;
+      // 不要互相穿過去
+      const o = slots[sx === 'm' ? 'f' : 'm'].holder;
+      if (o){ const ou = o.userData, ex = u.x - ou.x, ez = u.z - ou.z, d2 = Math.hypot(ex, ez), mn = (half + slots[sx === 'm' ? 'f' : 'm'].L / 2) * 0.75;
+        if (d2 > 1e-4 && d2 < mn){ u.x += ex / d2 * (mn - d2) * 0.5; u.z += ez / d2 * (mn - d2) * 0.5; if (!u.dodge || t - u.dodge > 1.5){ u.dodge = t; u.tx = u.x + ex / d2 * rnd(0.5, 1.0); u.tz = rnd(z0, z1); u.wait = rnd(0.5, 2); } } }   // 撞到就轉身往另一邊走
+      u.x = Math.max(x0, Math.min(x1, u.x)); u.z = Math.max(z0, Math.min(z1, u.z));
+      hd.position.set(u.x, SUB, u.z); hd.rotation.y = u.a;
     });
-    if (a){
-      if (a.t > 0.8 && a.hearts < 6 && a.t > 0.8 + a.hearts * 0.18){ a.hearts++; addHeart(0); }
-      if (a.t > 2.0 && a.eggs < a.n && a.t > 2.0 + a.eggs * 0.32){ addEgg(a.eggs); a.eggs++; tone(900 + a.eggs * 120, 0, 0.08, 'sine', 0.03, 0.05); }
-      if (a.t > 4.2){ while (a.eggs < a.n) addEgg(a.eggs++); anim = null; }
-    }
     for (let k = hearts.length - 1; k >= 0; k--){
       const s = hearts[k], u = s.userData; u.t += dt;
       s.position.y += dt * 0.5; s.position.x += u.vx * dt; s.material.opacity = Math.max(0, 1 - u.t / 1.4);
@@ -7403,7 +7411,7 @@ const nestSc = (function(){
     eggs.forEach(e => { const u = e.userData; if (u.t < 1){ u.t = Math.min(1, u.t + dt / 0.35); const s = u.t < 0.7 ? u.t / 0.7 * 1.25 : 1.25 - (u.t - 0.7) / 0.3 * 0.25; e.scale.setScalar(Math.max(0.01, s)); } });
     if (dish.visible){ bigEgg.rotation.y += dt * 0.5; if (bigEggM) bigEggM.rotation.y += dt * 0.5; eggGlow.material.opacity = 0.55 + Math.sin(t * 3) * 0.2; }
   }
-  return { sc, cam, decor, frame, setSlot, clearSlot, playPair, setEggN, stopAnim, setDishEgg, clearEggs, view, FEM, FEM_RY, FEM_CREDIT, slots, get busy(){ return !!anim; } };
+  return { sc, cam, decor, frame, setSlot, clearSlot, layEggs, stopAnim, setDishEgg, clearEggs, view, FEM, FEM_RY, FEM_CREDIT, slots, busy:false };
 })();
 
 const nestEl = $('nest');
@@ -7419,7 +7427,7 @@ function nestSync(){
   if (nestTab === 'pair' && !nestSc.busy){
     pairPick();
     const R = save.breed.raised, m = R[pairM], f = R[pairF];
-    const big = Math.max(m ? m.mm : 0, f ? f.mm : 0) || 1, L = r => 1.35 * Math.max(0.55, r.mm / big);
+    const big = Math.max(m ? m.mm : 0, f ? f.mm : 0) || 1, L = r => 1.0 * Math.max(0.55, r.mm / big);   // 小一點，箱子裡才有空間走動
     nestSc.setSlot('m', m || null, m ? L(m) : 1); nestSc.setSlot('f', f || null, f ? L(f) : 1);
   }
   if (nestTab !== 'pair'){ nestSc.stopAnim(); nestSc.clearSlot('m'); nestSc.clearSlot('f'); }
@@ -7493,13 +7501,10 @@ $('nsBody').addEventListener('click', e => {
   if (t.dataset.pkind){ if (pairCode !== t.dataset.pkind){ pairCode = t.dataset.pkind; pairM = pairF = -1; } sfx.tap(); renderNest(); }
   else if (t.dataset.pmate != null){ const n = +t.dataset.pmate, r = R[n]; if (!r) return; if (sexOf(r) === 'm') pairM = n; else pairF = n; sfx.tap(); renderNest(); }
   else if (t.dataset.dopair){
-    const m = R[pairM], f = R[pairF]; if (!m || !f || nestSc.busy) return;
+    const m = R[pairM], f = R[pairF]; if (!m || !f) return;
     const n0 = save.breed.eggs.length;
-    nestSc.playPair();                       // 先開始動畫：配對後面板會重畫，動畫期間不換掉箱子裡的兩隻
     pairBreed(m, f);
-    const n = save.breed.eggs.length - n0;
-    nestSc.setEggN(n);
-    if (n > 0) setTimeout(() => { if (!nestEl.hidden && nestTab === 'pair') renderNest(); }, 4400);
+    nestSc.layEggs(save.breed.eggs.length - n0);
   }
   else if (t.dataset.egg != null){ labEgg = +t.dataset.egg; sfx.tap(); renderNest(); }
   else if (t.dataset.labx){ labEgg = -1; sfx.tap(); renderNest(); }
