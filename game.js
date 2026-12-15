@@ -2805,7 +2805,7 @@ const diorama = (function(){
     const rg = g.createRadialGradient(128, 128, 60, 128, 128, 124); rg.addColorStop(0, '#000'); rg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
     const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false, toneMapped:false, polygonOffset:true, polygonOffsetFactor:-2 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.0), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false, toneMapped:false, polygonOffset:true, polygonOffsetFactor:-2 }));
     m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.userData.keep = true;   // 地面貼圖放大時也不淡出
     return m;
   }
@@ -2929,8 +2929,78 @@ const diorama = (function(){
       own.forEach(x => { x.visible = false; });
       if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ visible:false });   // 本體是網格時，只藏自己，掛在上面的東西照樣顯示
       top.position.copy(sp); top.quaternion.copy(sq); top.scale.copy(ss); if (par) par.add(top);
+      // 換成 AI 模型後大小可能不一樣，再檢查一次有沒有超出木片（top 是整組造景）
+      if (top.userData.fit){ let it = w; while (it.parent && it.parent !== top) it = it.parent; if (it.parent === top) fitOne(top, it); }
     }).catch(e => console.warn('造景模型', name, e));
     return o;
+  }
+  // ── 收在木片裡：年輪木片的實際輪廓（每 10° 一個半徑，從圖片的透明邊量出來，1 = 貼齊圖片邊） ──
+  const SLAB_R = [0.98, 0.95, 0.94, 0.92, 0.9, 0.87, 0.87, 0.9, 0.93, 0.96, 1.0, 1.0, 1.0, 0.98, 0.93, 0.92, 0.92, 0.97, 0.98, 0.94, 0.88, 0.87, 0.86, 0.84, 0.84, 0.92, 0.97, 0.98, 1.0, 0.99, 0.96, 0.96, 0.96, 0.95, 0.98, 1.0];
+  if (/[?&]fitdbg/.test(location.search)) window.__fitLog = [];
+  const SC = Math.cos(-0.35), SS = Math.sin(-0.35);
+  // 回傳：這一點在木片裡佔輪廓的幾成（< 1 在裡面）
+  function slabFrac(x, z){
+    const px = x, py = -z, u = px * SC - py * SS, v = px * SS + py * SC;
+    const nu = u / (SLAB_W / 2), nv = v / (SLAB_D / 2);
+    let a = Math.atan2(-nv, nu) * 180 / Math.PI; if (a < 0) a += 360;
+    const k = a / 10, i0 = Math.floor(k) % 36, f = k - Math.floor(k);
+    return Math.hypot(nu, nv) / (SLAB_R[i0] * (1 - f) + SLAB_R[(i0 + 1) % 36] * f);
+  }
+  const _fm = new THREE.Matrix4(), _fi = new THREE.Matrix4(), _fv = new THREE.Vector3();
+  // 取樣一個物件的頂點（換算到造景自己的座標）：[x, y, z] 陣列
+  function samplePts(g, top){
+    g.updateMatrixWorld(true); _fi.copy(g.matrixWorld).invert();
+    const pts = [];
+    top.traverse(m => {
+      if (!m.isMesh || m.isInstancedMesh || !m.geometry.attributes.position) return;
+      for (let o = m; o && o !== g; o = o.parent) if (!o.visible) return;
+      if (m.material && m.material.visible === false) return;
+      const p = m.geometry.attributes.position, st = Math.max(1, Math.floor(p.count / 400));
+      const arr = p.array || (p.data && p.data.array), q = p.normalized && arr ? ({ Int8Array:127, Uint8Array:255, Int16Array:32767, Uint16Array:65535 })[arr.constructor.name] || 1 : 1;
+      _fm.multiplyMatrices(_fi, m.matrixWorld);
+      for (let k = 0; k < p.count; k += st){ _fv.set(p.getX(k) / q, p.getY(k) / q, p.getZ(k) / q).applyMatrix4(_fm); pts.push(_fv.x, _fv.y, _fv.z); }
+    });
+    return pts;
+  }
+  // 超出木片邊緣的擺設：先往中間挪（最多挪到原本距離的六成），還放不下就縮小。高處的枝葉可以稍微伸出去一點
+  const FIT_IN = 0.95, FIT_HI = 1.06;
+  function fitOne(g, top){
+    if (!top || top.userData.keep || top.isInstancedMesh) return;
+    const pts = samplePts(g, top); if (!pts.length) return;
+    const cx = top.position.x, cz = top.position.z;
+    const ok = (t, sc) => {
+      for (let k = 0; k < pts.length; k += 3){
+        const x = cx * t + (pts[k] - cx) * sc, z = cz * t + (pts[k + 2] - cz) * sc;
+        if (slabFrac(x, z) > (pts[k + 1] > 0.5 ? FIT_HI : FIT_IN)) return false;
+      }
+      return true;
+    };
+    if (ok(1, 1)) return;
+    let t = 1, sc = 1;
+    while (t > 0.6 && !ok(t, 1)) t -= 0.02;
+    if (!ok(t, 1)){ while (sc > 0.5 && !ok(t, sc)) sc -= 0.04; }
+    top.position.x = cx * t; top.position.z = cz * t;
+    if (sc < 1) top.scale.multiplyScalar(sc);
+    if (window.__fitLog) window.__fitLog.push([top.name || top.type, +t.toFixed(2), +sc.toFixed(2)]);
+  }
+  if (window.__fitLog) setTimeout(() => {   // 除錯：畫出木片輪廓
+    const pts = [];
+    for (let k = 0; k <= 360; k += 3){ const a = k * Math.PI / 180; let r = 0.5; while (slabFrac(Math.cos(a) * r, Math.sin(a) * r) < FIT_IN && r < 4) r += 0.01; pts.push(new THREE.Vector3(Math.cos(a) * r, 0.03, Math.sin(a) * r)); }
+    root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color:0xff0000, depthTest:false })));
+  }, 0);
+  function fitAll(g){
+    g.children.slice().forEach(c => {
+      if (c.isInstancedMesh){
+        // 落葉：每一片超出邊緣的往中間收
+        const o = new THREE.Object3D();
+        for (let k = 0; k < c.count; k++){
+          c.getMatrixAt(k, o.matrix); o.matrix.decompose(o.position, o.quaternion, o.scale);
+          let n = 0; while (slabFrac(o.position.x, o.position.z) > 0.93 && n++ < 40){ o.position.x *= 0.97; o.position.z *= 0.97; }
+          if (n){ o.updateMatrix(); c.setMatrixAt(k, o.matrix); }
+        }
+        c.instanceMatrix.needsUpdate = true;
+      } else fitOne(g, c);
+    });
   }
   const put = (g, o, off, r, y, rotY) => { const [x, z] = at(off, r); o.position.set(x, y || 0, z); if (rotY !== undefined) o.rotation.y = rotY; g.add(o); return o; };
 
@@ -3207,7 +3277,7 @@ const diorama = (function(){
     let next = null;
     // 造景出錯也不能擋住標本：失敗就退回只有年輪木片
     if (code && !BUILD[code] && ({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]) BUILD[code] = BUILD[({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]];   // 新種先借用相近的造景
-    if (code && BUILD[code]){ try { next = cache[code] || (cache[code] = BUILD[code]()); } catch (e){ console.warn('造景建立失敗', code, e); BUILD[code] = null; } }
+    if (code && BUILD[code]){ try { next = cache[code] || (cache[code] = BUILD[code]()); if (!next.userData.fit){ next.userData.fit = 1; fitAll(next); } } catch (e){ console.warn('造景建立失敗', code, e); BUILD[code] = null; } }
     if (next === cur) return;
     if (cur) root.remove(cur);
     cur = next;
