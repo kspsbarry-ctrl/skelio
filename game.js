@@ -840,6 +840,7 @@ const headLight = new THREE.DirectionalLight(0xfffaf0, 0);
 headLight.position.set(0.6, 0.8, 0); headLight.target.position.set(0, 0, -1);
 camera.add(headLight, headLight.target); scene.add(camera);
 
+function canvasTex(w, h, draw){ const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
 function radialTexture(stops){
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -5419,7 +5420,6 @@ const arena = (function(){
   // 打光（跟主畫面同一個開關）：從鏡頭方向補光
   const head = new THREE.DirectionalLight(0xfffaf0, 0); head.position.set(0.6, 0.8, 0); head.target.position.set(0, 0, -1);
   cam.add(head, head.target); sc.add(cam);
-  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   // 地面：一片苔蘚，邊緣淡出到網頁背景
   const moss = canvasTex(512, 512, (g, w, h) => {
@@ -6221,7 +6221,6 @@ const board = (function(){
   const fill = new THREE.DirectionalLight(0xdfe6ff, 0.45); fill.position.set(5, 6, 4); sc.add(fill);
   const back = new THREE.DirectionalLight(0xffe7c0, 0.5); back.position.set(2, 5, -7); sc.add(back);
   sc.add(new THREE.HemisphereLight(0xfffdf6, 0x6b5238, 0.45));
-  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   // 木桌
   const wood = canvasTex(512, 512, (g, w, h) => {
@@ -6786,6 +6785,29 @@ const night = (function(){
     const h = 6 + Math.random() * 7, x = (k / 15 - 0.5) * 46 + (Math.random() - 0.5) * 3, z = -10 - Math.random() * 8;
     const t = new THREE.Mesh(new THREE.ConeGeometry(1.4 + Math.random(), h, 7), treeMat); t.position.set(x, h / 2, z); sc.add(t);
   }
+  // 螢火蟲：草叢上方一閃一閃（每隻各自的節奏）
+  const ffTex = radialTexture([[0, 'rgba(235,255,150,1)'], [0.25, 'rgba(200,255,120,0.6)'], [1, 'rgba(160,255,90,0)']]);
+  const fireflies = [];
+  for (let k = 0; k < 22; k++){
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:ffTex, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, fog:false, opacity:0 }));
+    const side = k % 2 ? 1 : -1;
+    sp.userData = { x:side * (4.5 + Math.random() * 7), y:0.3 + Math.random() * 2.4, z:-4 + Math.random() * 7, ph:Math.random() * 20, sp:0.25 + Math.random() * 0.4, f:0.6 + Math.random() * 0.8 };
+    sp.scale.setScalar(0.32); sc.add(sp); fireflies.push(sp);
+  }
+  // 燈下的小飛蟲群：一大團細小的蚊蚋繞著燈亂飛
+  const MID = 70, midP = new Float32Array(MID * 3), midS = [];
+  for (let k = 0; k < MID; k++) midS.push({ a:Math.random() * 7, b:Math.random() * 7, r:0.2 + Math.random() * 1.1, sa:(Math.random() - 0.5) * 6, sb:(Math.random() - 0.5) * 5 });
+  const midG = new THREE.BufferGeometry(); midG.setAttribute('position', new THREE.BufferAttribute(midP, 3));
+  const midges = new THREE.Points(midG, new THREE.PointsMaterial({ color:0xf4eedc, size:0.035, transparent:true, opacity:0.85, depthWrite:false }));
+  midges.frustumCulled = false; sc.add(midges);
+  // 燈光照向白布的光錐
+  const beamTex = canvasTex(64, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(235,230,255,0.55)'); gr.addColorStop(1, 'rgba(235,230,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(2.6, 4.2, 28, 1, true), new THREE.MeshBasicMaterial({ map:beamTex, transparent:true, opacity:0.22, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, fog:false }));
+  beam.geometry.translate(0, -2.1, 0); beam.geometry.rotateY(Math.PI); sc.add(beam);
+  // 地面的薄霧
+  const mistTex = radialTexture([[0, 'rgba(150,170,220,0.28)'], [1, 'rgba(150,170,220,0)']]);
+  const mists = [];
+  for (let k = 0; k < 7; k++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.2), new THREE.MeshBasicMaterial({ map:mistTex, transparent:true, depthWrite:false, opacity:0.7 })); m.position.set((k - 3) * 6 + Math.random() * 2, 0.5 + Math.random() * 0.4, -3 - Math.random() * 6); m.userData.ph = Math.random() * 7; sc.add(m); mists.push(m); }
   // 白布的範圍（模型載入後量出來）
   const S = { w:7, x0:-2.9, x1:2.9, y0:1.0, y1:4.6, z:0, cy:3 };
   const decorG = new THREE.Group(); sc.add(decorG);
@@ -6825,11 +6847,22 @@ const night = (function(){
     jobs.push(propAt(decorG, 'lt_box', 1.2, -4.6, 0, 1.9, 0.35));
     jobs.push(propAt(decorG, 'lt_trunk', 2.2, 7.4, 0, -2.4, 0.4, 6));
     jobs.push(propAt(decorG, 'lt_net', 1, -5.6, 0, 0.6, 0.6, 2.6));
+    // 森林：中景的樹、樹樁、草叢和蕨類（AI 模型）
+    const dim = k => g => { if (g) g.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.material.color.multiplyScalar(k); } }); return g; };   // 夜裡的樹和草要暗一點
+    [[-13, -13, 9, 'tree_a'], [12.5, -14, 10, 'tree_b'], [-20, -16, 11, 'tree_b'], [20, -15, 10, 'tree_a'], [-7, -18, 11, 'tree_a'], [7.5, -19, 12, 'tree_b']].forEach(([x, z, h, n], k) => jobs.push(propAt(decorG, n, 0, x, 0, z, k * 1.7, h).then(dim(0.28))));
+    jobs.push(propAt(decorG, 'lt_stump', 1.6, 4.2, 0, -0.6, 0.8).then(dim(0.7)));
+    [[-3.6, 1.2, 1.1], [3.4, 1.8, 0.9], [-7.2, -1.5, 1.4], [6.6, 0.9, 1.2], [-1.8, 2.6, 0.8], [2.2, 2.9, 0.75], [9.5, -2.5, 1.5], [-10, 0.4, 1.3]].forEach(([x, z, w], k) => jobs.push(propAt(decorG, k % 3 ? 'lt_grass' : 'fern', w, x, 0, z, k * 2.3).then(dim(0.55))));
     decorP = Promise.all(jobs).then(() => {
       // 燈掛在布的上緣前面
       decorG.children.forEach(g => { if (g.userData.lamp){ g.position.set(0, 0, 0); g.children[0].position.y += lamp.position.y - 0.6 - new THREE.Box3().setFromObject(g).max.y + 0.6; g.position.z = lamp.position.z; } });
-      return Promise.all([loadProp('lt_moth1'), loadProp('lt_moth2'), loadProp('lt_hornet')]).then(([m1, m2, hn]) => {
+      const opt = n => loadProp(n).catch(() => null);
+      return Promise.all([loadProp('lt_moth1'), loadProp('lt_moth2'), loadProp('lt_hornet'), opt('lt_chafer'), opt('lt_cicada'), opt('lt_katydid'), opt('lt_mantis')]).then(([m1, m2, hn, ch, ci, ka, ma]) => {
         protos.m1 = mothProto(m1); protos.m2 = mothProto(m2); protos.h = flatProto(hn, 0.75);
+        const lay = o => { o.rotation.z = Math.PI / 2; const g = new THREE.Group(); g.add(o); return g; };   // 這兩隻模型是背朝 +x 立著的，先放倒成背朝上
+        if (ch){ protos.c = flatProto(lay(ch), 0.42); addWings(protos.c, 0.42, 0xd8f0c0); }   // 小金龜：也是甲蟲，飛的時候打開後翅
+        if (ci){ protos.ci = flatProto(lay(ci), 0.8); }
+        if (ka){ protos.k = flatProto(ka, 0.85); }
+        if (ma){ const m = fitProp(ma, 0, 0, 0.95); mantis = new THREE.Group(); mantis.add(m); sc.add(mantis); placeMantis(); }   // 螳螂守在布框角落
         for (let k = 0; k < 4; k++){ const o = (k % 2 ? protos.m1 : protos.m2).clone(); o.scale.multiplyScalar(0.8); o.userData = { a:Math.random() * 7, r:0.6 + Math.random() * 0.9, s:(1.2 + Math.random()) * (k % 2 ? 1 : -1), y:(Math.random() - 0.5) * 0.8 }; sc.add(o); ambient.push(o); }
       });
     }).catch(() => {});
@@ -6857,8 +6890,31 @@ const night = (function(){
     group.rotation.y = d.x >= d.z ? 0 : Math.PI / 2;
     group.scale.setScalar(0.95 / Math.max(d.x, d.z));
     const tilt = new THREE.Group(); tilt.add(group); tilt.rotation.x = Math.PI / 2;
-    const w = new THREE.Group(); w.add(tilt); return w;
+    const w = new THREE.Group(); w.add(tilt); addWings(w, 0.95, 0xe8d6b0); return w;
   }
+  // 甲蟲飛行時從鞘翅下面伸出來的半透明後翅（有翅脈），停下來就收起來
+  const wingTex = canvasTex(128, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.moveTo(w * 0.5, 0); g.bezierCurveTo(w * 1.02, h * 0.25, w * 0.95, h * 0.8, w * 0.55, h); g.bezierCurveTo(w * 0.2, h * 0.85, 0, h * 0.4, w * 0.5, 0); g.fill();
+    g.strokeStyle = 'rgba(70,50,30,0.75)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.5, 0); g.quadraticCurveTo(w * 0.85, h * 0.4, w * 0.62, h * 0.96); g.stroke();
+    g.lineWidth = 1.6; [[0.42, 0.5], [0.5, 0.75], [0.58, 0.9]].forEach(([a, b]) => { g.beginPath(); g.moveTo(w * 0.5, h * 0.06); g.quadraticCurveTo(w * a, h * b * 0.6, w * (a - 0.12), h * b); g.stroke(); });
+    g.lineWidth = 1; for (let k = 0; k < 5; k++){ g.beginPath(); g.moveTo(w * 0.72, h * (0.3 + k * 0.12)); g.lineTo(w * 0.4, h * (0.36 + k * 0.12)); g.stroke(); }
+  });
+  function addWings(w, L, col){
+    const tilt = w.children[0]; tilt.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(tilt.children[0]), m = new THREE.Matrix4().copy(tilt.matrixWorld).invert();
+    b.applyMatrix4(m);   // 換回 tilt 自己的座標：x 是身體長軸（頭朝 +x），y 是背
+    const mat = new THREE.MeshBasicMaterial({ map:wingTex, color:col, transparent:true, side:THREE.DoubleSide, depthWrite:false, opacity:0.9 });
+    const geo = new THREE.PlaneGeometry(L * 0.34, L * 0.72); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, L * 0.36);   // 翅根在 z=0，往側邊伸出去
+    const x0 = b.min.x + (b.max.x - b.min.x) * 0.6, y0 = b.max.y * 0.92;
+    [1, -1].forEach(sd => {
+      const piv = new THREE.Group(); piv.name = 'wing' + (sd > 0 ? 'L' : 'R'); piv.position.set(x0, y0, 0);
+      const wm = new THREE.Mesh(geo, mat); wm.rotation.y = sd > 0 ? 0.35 : Math.PI - 0.35; wm.userData.wing = 1; piv.add(wm);
+      piv.visible = false; tilt.add(piv);
+    });
+  }
+  let mantis = null;
+  function placeMantis(){ if (!mantis || !S.top) return; mantis.position.set(S.x1 + 0.2, S.top * 0.985, S.z + 0.05); mantis.rotation.y = -Math.PI / 2 - 0.5; }
   let camD = 12;
   function frame(dt, insets, snap, t){
     const w = innerWidth, h = innerHeight;
@@ -6875,6 +6931,12 @@ const night = (function(){
     // 燈光微微閃爍，飛蛾繞燈
     lamp.intensity = 2.2 + Math.sin(t * 13) * 0.06 + Math.sin(t * 3.1) * 0.08;
     glow.material.opacity = 0.85 + Math.sin(t * 9) * 0.05;
+    fireflies.forEach(f => { const u = f.userData, k = Math.sin(t * u.f + u.ph); f.material.opacity = Math.max(0, k) ** 3 * 0.95; f.position.set(u.x + Math.sin(t * u.sp + u.ph) * 0.8, u.y + Math.sin(t * u.sp * 1.3 + u.ph) * 0.35, u.z + Math.cos(t * u.sp * 0.7 + u.ph) * 0.6); });
+    for (let k = 0; k < MID; k++){ const m = midS[k]; m.a += m.sa * dt; m.b += m.sb * dt; midP[k * 3] = lamp.position.x + Math.cos(m.a) * m.r; midP[k * 3 + 1] = lamp.position.y - 0.25 + Math.sin(m.b) * m.r * 0.5; midP[k * 3 + 2] = lamp.position.z + Math.sin(m.a) * m.r * 0.6; }
+    midG.attributes.position.needsUpdate = true;
+    beam.position.copy(lamp.position); beam.rotation.x = 0.35; beam.material.opacity = 0.2 + Math.sin(t * 9) * 0.01;
+    mists.forEach(m => { m.position.x += Math.sin(t * 0.1 + m.userData.ph) * dt * 0.15; m.material.opacity = 0.55 + Math.sin(t * 0.3 + m.userData.ph) * 0.15; m.lookAt(cam.position.x, m.position.y, cam.position.z); });
+    if (mantis){ placeMantis(); mantis.children[0].rotation.y = Math.sin(t * 0.6) * 0.12; }
     ambient.forEach(o => { const u = o.userData; u.a += dt * u.s; o.position.set(lamp.position.x + Math.cos(u.a) * u.r, lamp.position.y - 0.3 + u.y + Math.sin(u.a * 2.3) * 0.25, lamp.position.z + Math.sin(u.a) * u.r * 0.6); o.rotation.y = -u.a * Math.sign(u.s); o.children[0].scale.x = 0.55 + Math.abs(Math.sin(t * 30 + u.a)) * 0.45; });
   }
   return { sc, cam, S, decor, frame, protos, beetleProto, flatProto, lamp };
@@ -6953,9 +7015,10 @@ function closeLt(fromPop){
   renderExBtn();
   resize();
 }
-const LT_KIND = { b:'甲蟲', g:'金色甲蟲', m:'飛蛾', h:'虎頭蜂' };
+const LT_KIND = { b:'甲蟲', g:'金色甲蟲', m:'飛蛾', h:'虎頭蜂', c:'小金龜', ci:'蟬', k:'螽斯' };
+const ltShadowTex = radialTexture([[0, 'rgba(0,0,0,0.55)'], [0.6, 'rgba(0,0,0,0.25)'], [1, 'rgba(0,0,0,0)']]);
 let ltBugs = [];
-function ltClearBugs(){ ltBugs.forEach(b => night.sc.remove(b.obj)); ltBugs = []; if (ltNet) ltNet.visible = false; }
+function ltClearBugs(){ ltBugs.forEach(b => { night.sc.remove(b.obj); if (b.sh){ night.sc.remove(b.sh); b.sh.material.dispose(); } }); ltBugs = []; if (ltNet) ltNet.visible = false; }
 function ltSpawn(g){
   const S = night.S, el = g.el;
   let kind = 'b';
@@ -6963,6 +7026,8 @@ function ltSpawn(g){
   if (g.gold < LT_MAXG && el > 6 && r < 0.035) kind = 'g';
   else if (r < 0.28) kind = 'm';
   else if (el > 7 && r < 0.28 + Math.min(0.14, 0.05 + el * 0.003)) kind = 'h';
+  else if (r > 0.86 && night.protos.c) kind = 'c';
+  else if (r > 0.8 && r <= 0.86) kind = night.protos.ci && Math.random() < 0.5 ? 'ci' : night.protos.k ? 'k' : 'b';
   let obj;
   if (kind === 'b' || kind === 'g'){
     const src = ltBeetles[Math.floor(Math.random() * ltBeetles.length)];
@@ -6971,7 +7036,8 @@ function ltSpawn(g){
   } else if (kind === 'm'){
     const p = Math.random() < 0.5 ? night.protos.m1 : night.protos.m2; if (!p) return;
     obj = p.clone();
-  } else { if (!night.protos.h) return; obj = night.protos.h.clone(); }
+  } else if (kind === 'c' || kind === 'ci' || kind === 'k'){ obj = night.protos[kind].clone(); obj.rotation.set(0, 0, 0); }
+  else { if (!night.protos.h) return; obj = night.protos.h.clone(); }
   // 從畫面外飛進來，停在布上的隨機位置
   const land = new THREE.Vector3();
   // 不要跟別隻停太近
@@ -6983,21 +7049,43 @@ function ltSpawn(g){
   const head = Math.random() * Math.PI * 2;
   obj.position.copy(from); obj.rotation.z = head;
   night.sc.add(obj);
+  // 影子：停在布上時投在布面
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map:ltShadowTex, transparent:true, depthWrite:false, opacity:0 }));
+  const bb = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()); sh.scale.set(Math.max(bb.x, bb.y) * 0.95, Math.max(bb.x, bb.y) * 0.75, 1); sh.renderOrder = 1; night.sc.add(sh);
+  const wl = obj.getObjectByName('wingL'), wr = obj.getObjectByName('wingR');
   const fast = Math.min(1, el / LT_TIME);
-  ltBugs.push({ kind, obj, st:'in', t:0, dur:1 + Math.random() * 0.6, from, ctrl, land, head, stay:(kind === 'h' ? 1.6 + Math.random() : kind === 'm' ? 2.2 + Math.random() * 1.4 : 2.4 + Math.random() * 1.3) * (1 - fast * 0.3) * (kind === 'g' ? 0.75 : 1), spd:0.1 + Math.random() * 0.15, ph:Math.random() * 7 });
+  ltBugs.push({ kind, obj, sh, wl, wr, st:'in', t:0, dur:1 + Math.random() * 0.6, from, ctrl, land, head, stay:(kind === 'h' ? 1.6 + Math.random() : kind === 'm' || kind === 'ci' || kind === 'k' ? 2.2 + Math.random() * 1.4 : 2.4 + Math.random() * 1.3) * (1 - fast * 0.3) * (kind === 'g' ? 0.75 : 1), spd:0.1 + Math.random() * 0.15, ph:Math.random() * 7 });
+}
+function ltWings(b, t, open){
+  if (!b.wl) return;
+  b.wo = (b.wo || 0) + ((open ? 1 : 0) - (b.wo || 0)) * Math.min(1, 0.016 * 14 + (open ? 0.1 : 0));
+  const on = b.wo > 0.05; b.wl.visible = b.wr.visible = on; if (!on) return;
+  const f = Math.sin(t * 46 + b.ph) * 0.9 * b.wo;   // 一秒拍好多下
+  b.wl.rotation.x = -0.25 - f; b.wr.rotation.x = 0.25 + f; b.wl.scale.setScalar(b.wo); b.wr.scale.setScalar(b.wo);
+}
+function ltShadow(b){
+  const sh = b.sh; if (!sh) return;
+  const o = b.obj, S = night.S, L = night.lamp.position, zs = ltZ(o.position.x, o.position.y) - 0.02, dz = Math.max(0, o.position.z - zs);
+  if (b.st === 'net' || dz > 3){ sh.material.opacity = 0; return; }
+  // 燈在上方：影子往遠離燈的方向偏，離布越遠越淡、越散
+  const ax = o.position.x - L.x, ay = o.position.y - L.y, al = Math.hypot(ax, ay) || 1;
+  sh.position.set(o.position.x + ax / al * (0.05 + dz * 0.45), o.position.y + ay / al * (0.05 + dz * 0.45), zs);
+  sh.material.opacity = Math.max(0, 1 - dz / 2.5) * 0.9 * (b.st === 'out' ? 1 - Math.min(1, b.t) : 1);
+  const k = 1 + dz * 0.5; sh.scale.z = 1; sh.userData.k = k; sh.rotation.z = o.rotation.z;
 }
 function ltBugFrame(b, dt, t){
   const o = b.obj, S = night.S;
+  ltWings(b, t, b.st === 'in' ? b.t < 0.97 : b.st === 'out');
   if (b.st === 'in'){
     b.t += dt / b.dur; const e = Math.min(1, b.t), u = 1 - e;
     o.position.set(u * u * b.from.x + 2 * u * e * b.ctrl.x + e * e * b.land.x, u * u * b.from.y + 2 * u * e * b.ctrl.y + e * e * b.land.y, u * u * b.from.z + 2 * u * e * b.ctrl.z + e * e * b.land.z);
     o.position.y += Math.sin(t * 9 + b.ph) * 0.06 * u;
     o.rotation.x = -0.6 * u; o.rotation.z = b.head + Math.sin(t * 5 + b.ph) * 0.3 * u;
-    if (b.kind === 'm' || b.kind === 'h') o.children[0].scale.x = 0.55 + Math.abs(Math.sin(t * 34 + b.ph)) * 0.45 * (u > 0.02 ? 1 : 0);
+    if (b.kind === 'm' || b.kind === 'h' || b.kind === 'ci' || b.kind === 'k') o.children[0].scale.x = 0.55 + Math.abs(Math.sin(t * 34 + b.ph)) * 0.45 * (u > 0.02 ? 1 : 0);
     if (e >= 1){ b.st = 'land'; b.t = 0; o.rotation.x = 0; if (o.children[0].scale.x < 1) o.children[0].scale.x = b.kind === 'm' ? 0.95 : 1; }
   } else if (b.st === 'land'){
     b.t += dt;
-    if (b.kind !== 'm'){
+    if (b.kind !== 'm' && b.kind !== 'ci'){
       // 在布上慢慢爬，偶爾轉向
       if (Math.random() < dt * 0.6) b.head += (Math.random() - 0.5) * 1.6;
       const vx = Math.cos(b.head), vy = Math.sin(b.head);
@@ -7013,7 +7101,7 @@ function ltBugFrame(b, dt, t){
     b.t += dt / 0.8; const e = Math.min(1, b.t);
     o.position.lerpVectors(b.from, b.land, e * e);
     o.rotation.x = -0.7 * e;
-    if (o.children[0]) o.children[0].scale.x = b.kind === 'm' || b.kind === 'h' ? 0.55 + Math.abs(Math.sin(t * 34 + b.ph)) * 0.45 : 1;
+    if (o.children[0]) o.children[0].scale.x = b.kind === 'm' || b.kind === 'h' || b.kind === 'ci' || b.kind === 'k' ? 0.55 + Math.abs(Math.sin(t * 34 + b.ph)) * 0.45 : 1;
     if (e >= 1) b.dead = true;
   } else if (b.st === 'net'){
     // 被網子撈走：跟著網子縮小
@@ -7094,8 +7182,8 @@ function ltFrame(now, dt){
     g.chirp -= dt; if (g.chirp <= 0){ g.chirp = 0.9 + Math.random() * 1.6; for (let k = 0; k < 3; k++) tone(4300 + Math.random() * 200, k * 0.07, 0.04, 'sine', 0.006, 0.05); }
     if (left <= 0) ltFinish();
   }
-  ltBugs.forEach(b => ltBugFrame(b, dt, ltT));
-  for (let k = ltBugs.length - 1; k >= 0; k--) if (ltBugs[k].dead){ night.sc.remove(ltBugs[k].obj); ltBugs.splice(k, 1); }
+  ltBugs.forEach(b => { ltBugFrame(b, dt, ltT); ltShadow(b); });
+  for (let k = ltBugs.length - 1; k >= 0; k--) if (ltBugs[k].dead){ const b = ltBugs[k]; night.sc.remove(b.obj); if (b.sh){ night.sc.remove(b.sh); b.sh.material.dispose(); } ltBugs.splice(k, 1); }
   ltNetFrame(dt);
   night.frame(dt, ltInsets(), ltSnap, ltT);
   ltSnap = false;
@@ -7120,7 +7208,17 @@ function ltDown(e){
     return;
   }
   ltSwing(best.obj.position);
-  if (best.kind === 'b' || best.kind === 'g'){
+  if (best.kind === 'c'){
+    // 小金龜：也是甲蟲，分數少一點，連擊不斷
+    best.st = 'net'; best.t = 0; best.land = best.obj.position.clone();
+    g.combo++; g.maxC = Math.max(g.maxC, g.combo); g.chafer = (g.chafer || 0) + 1;
+    const pts = Math.round(4 * (1 + Math.min(10, g.combo - 1) * 0.1)); g.score += pts;
+    tone(1500, 0, 0.06, 'triangle', 0.03, 0.06); ltPop(x, y, '小金龜 +' + pts);
+  } else if (best.kind === 'ci' || best.kind === 'k'){
+    ltFlyOff(best); g.moth++;
+    ltPop(x, y, (best.kind === 'ci' ? '是蟬…' : '是螽斯…') + (g.combo >= 2 ? '連擊中斷' : ''), 'bad');
+    g.combo = 0; sfx.wrong();
+  } else if (best.kind === 'b' || best.kind === 'g'){
     best.st = 'net'; best.t = 0; best.land = best.obj.position.clone();
     g.combo++; g.maxC = Math.max(g.maxC, g.combo); g.n++;
     const mult = 1 + Math.min(10, g.combo - 1) * 0.1, pts = Math.round((best.kind === 'g' ? 60 : 10) * mult);
@@ -7173,7 +7271,7 @@ function ltFinish(){
   $('ltRes').innerHTML = '<i class="pn-stamp g' + gr + '">' + gr + '</i>'
     + '<b class="pn-nm">今晚的收穫</b>'
     + '<div class="pn-score"><b>' + g.score + '</b><span>分</span></div>'
-    + '<div class="pn-rows"><span>甲蟲 <b>' + g.n + '</b></span>' + (g.gold ? '<span>金色 <b>' + g.gold + '</b></span>' : '') + '<span>最高連擊 <b>' + g.maxC + '</b></span>' + (g.moth ? '<span>飛蛾 <b>' + g.moth + '</b></span>' : '') + (g.sting ? '<span>被螫 <b>' + g.sting + '</b></span>' : '') + '</div>'
+    + '<div class="pn-rows"><span>甲蟲 <b>' + g.n + '</b></span>' + (g.gold ? '<span>金色 <b>' + g.gold + '</b></span>' : '') + '<span>最高連擊 <b>' + g.maxC + '</b></span>' + (g.chafer ? '<span>小金龜 <b>' + g.chafer + '</b></span>' : '') + (g.moth ? '<span>撈錯 <b>' + g.moth + '</b></span>' : '') + (g.sting ? '<span>被螫 <b>' + g.sting + '</b></span>' : '') + '</div>'
     + (names ? '<div class="pn-rows lt-names">' + names + '</div>' : '')
     + '<div class="pn-rec">' + (isNew ? (prev ? '★ 新紀錄！（原本 ' + prev + '）' : '★ 第一次燈誘') : '最高紀錄 ' + prev) + '</div>'
     + (eggTxt ? '<div class="pn-rw">' + eggTxt + '</div>' : '')
@@ -7216,7 +7314,6 @@ const nestSc = (function(){
   const fill = new THREE.DirectionalLight(0xd8e4ff, 0.3); fill.position.set(5, 4, 3); sc.add(fill);
   sc.add(new THREE.HemisphereLight(0xfff2de, 0x3a2818, 0.5));
   const warm = new THREE.PointLight(0xffa860, 1.3, 9, 1.6); warm.position.set(2.3, 2.6, -0.4); sc.add(warm);   // 保溫燈
-  const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   // 木桌、後面的牆和一塊溫暖的光暈
   const wood = canvasTex(512, 512, (g, w, h) => {
