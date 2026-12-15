@@ -32,12 +32,12 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '未收集':'Not owned', '尚未發現':'Not found yet', '？？？':'???', '今天的勝場獎勵拿完了':'No more win rewards today', '平手':'Draw', '判定勝！':'Win on points!', '推下去了！':'Pushed off!', '被推下去了…':'Pushed off…', '判定輸了':'Lost on points',
     '繼續撥開泥土':'Keep brushing the soil', '看到蛹室了':'Pupal chamber in sight', '快挖開了！':'Almost there!', '標本埋在土裡':'The specimen is buried',
     '成蟲展示缸 ›':'Display tank ›', '展示缸':'tank', '前往成蟲展示缸':'Go to display tank', '放果凍':'Add jelly', '今天餵過了':'Fed today', '‹ 回層架':'‹ Shelf', '牆面顏色':'Wall colour', '買過的可以隨時換':'switch any time once bought', '使用中':'In use', '換上':'Use', '鼠尾草綠':'Sage', '奶茶米':'Latte', '霧藍':'Mist blue', '乾燥玫瑰':'Dusty rose', '深林':'Forest', '產地':'Origin', '持有':'Owned', '等級':'Rarity', '收藏':'Level', '學名':'Latin', '已滿級':'Max level', '體長與產地':'size & origin', '標本介紹':'specimen notes', '金框圖鑑卡':'gold card', '滿級光效':'max-level glow',
-    '再抽到會換成孢子':'duplicates turn into spores', '未收集':'Not owned', '拖曳移位':'drag to move', '貼兩下歸位':'double-tap to reset', '點兩下歸位':'double-tap to reset',
+    '再抽到會換成孢子':'duplicates turn into spores', '拖曳移位':'drag to move', '貼兩下歸位':'double-tap to reset', '點兩下歸位':'double-tap to reset',
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
     '熱帶森林地表':'tropical forest floor', '秘魯':'Peru', '亞馬遜流域':'Amazon basin', '緬甸':'Myanmar', '欽邦高地':'Chin Hills', '菲律賓':'Philippines', '巴拉望島':'Palawan',
     '燈誘採集':'Light trapping', '配對':'Pair', '去培育室配對 ›':'Pair in the nursery ›', '培育室':'Nursery', '交配箱':'Mating case', '培養皿':'Petri dish', '基因圖鑑':'Gene dex', '基因實驗室':'Gene lab', '💞 配對':'💞 Pair', '🔬 實驗室':'🔬 Lab', '🧬 圖鑑':'🧬 Dex', '布置培育室中…':'Setting up the nursery…', '累代配對':'Breeding pairs', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '俯視':'Top view', '標本':'Specimen', '標本台':'Pinning board', '開始製作':'Start pinning', '製作中':'Pinning', '斜看':'Angled', '拖曳空白的地方可以轉動視角，從各個角度看甲蟲。':'Drag an empty spot to turn the view and see the beetle from every side.', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
-    '🔬 實驗室':'🔬 Lab', '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
+    '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
     '西非':'West Africa', '非洲及阿拉伯半島':'Africa & Arabia', '非洲':'Africa', '熱帶地區':'tropics'
   };
   const RX = [
@@ -797,11 +797,15 @@ renderer.setPixelRatio(mainRatio());
 const renderPx = pixelPass(renderer), renderMix = pixelPass(renderer, { px:'auto', crisp:true });
 const renderMain = (s, c) => (PIXEL.bug ? renderPx : renderMix)(s, c);
 pixelHooks.push(() => { renderer.setPixelRatio(mainRatio()); resize(); });
-// 開場後量 4 秒的畫面更新速度：平均低於每秒 22 張，就自動降低解析度（只會降一次）
-setTimeout(() => { let n = 0, t0 = 0;
-  const f = t => { if (document.hidden){ n = 0; t0 = 0; requestAnimationFrame(f); return; } if (!t0) t0 = t; n++;
-    if (t - t0 < 4000) return requestAnimationFrame(f);
-    if (n / ((t - t0) / 1000) < 22 && !lowPerf && !/[?&]perf=hi/.test(location.search)){ lowPerf = true; renderer.setPixelRatio(mainRatio()); resize(); } };
+// 一直量畫面更新速度（每 4 秒一段）：不管在首頁還是相撲、燈誘、培育室，連續兩段平均低於每秒 22 張，就自動降低解析度（只會降一次）
+setTimeout(() => { let n = 0, t0 = 0, slow = 0;
+  const f = t => {
+    if (lowPerf || /[?&]perf=hi/.test(location.search)) return;
+    if (document.hidden){ n = 0; t0 = 0; requestAnimationFrame(f); return; }
+    if (!t0) t0 = t; n++;
+    if (t - t0 >= 4000){ slow = n / ((t - t0) / 1000) < 22 ? slow + 1 : 0; n = 0; t0 = t;
+      if (slow >= (booted ? 2 : 1)){ lowPerf = true; renderer.setPixelRatio(mainRatio()); resize(); return; } }
+    requestAnimationFrame(f); };
   requestAnimationFrame(f); }, 9000);
 bugHooks.push(() => { renderer.setPixelRatio(mainRatio()); bugLayer(current); resize(); });
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -881,6 +885,8 @@ slabLayer(0, solidCutout(new THREE.MeshBasicMaterial({ map:ringTex, alphaTest:0.
 /* ── 樹樁展台與周圍的小東西（AI 產生的 3D 模型，assets/props/） ── */
 const propCache = {};
 const propsGo = Promise.resolve();
+// 首頁用不到的造景（挖掘、相撲、飼育室…）等首頁的造景載完才開始下載，不跟開場搶網路
+let propsHomeOpen; const propsHome = new Promise(r => { propsHomeOpen = r; });
 // 開場時把所有造景模型一次載好（加載畫面的進度條跟著跑），之後切換畫面就不會再等
 const PROP_ALL = ['ped2','leaves','rocks','shrooms','acorns','branch','diglog','fernstump','mound','root','trophy','arenalog','eggwood','jelly','potplant','sack','board','flags','fern','tree_a','tree_b',
   'rock1','palm','bamboo','bracket','rosette','creek','buttress','lamp','cabinet','backpack'];
@@ -889,12 +895,12 @@ const PROP_LATER = ['g_books','g_radio','g_lens','g_mist','g_hygro','g_plants','
 // 開場只等首頁看得到的（展台、四周小東西、背景樹、展台造景）；開箱、相撲、飼育室、探險插圖用的等開場收起後再下載，開場快將近一半
 const PROP_HOME = ['ped2','leaves','rocks','shrooms','acorns','branch','tree_a','tree_b','fern','fernstump','arenalog','rock1','palm','bamboo','bracket','rosette'];
 const propLoad = { done:0, total:PROP_HOME.length, ready:false };
-setTimeout(() => { Promise.all(PROP_HOME.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true;
+setTimeout(() => { Promise.all(PROP_HOME.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true; propsHomeOpen();
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
   setTimeout(() => Promise.all(PROP_ALL.filter(n => !PROP_HOME.includes(n)).map(n => loadProp(n).catch(() => {}))), 1500);
   setTimeout(() => PROP_LATER.reduce((p, n) => p.then(() => new Promise(r => idle(() => loadProp(n).catch(() => {}).then(r)))), Promise.resolve()), 4000); }); }, 0);
 function loadProp(name){
-  if (!propCache[name]) propCache[name] = propsGo.then(() => new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=2', g => {
+  if (!propCache[name]) propCache[name] = (PROP_HOME.includes(name) ? propsGo : propsHome).then(() => new Promise((res, rej) => gltfLoader.load('assets/props/' + name + '.glb?v=2', g => {
     g.scene.traverse(o => { if (o.isMesh){ o.material.roughness = 0.9; o.material.metalness = 0; if (o.material.map) o.material.map.anisotropy = 2; } });
     res(g.scene);
   }, undefined, rej)));
@@ -3027,21 +3033,6 @@ const diorama = (function(){
   const put = (g, o, off, r, y, rotY) => { const [x, z] = at(off, r); o.position.set(x, y || 0, z); if (rotY !== undefined) o.rotation.y = rotY; g.add(o); return o; };
 
   const BUILD = {
-    // 巨扁：東南亞低地林。住在闊葉樹的朽木裡，成蟲聚在流樹液的樹幹上
-    'JBF'(){
-      const g = new THREE.Group();
-      g.add(ground('#3a2a1c', ['#5a4028', '#2a1d12', '#6a5030'], ['#1a120a', '#a07a4a', '#7a5a30']));
-      const st = stump(0.38, 0.6, 0x4e3a28, 0xc89a62); put(g, st, -0.35, 1.75, 0);
-      // 樹液：從切口往下流、亮亮的琥珀色
-      const sapMat = new THREE.MeshStandardMaterial({ color:lin(0xd08a20), roughness:0.05, metalness:0.2, emissive:lin(0x6a3a00), emissiveIntensity:0.3 });
-      [[0.1, 0.35], [0.9, 0.28], [-0.7, 0.22]].forEach(([a, len]) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, len, 6), sapMat); d.position.set(Math.cos(a) * 0.4, 0.6 - len / 2, Math.sin(a) * 0.4); st.add(d); });
-      put(g, moss(0.16, 0x6a8a34), -0.35, 1.75, 0.6);
-      put(g, bracket(0.14, 0xe0c890), -0.1, 1.45, 0.32, BACK + Math.PI);
-      const lg = log(1.1, 0.13, 0x5a4330, 0xb08a5a); lg.rotation.y = 0.6 + 0.9; put(g, lg, 0.95, 1.55, 0.1);
-      g.add(litter(70, [0x6b4a2b, 0x8a6644, 0x4a321c, 0xa08050], k => { const a = rnd(0, 6.28), r = rnd(1.0, 1.75); return [Math.sin(a) * r, 0.01, Math.cos(a) * r]; }));
-      put(g, fern(0.42, 0x5a8f32, 6), 1.6, 1.5, 0);
-      return g;
-    },
     // 澳洲彩虹鍬形蟲：昆士蘭熱帶雨林。潮濕的朽木、小水窪、鳥巢蕨
     '1100'(){
       const g = new THREE.Group();
@@ -7016,6 +7007,7 @@ function closeLt(fromPop){
   resize();
 }
 const LT_KIND = { b:'甲蟲', g:'金色甲蟲', m:'飛蛾', h:'虎頭蜂', c:'小金龜', ci:'蟬', k:'螽斯' };
+const ltShadowGeo = new THREE.PlaneGeometry(1, 1);
 const ltShadowTex = radialTexture([[0, 'rgba(0,0,0,0.55)'], [0.6, 'rgba(0,0,0,0.25)'], [1, 'rgba(0,0,0,0)']]);
 let ltBugs = [];
 function ltClearBugs(){ ltBugs.forEach(b => { night.sc.remove(b.obj); if (b.sh){ night.sc.remove(b.sh); b.sh.material.dispose(); } }); ltBugs = []; if (ltNet) ltNet.visible = false; }
@@ -7050,7 +7042,7 @@ function ltSpawn(g){
   obj.position.copy(from); obj.rotation.z = head;
   night.sc.add(obj);
   // 影子：停在布上時投在布面
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map:ltShadowTex, transparent:true, depthWrite:false, opacity:0 }));
+  const sh = new THREE.Mesh(ltShadowGeo, new THREE.MeshBasicMaterial({ map:ltShadowTex, transparent:true, depthWrite:false, opacity:0 }));
   const bb = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()); sh.scale.set(Math.max(bb.x, bb.y) * 0.95, Math.max(bb.x, bb.y) * 0.75, 1); sh.renderOrder = 1; night.sc.add(sh);
   const wl = obj.getObjectByName('wingL'), wr = obj.getObjectByName('wingR');
   const fast = Math.min(1, el / LT_TIME);
@@ -7406,13 +7398,14 @@ const nestSc = (function(){
   // ♀ 的模型：用各品種真正母蟲的照片（iNaturalist、倫敦自然史博物館，CC 授權）交給 Tripo AI 做成 3D。
   // 找不到可靠母蟲照片的品種（巨顎叉角、戰神大兜、兔子、傑森暴龍、巨人柱）先用原本的模型
   const FEM = { '1000':'1000', '1601':'1601', JBF:'1601', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
-  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Shou Saito · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "Dewald du Plessis · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "possum11 · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Kym Dragonfly · CC BY-NC"};
+  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Shou Saito · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Kym Dragonfly · CC BY-NC"};
   const FEM_RY = {};   // 各模型的頭朝向（弧度，讓頭轉到 +X）
+  const FEM_MAT = { '1100':{ c:0.85, m:0.5, r:0.32 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
   function loadFemale(code){
-    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=2', g => {
+    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=4', g => {
       const o = g.scene, b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
       o.position.set(-c.x, -b.min.y, -c.z);
-      o.traverse(m => { if (m.isMesh){ m.material.roughness = 0.72; m.material.envMapIntensity = 0.6; } });
+      o.traverse(m => { if (m.isMesh){ m.material.roughness = 0.72; m.material.envMapIntensity = 0.6; const k = FEM_MAT[FEM[code]]; if (k){ m.material.color.multiplyScalar(k.c); m.material.metalness = k.m; m.material.roughness = k.r; m.material.envMapIntensity = 1; } } });
       const w = new THREE.Group(); w.add(o); w.rotation.y = FEM_RY[code] || 0;
       const outer = new THREE.Group(); outer.add(w);
       outer.userData.dims = { x:sz.x, y:sz.y, z:sz.z };   // 轉過之後，長軸由下面判斷
@@ -12228,7 +12221,7 @@ let bootLast = performance.now();
 function bootDone(){ bootModel = bootModel || !!current || booted; }
 function bootFinish(){
   if (booted) return;
-  booted = true;
+  booted = true; propsHomeOpen();
   const f = $('bootFill'); if (f) f.style.width = '100%';
   setTimeout(() => (window.requestIdleCallback || (f => f()))(makeExArt, { timeout:6000 }), 6000);   // 探險畫面的小插圖等閒下來再拍好（會另開一個 3D 畫面，開場時做會卡）
   $('boot').classList.add('off'); actLog('bootoff'); homeT4 = Math.max(homeT4, performance.now() + HOME_FIRST_MS);
