@@ -5365,6 +5365,7 @@ const arena = (function(){
     .forEach(([n, w, x, z, ry, h]) => propAt(sc, n, w, x, 0, z, ry, h));
   // 木頭：樹皮（直條紋 + 苔蘚斑）＋兩端的年輪
   const LOG_L = 11, LOG_R = 0.8, LOG_Y = LOG_R * 0.92, TOP = LOG_Y + LOG_R;
+  let sumoLogAI = null;
   const bark = canvasTex(256, 512, (g, w, h) => {
     g.fillStyle = '#7a4e2a'; g.fillRect(0, 0, w, h);
     for (let k = 0; k < 70; k++){ g.fillStyle = 'rgba(' + (34 + Math.random() * 30 | 0) + ',' + (20 + Math.random() * 14 | 0) + ',8,' + rnd(0.3, 0.7).toFixed(2) + ')'; g.fillRect(rnd(0, w), 0, rnd(2, 8), h); }
@@ -5375,13 +5376,14 @@ const arena = (function(){
   bark.wrapS = bark.wrapT = THREE.RepeatWrapping; bark.repeat.set(2, 1);
   const log = new THREE.Mesh(new THREE.CylinderGeometry(LOG_R, LOG_R * 1.05, LOG_L, 30, 1, true), new THREE.MeshStandardMaterial({ map:bark, roughness:0.95 }));
   log.rotation.z = Math.PI / 2; log.position.y = LOG_Y; sc.add(log);
+  const logParts = [log];   // 程式畫的木頭和細節：AI 模型載入後藏起來（載入前、或載入失敗時就用這組）
   const rings = canvasTex(256, 256, (g, w) => {
     g.fillStyle = '#d8b07a'; g.fillRect(0, 0, w, w);
     for (let r = w / 2; r > 4; r -= rnd(5, 11)){ g.strokeStyle = 'rgba(140,92,48,' + rnd(0.35, 0.7).toFixed(2) + ')'; g.lineWidth = rnd(1, 2.5); g.beginPath(); g.ellipse(w / 2 + rnd(-2, 2), w / 2 + rnd(-2, 2), r, r * rnd(0.94, 1), 0, 0, Math.PI * 2); g.stroke(); }
     g.strokeStyle = '#6a4222'; g.lineWidth = 14; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 7, 0, Math.PI * 2); g.stroke();   // 樹皮的邊
   });
   const capMat = new THREE.MeshStandardMaterial({ map:rings, roughness:0.9 });
-  [-1, 1].forEach(s => { const cap = new THREE.Mesh(new THREE.CircleGeometry(LOG_R * (s < 0 ? 1 : 1.05), 30), capMat); cap.position.set(s * LOG_L / 2, LOG_Y, 0); cap.rotation.y = s * Math.PI / 2; sc.add(cap); });
+  [-1, 1].forEach(s => { const cap = new THREE.Mesh(new THREE.CircleGeometry(LOG_R * (s < 0 ? 1 : 1.05), 30), capMat); cap.position.set(s * LOG_L / 2, LOG_Y, 0); cap.rotation.y = s * Math.PI / 2; sc.add(cap); logParts.push(cap); });
   {
     // 木頭的細節：樹瘤、側面的層孔菌、兩側的苔蘚團、斷枝殘根（都不放在頂上，甲蟲才不會踩到）
     const knotM = new THREE.MeshStandardMaterial({ color:lin(0x5e3a1e), roughness:1, flatShading:true });
@@ -5389,7 +5391,7 @@ const arena = (function(){
     const mossM = new THREE.MeshStandardMaterial({ color:lin(0x6a9a3a), roughness:1, flatShading:true });
     const sideAt = (x, ang, out) => new THREE.Vector3(x, LOG_Y + Math.cos(ang) * LOG_R * out, Math.sin(ang) * LOG_R * out);
     [[-3.6, 1.2], [1.4, 1.5], [3.9, -1.3], [-1.2, -1.6], [4.8, 1.9]].forEach(([x, a]) => {
-      const k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), knotM); k.position.copy(sideAt(x, a, 0.98)); k.scale.set(1.3, 1, 0.8); sc.add(k);
+      const k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), knotM); k.position.copy(sideAt(x, a, 0.98)); k.scale.set(1.3, 1, 0.8); sc.add(k); logParts.push(k);
     });
     [[-4.2, 1.75, 0.26], [-3.85, 1.95, 0.18], [2.6, 2.05, 0.22], [0.4, -1.9, 0.24], [0.75, -2.05, 0.16]].forEach(([x, a, r], k) => {
       const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, r * 0.22, 14, 1, false, 0, Math.PI), fungM[k % 2]);
@@ -5399,14 +5401,39 @@ const arena = (function(){
       const g = new THREE.SphereGeometry(1, 10, 5), p = g.attributes.position;
       for (let k = 0; k < p.count; k++){ const X = p.getX(k), Y = p.getY(k), Z = p.getZ(k), n = 1 + 0.2 * Math.sin(X * 6 + Z * 4); p.setXYZ(k, X * n, Y * n, Z * n); }
       g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mossM); m.position.copy(sideAt(x, a, 0.92)); m.scale.set(sz, sz * 0.45, sz * 0.35); m.rotation.x = a; sc.add(m);
+      const m = new THREE.Mesh(g, mossM); m.position.copy(sideAt(x, a, 0.92)); m.scale.set(sz, sz * 0.45, sz * 0.35); m.rotation.x = a; sc.add(m); logParts.push(m);
     });
     const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.7, 8), new THREE.MeshStandardMaterial({ map:bark, roughness:0.95 }));
-    stub.position.copy(sideAt(-0.6, -1.35, 1.05)); stub.rotation.x = -1.35; sc.add(stub);
+    stub.position.copy(sideAt(-0.6, -1.35, 1.05)); stub.rotation.x = -1.35; sc.add(stub); logParts.push(stub);
     // 木頭底下的落枝
     const twigM = new THREE.MeshStandardMaterial({ color:lin(0x6b4a2c), roughness:1 });
     [[-5.8, 1.3, 0.4], [5.2, -1.4, -0.7], [6.3, 1.1, 1.2]].forEach(([x, z, r]) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.3, 5), twigM); t.rotation.set(Math.PI / 2, 0, r); t.position.set(x, 0.04, z); sc.add(t); });
   }
+  // AI 生成的長苔蘚木頭（Tripo）：照擂台的尺寸擺放，頂面對齊 TOP，玩法的幾何完全不變
+  loadProp('s_log').then(m => {
+    const w = new THREE.Group(); w.add(m); w.updateMatrixWorld(true);
+    let b = new THREE.Box3().setFromObject(w), sz = b.getSize(new THREE.Vector3());
+    if (sz.z > sz.x){ m.rotation.y = Math.PI / 2; w.updateMatrixWorld(true); b = new THREE.Box3().setFromObject(w); sz = b.getSize(new THREE.Vector3()); }
+    const c = b.getCenter(new THREE.Vector3());
+    m.position.sub(c);   // 中心移到原點再縮放
+    w.scale.set(LOG_L * 1.02 / sz.x, LOG_R * 2.08 / sz.y, LOG_R * 2.1 / sz.z);
+    w.position.set(0, LOG_Y, 0);
+    // AI 木頭一頭粗一頭細、頂上還有苔蘚：掃描頂面（中線附近），擬合一條直線，把木頭微微轉平，再讓頂面對齊甲蟲站的高度
+    const fitTop = () => {
+      w.updateMatrixWorld(true); const v = new THREE.Vector3(), top = {};
+      w.traverse(q => { if (!q.isMesh) return; const a = q.geometry.attributes.position;
+        for (let i = 0; i < a.count; i++){ v.set(rigAttr(a, i, 0), rigAttr(a, i, 1), rigAttr(a, i, 2)).applyMatrix4(q.matrixWorld); if (Math.abs(v.z) > 0.25 || Math.abs(v.x) > LOG_L / 2 - 0.4) continue; const k = Math.round(v.x * 2); if (top[k] == null || v.y > top[k]) top[k] = v.y; } });
+      const ks = Object.keys(top).map(Number), n = ks.length; if (n < 4) return null;
+      let sx = 0, sy = 0, sxx = 0, sxy = 0; ks.forEach(k => { const x = k / 2, y = top[k]; sx += x; sy += y; sxx += x * x; sxy += x * y; });
+      const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx), mid = sy / n;
+      return { slope, mid };
+    };
+    let t = fitTop();
+    if (t){ w.rotation.z = -Math.atan(t.slope); t = fitTop(); }
+    if (t) w.position.y += TOP - 0.02 - t.mid;   // 甲蟲腳站在 TOP - 0.05；頂面略高一點點，腳會稍微陷進樹皮裡
+    sc.add(w); logParts.forEach(q => q.visible = false); sumoLogAI = w;
+    if (/[?&]sumodbg/.test(location.search)) window.__sumoLog = { w, TOP, LOG_Y };
+  }).catch(() => {});
   // 甲蟲腳下的影子
   const shadowTex = radialTexture([[0, 'rgba(25,14,4,0.55)'], [1, 'rgba(25,14,4,0)']]);
   // 撞擊時飛出的木屑
