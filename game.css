@@ -2876,3 +2876,25 @@ html body .ex-tabs button{ white-space:nowrap; letter-spacing:.02em; padding-lef
   html body .info .row{ flex-wrap:wrap; row-gap:8px; }
   html body .info .row .btn{ white-space:nowrap; }
 }
+/* ── 夜間燈誘採集 ── */
+body.lt-on{ background:#0a1022; }
+.lt-tap{ touch-action:none; cursor:crosshair; }
+.lt .sm-label{ color:var(--ink); }
+.lt-hud .lt-combo{ color:#b8562f; }
+.lt-flash{ position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, rgba(200,40,20,0) 40%, rgba(200,40,20,.55)); opacity:0; }
+.lt-flash.on{ animation:ltFlash .6s ease-out; }
+@keyframes ltFlash{ 0%{ opacity:1; } 100%{ opacity:0; } }
+.lt-pops{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.lt-pop{ position:absolute; translate:-50% -100%; font-style:normal; white-space:nowrap; font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-size:20px; color:#fff6c8; text-shadow:0 0 6px rgba(255,220,120,.8), 0 2px 3px rgba(0,0,0,.6); animation:ltPop 1.05s ease-out forwards; }
+.lt-pop.gold{ font-size:24px; color:#ffd64a; }
+.lt-pop.bad{ color:#ffb0a0; text-shadow:0 0 6px rgba(255,80,60,.7), 0 2px 3px rgba(0,0,0,.6); font-size:17px; }
+@keyframes ltPop{ 0%{ opacity:0; transform:translateY(6px) scale(.8); } 15%{ opacity:1; transform:none; } 100%{ opacity:0; transform:translateY(-46px); } }
+.lt .sm-dock .sm-go .btn{ font-size:18px; letter-spacing:.2em; padding:9px 30px 8px; }
+.lt-names{ font-size:12px; color:var(--mute); margin-top:2px; }
+.lt-card .ex-mid small{ display:block; }
+html body .ex-slot.lt-card, html body .ex-slot.lt-card.done{ background:linear-gradient(100deg, #1c2546, #2c3766); color:#eef0ff; border-color:#3c4a86; }
+html body .ex-slot.lt-card .ex-mid b{ color:#fff6d8; }
+html body .ex-slot.lt-card .ex-mid small{ color:#c7cdf0; }
+html body .ex-slot.lt-card .ico{ filter:invert(1) brightness(1.4); }
+@media (prefers-reduced-motion:reduce){ .lt-pop, .lt-flash.on{ animation-duration:.01s; } }
+.lt-hud span{ white-space:nowrap; }

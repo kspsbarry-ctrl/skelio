@@ -36,7 +36,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
     '印尼':'Indonesia', '弗洛勒斯島':'Flores', '蘇門答臘':'Sumatra', '婆羅洲':'Borneo', '東南亞':'SE Asia', '印度至菲律賓':'India to the Philippines', '南美洲':'South America', '北部':'north',
     '法屬圭亞那':'French Guiana', '雨林':'rainforest', '熱帶雨林':'rainforest', '澳洲':'Australia', '昆士蘭':'Queensland', '紅綠血統':'red-green line', '藍紫血統':'blue-violet line',
     '熱帶森林地表':'tropical forest floor', '秘魯':'Peru', '亞馬遜流域':'Amazon basin', '緬甸':'Myanmar', '欽邦高地':'Chin Hills', '菲律賓':'Philippines', '巴拉望島':'Palawan',
-    '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
+    '燈誘採集':'Light trapping', '夜間燈誘採集':'Night light trapping', '夜晚的森林':'Night forest', '架設燈具中…':'Setting up the lamp…', '點燈開始':'Light up', '再來一次':'Again', '收工':'Pack up', '採集中':'Collecting', '今晚的收穫':'Tonight\'s haul', '出發':'Go', '整姿':'Pinning', '標本製作':'Specimen pinning', '整姿台':'Pinning board', '開始整姿':'Start pinning', '全部拔起':'Pull all pins', '再做一次':'Again', '換一隻':'Pick another', '選一隻做成標本':'Pick a beetle to mount', '未製作':'Not mounted', '整姿中':'Pinning', '從軟化箱取出中…':'Taking it out of the relaxing box…',
     '🔬 實驗室':'🔬 Lab', '🔬 基因實驗室':'🔬 Gene lab', '基因培養':'Genetics', '後代預測':'Offspring forecast', '黑化':'Melanic', '紅化':'Rufous', '白化':'Leucistic', '光澤':'Gloss', '強光澤':'High gloss', '暗紅':'Wine red', '珍珠':'Pearl', '巨顎':'Giant jaws', '寬體':'Broad body', '怪力':'Mighty', '野生型':'Wild type', '體型潛力':'Size potential', '大顎／角':'Jaws / horn', '體寬':'Body width', '耐力':'Stamina', '定序後才知道':'Sequence to reveal', '還沒養出來':'Not bred yet', '誘變照射（80 孢子）':'Mutagen (80 spores)', '定序（40 孢子）':'Sequence (40 spores)', '定序基因（40 孢子）':'Sequence genes (40 spores)',
     '西非':'West Africa', '非洲及阿拉伯半島':'Africa & Arabia', '非洲':'Africa', '熱帶地區':'tropics'
   };
@@ -2086,7 +2086,11 @@ function nextToast(){
   const topBar = document.querySelector('.ui .top');
   el.style.top = (innerWidth <= 520 && topBar && !document.body.classList.contains('modal-open') && !document.body.classList.contains('sumo-on')) ? Math.round(topBar.getBoundingClientRect().bottom + 10) + 'px' : '';
   // 相撲頁：放在道場列／對戰資訊下面，不要蓋住
-  if (document.body.classList.contains('pin-on')){
+  if (document.body.classList.contains('lt-on')){
+    let y = $('ltTopBar').getBoundingClientRect().bottom;
+    if ($('ltHud').offsetParent !== null) y = Math.max(y, $('ltHud').getBoundingClientRect().bottom);
+    el.style.top = Math.round(y + 10) + 'px';
+  } else if (document.body.classList.contains('pin-on')){
     let y = $('pnTopBar').getBoundingClientRect().bottom;
     if ($('pnHud').offsetParent !== null) y = Math.max(y, $('pnHud').getBoundingClientRect().bottom);
     el.style.top = Math.round(y + 10) + 'px';
@@ -4983,6 +4987,7 @@ window.addEventListener('keydown', e => {
   }
   if (!sumoEl.hidden){ sumoKey(e); return; }
   if (!pinEl.hidden){ pinKey(e); return; }
+  if (!ltEl.hidden){ ltKey(e); return; }
   if (quiz){
     if (['1', '2', '3', '4'].includes(e.key)){ const b = qOpts.children[+e.key - 1]; if (b && !b.disabled) b.click(); }
     if ((e.key === 'Enter' || e.key === 'n' || e.key === 'N') && !$('qNext').hidden){ e.preventDefault(); $('qNext').click(); return; }
@@ -4992,6 +4997,7 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'q' || e.key === 'Q') && !pulling){ startQuiz(); return; }
   if ((e.key === 's' || e.key === 'S') && !pulling && !e.ctrlKey && !e.metaKey){ openSumo(); return; }
   if ((e.key === 'p' || e.key === 'P') && !pulling && !e.ctrlKey && !e.metaKey){ openPin(); return; }
+  if ((e.key === 'l' || e.key === 'L') && !pulling && !e.ctrlKey && !e.metaKey){ openLt(); return; }
   if ((e.key === 'e' || e.key === 'E') && !pulling && !e.ctrlKey && !e.metaKey){ openEx(); return; }
   if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey){ setCab(true); return; }
   if (e.key === ' ' || e.key === 'Enter'){
@@ -5680,7 +5686,7 @@ function smLoad(side, f){
 }
 function smWallet(){ $('smWallet').innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-33.png)"></i>' + save.spores; }
 function openSumo(){
-  if (pulling || quiz || coachOn || !sumoEl.hidden) return;
+  if (pulling || quiz || coachOn || !sumoEl.hidden || !ltEl.hidden) return;
   const mine = specimens.map((s, i) => i).filter(owned);
   if (!mine.length){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能上場相撲！', 2600); return; }
   sfx.tap();
@@ -6359,7 +6365,7 @@ function pinShowPick(){
   pinShown = ''; pinLoad();
 }
 function openPin(){
-  if (pulling || quiz || coachOn || !pinEl.hidden || !sumoEl.hidden) return;
+  if (pulling || quiz || coachOn || !pinEl.hidden || !sumoEl.hidden || !ltEl.hidden) return;
   const { mine } = pinPickable();
   if (!mine.length){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能做標本！', 2600); return; }
   sfx.tap();
@@ -6585,6 +6591,462 @@ if (/[?&]pindbg/.test(location.search)) window.__skPin = { board, g:() => pinG, 
 renderPinBtn();
 renderSumoBtn();
 
+/* ── 夜間燈誘採集：森林裡架起白布和燈，甲蟲飛來停在布上，用網子撈起來 ── */
+const LT_DAILY = 3, LT_TIME = 45, LT_MAXG = 2;
+function ltState(){
+  if (!save.lt) save.lt = { day:'', n:0, best:0, bestN:0, total:0, gold:0, caught:0 };
+  if (save.lt.day !== dayStr(0)){ save.lt.day = dayStr(0); save.lt.n = 0; }
+  return save.lt;
+}
+function ltLeftN(){ return Math.max(0, LT_DAILY - ltState().n); }
+const ltNight = () => { const h = new Date().getHours(); return h >= 19 || h < 5; };
+
+const night = (function(){
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0x0a1022);
+  sc.fog = new THREE.Fog(0x0a1022, 14, 34);
+  const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
+  sc.add(new THREE.HemisphereLight(0x5a6aa0, 0x10120c, 0.55));
+  const moon = new THREE.DirectionalLight(0x9fb4ff, 0.35); moon.position.set(-6, 10, 4); sc.add(moon);
+  const lamp = new THREE.PointLight(0xe8e2ff, 2.2, 16, 1.6); sc.add(lamp);
+  const glowTex = radialTexture([[0, 'rgba(255,255,255,1)'], [0.18, 'rgba(225,215,255,0.85)'], [0.5, 'rgba(170,150,255,0.25)'], [1, 'rgba(120,100,255,0)']]);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, fog:false }));
+  glow.scale.set(3.4, 3.4, 1); sc.add(glow);
+  // 地面：暗暗的草地
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), new THREE.MeshStandardMaterial({ color:0x1d2a18, roughness:1 }));
+  ground.rotation.x = -Math.PI / 2; sc.add(ground);
+  // 白布在地面上的光暈
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.MeshBasicMaterial({ map:radialTexture([[0, 'rgba(210,200,255,0.35)'], [1, 'rgba(210,200,255,0)']]), transparent:true, depthWrite:false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.01, 1.2); sc.add(pool);
+  // 星星
+  { const n = 260, pos = new Float32Array(n * 3);
+    for (let k = 0; k < n; k++){ const a = Math.random() * Math.PI - Math.PI, r = 40, e = 0.12 + Math.random() * 0.9; pos[k * 3] = Math.cos(a) * Math.cos(e) * r; pos[k * 3 + 1] = Math.sin(e) * r * 0.7 + 4; pos[k * 3 + 2] = Math.sin(a) * Math.cos(e) * r * 0.6 - 8; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    sc.add(new THREE.Points(g, new THREE.PointsMaterial({ color:0xdfe6ff, size:0.12, fog:false, transparent:true, opacity:0.8 }))); }
+  // 遠處的樹影
+  const treeMat = new THREE.MeshBasicMaterial({ color:0x070b14 });
+  for (let k = 0; k < 16; k++){
+    const h = 6 + Math.random() * 7, x = (k / 15 - 0.5) * 46 + (Math.random() - 0.5) * 3, z = -10 - Math.random() * 8;
+    const t = new THREE.Mesh(new THREE.ConeGeometry(1.4 + Math.random(), h, 7), treeMat); t.position.set(x, h / 2, z); sc.add(t);
+  }
+  // 白布的範圍（模型載入後量出來）
+  const S = { w:7, x0:-2.9, x1:2.9, y0:1.0, y1:4.6, z:0, cy:3 };
+  const decorG = new THREE.Group(); sc.add(decorG);
+  let decorP = null;
+  const ambient = [];   // 繞著燈飛的飛蛾（裝飾）
+  function decor(){
+    if (decorP) return decorP;
+    const jobs = [];
+    jobs.push(propAt(decorG, 'lt_sheet', S.w, 0, 0, 0, 0).then(g => {
+      if (!g) return;
+      // 量布面：中間一帶的頂點，取 z 的中位數當作布的平面
+      g.updateMatrixWorld(true);
+      const zs = [], v = new THREE.Vector3(), bb = new THREE.Box3().setFromObject(g), H = bb.max.y;
+      S.y0 = H * 0.24; S.y1 = H * 0.8; S.x0 = -S.w * 0.32; S.x1 = S.w * 0.32; S.cy = (S.y0 + S.y1) / 2; S.top = H;
+      // 布有皺褶：切成小格，每格記下最前面（z 最大）的頂點，甲蟲停在那個深度
+      const GX = 14, GY = 12, grid = new Float32Array(GX * GY).fill(-99);
+      g.traverse(o => {
+        if (!o.isMesh) return;
+        const a = o.geometry.attributes.position;
+        for (let i = 0; i < a.count; i++){
+          v.set(rigAttr(a, i, 0), rigAttr(a, i, 1), rigAttr(a, i, 2)).applyMatrix4(o.matrixWorld);
+          if (Math.abs(v.x) < S.w * 0.25 && v.y > H * 0.35 && v.y < H * 0.75) zs.push(v.z);
+          const gx = Math.floor((v.x - S.x0) / (S.x1 - S.x0) * GX), gy = Math.floor((v.y - S.y0) / (S.y1 - S.y0) * GY);
+          if (gx >= 0 && gx < GX && gy >= 0 && gy < GY && v.z > grid[gy * GX + gx]) grid[gy * GX + gx] = v.z;
+        }
+      });
+      zs.sort((a, b) => a - b);
+      S.z = zs.length ? zs[zs.length >> 1] : 0;
+      for (let k = 0; k < grid.length; k++) if (grid[k] < -50 || grid[k] > S.z + 0.8) grid[k] = S.z;
+      S.zAt = (x, y) => { const gx = Math.max(0, Math.min(GX - 1, Math.floor((x - S.x0) / (S.x1 - S.x0) * GX))), gy = Math.max(0, Math.min(GY - 1, Math.floor((y - S.y0) / (S.y1 - S.y0) * GY))); return grid[gy * GX + gx]; };
+      lamp.position.set(0, H * 0.98, S.z + 1.3); glow.position.copy(lamp.position);
+      if (window.__ltDbg) window.__ltDbg.S = S;
+    }));
+    jobs.push(propAt(decorG, 'lt_lamp', 0.9, 0, 0, 0, 0).then(g => { if (g){ g.userData.lamp = 1; } }));
+    jobs.push(propAt(decorG, 'lt_generator', 1.3, 5.6, 0, 1.6, -0.6));
+    jobs.push(propAt(decorG, 'lt_tent', 4.8, -8.2, 0, -3.6, 0.5));
+    jobs.push(propAt(decorG, 'lt_box', 1.2, -4.6, 0, 1.9, 0.35));
+    jobs.push(propAt(decorG, 'lt_trunk', 2.2, 7.4, 0, -2.4, 0.4, 6));
+    jobs.push(propAt(decorG, 'lt_net', 1, -5.6, 0, 0.6, 0.6, 2.6));
+    decorP = Promise.all(jobs).then(() => {
+      // 燈掛在布的上緣前面
+      decorG.children.forEach(g => { if (g.userData.lamp){ g.position.set(0, 0, 0); g.children[0].position.y += lamp.position.y - 0.6 - new THREE.Box3().setFromObject(g).max.y + 0.6; g.position.z = lamp.position.z; } });
+      return Promise.all([loadProp('lt_moth1'), loadProp('lt_moth2'), loadProp('lt_hornet')]).then(([m1, m2, hn]) => {
+        protos.m1 = mothProto(m1); protos.m2 = mothProto(m2); protos.h = flatProto(hn, 0.75);
+        for (let k = 0; k < 4; k++){ const o = (k % 2 ? protos.m1 : protos.m2).clone(); o.scale.multiplyScalar(0.8); o.userData = { a:Math.random() * 7, r:0.6 + Math.random() * 0.9, s:(1.2 + Math.random()) * (k % 2 ? 1 : -1), y:(Math.random() - 0.5) * 0.8 }; sc.add(o); ambient.push(o); }
+      });
+    }).catch(() => {});
+    return decorP;
+  }
+  const protos = {};
+  // 飛蛾的模型是直立的（翅膀張在 yz 平面），轉 90° 讓翅膀朝鏡頭攤開，大小約 0.75
+  function mothProto(o){
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const k = 0.8 / Math.max(sz.x, sz.y, sz.z);
+    o.scale.multiplyScalar(k); o.position.set(-c.x * k, -c.y * k, -c.z * k);
+    const g = new THREE.Group(); g.add(o); g.rotation.y = Math.PI / 2;
+    const w = new THREE.Group(); w.add(g); return w;
+  }
+  // 平放的模型（虎頭蜂、甲蟲）：背朝鏡頭貼在布上
+  function flatProto(o, L){
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const k = L / Math.max(sz.x, sz.z);
+    o.scale.multiplyScalar(k); o.position.set(-c.x * k, -b.min.y * k, -c.z * k);
+    const tilt = new THREE.Group(); tilt.add(o); tilt.rotation.x = Math.PI / 2;
+    const w = new THREE.Group(); w.add(tilt); return w;
+  }
+  function beetleProto(group){
+    const d = group.userData.dims;
+    group.rotation.y = d.x >= d.z ? 0 : Math.PI / 2;
+    group.scale.setScalar(0.95 / Math.max(d.x, d.z));
+    const tilt = new THREE.Group(); tilt.add(group); tilt.rotation.x = Math.PI / 2;
+    const w = new THREE.Group(); w.add(tilt); return w;
+  }
+  let camD = 12;
+  function frame(dt, insets, snap, t){
+    const w = innerWidth, h = innerHeight;
+    cam.aspect = w / h;
+    const avH = Math.max(140, h - insets.top - insets.bottom), tn = Math.tan(cam.fov * Math.PI / 360);
+    const hh = (S.top || 5.6) * 0.56, hw = S.w * 0.58;
+    const need = Math.max(hh / tn * (h / avH), hw / (tn * cam.aspect));
+    camD = snap ? need : camD + (need - camD) * Math.min(1, dt * 4);
+    const cy = (S.top || 5.6) * 0.5;
+    cam.position.set(0, cy + 0.6, S.z + camD);
+    cam.lookAt(0, cy, S.z);
+    cam.setViewOffset(w, h, 0, (insets.bottom - insets.top) / 2, w, h);
+    cam.updateProjectionMatrix();
+    // 燈光微微閃爍，飛蛾繞燈
+    lamp.intensity = 2.2 + Math.sin(t * 13) * 0.06 + Math.sin(t * 3.1) * 0.08;
+    glow.material.opacity = 0.85 + Math.sin(t * 9) * 0.05;
+    ambient.forEach(o => { const u = o.userData; u.a += dt * u.s; o.position.set(lamp.position.x + Math.cos(u.a) * u.r, lamp.position.y - 0.3 + u.y + Math.sin(u.a * 2.3) * 0.25, lamp.position.z + Math.sin(u.a) * u.r * 0.6); o.rotation.y = -u.a * Math.sign(u.s); o.children[0].scale.x = 0.55 + Math.abs(Math.sin(t * 30 + u.a)) * 0.45; });
+  }
+  return { sc, cam, S, decor, frame, protos, beetleProto, flatProto, lamp };
+})();
+
+/* ── 燈誘頁面 ── */
+const ltEl = $('lt');
+let ltG = null, ltSnap = true, ltT = 0, ltTok = 0, ltBeetles = null;   // ltBeetles：[{ i, proto, orig }]
+const ltV = new THREE.Vector3(), ltV2 = new THREE.Vector3();
+function ltInsets(){
+  const vis = el => el && !el.hidden && el.offsetParent !== null;
+  let top = $('ltTopBar').getBoundingClientRect().bottom;
+  if (vis($('ltHud'))) top = Math.max(top, $('ltHud').getBoundingClientRect().bottom);
+  let bot = innerHeight;
+  ['ltDockPick'].concat(innerHeight > 560 ? ['ltEnd'] : []).forEach(id => { const el = $(id); if (vis(el)) bot = Math.min(bot, el.getBoundingClientRect().top); });
+  return { top:top + 4, bottom:innerHeight - bot + 4 };
+}
+function ltProject(v){ const q = v.clone().project(night.cam); return { x:(q.x + 1) / 2 * innerWidth, y:(1 - q.y) / 2 * innerHeight }; }
+function ltWallet(){ $('ltWallet').innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-33.png)"></i>' + save.spores; }
+const goldMat = new THREE.MeshStandardMaterial({ color:0xffc83a, metalness:0.95, roughness:0.22, emissive:0x5a3a00, emissiveIntensity:0.6 });
+// 載入要飛來的甲蟲：目前選的那隻，加上另一種收集到的（最多 2 種，避免手機記憶體不夠）
+function ltLoadBeetles(){
+  if (ltBeetles) return Promise.resolve(ltBeetles);
+  const mine = specimens.map((s, i) => i).filter(owned);
+  const pick = [owned(active) ? active : mine[0]];
+  const others = mine.filter(i => i !== pick[0]);
+  if (others.length) pick.push(others[Math.floor(Math.random() * others.length)]);
+  const tok = ++ltTok;
+  return Promise.all(pick.map(i => loadModel(specimens[i]).then(e => ({ i, orig:e.group })).catch(() => null))).then(list => {
+    list = list.filter(Boolean);
+    if (tok !== ltTok || ltEl.hidden){ list.forEach(x => dispose(x.orig)); return null; }
+    list.forEach(x => { if (shinyShown(x.i)) setShiny(x.orig, tintOf(x.i)[1]); x.proto = night.beetleProto(x.orig); });
+    ltBeetles = list.length ? list : null;
+    return ltBeetles;
+  });
+}
+function ltFreeBeetles(){ ltTok++; if (ltBeetles) ltBeetles.forEach(x => dispose(x.orig)); ltBeetles = null; }
+function ltShowPick(){
+  ltClearBugs();
+  ltG = null;
+  $('ltDockPick').hidden = false; $('ltEnd').hidden = true; $('ltHud').hidden = true;
+  $('ltTitleSub').textContent = '夜晚的森林';
+  const st = ltState(), left = ltLeftN();
+  $('ltDaily').textContent = (left ? '今天再玩 ' + left + ' 次有獎勵' : '今天的獎勵拿完了 · 還是可以練習') + (st.best ? ' · 最高 ' + st.best + ' 分' : '') + (ltNight() ? ' · 夜裡飛來的甲蟲比較多' : '');
+  ltSnap = true;
+}
+function openLt(){
+  if (pulling || quiz || coachOn || !ltEl.hidden || !pinEl.hidden || !sumoEl.hidden) return;
+  if (!specimens.some((s, i) => owned(i))){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能去燈誘！', 2600); return; }
+  sfx.tap();
+  if (cabOpen) setCab(false);
+  if (exModal.classList.contains('on')) closeEx();
+  ltEl.hidden = false; ltEl.setAttribute('aria-hidden', 'false');
+  try { history.pushState({ skLt:1 }, ''); } catch (e){}
+  requestAnimationFrame(() => ltEl.classList.add('on'));
+  document.body.classList.add('sumo-on', 'lt-on');
+  ltWallet();
+  $('ltLoad').hidden = false; $('ltStart').disabled = true;
+  Promise.all([night.decor(), ltLoadBeetles()]).then(() => {
+    if (ltEl.hidden) return;
+    $('ltLoad').hidden = true; $('ltStart').disabled = false;
+    if (!ltBeetles){ toast('模型載入失敗，請檢查網路後再試一次', 2600); }
+  });
+  ltShowPick();
+  setTimeout(() => $('ltStart').focus({ preventScroll:true }), 60);
+}
+function closeLt(fromPop){
+  if (ltEl.hidden) return;
+  if (!fromPop && history.state && history.state.skLt) try { history.back(); } catch (e){}
+  ltClearBugs(); ltG = null;
+  ltEl.classList.remove('on'); ltEl.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('sumo-on', 'lt-on');
+  ltFreeBeetles();
+  ltEl.hidden = true;
+  $('ltPops').innerHTML = '';
+  renderExBtn();
+  resize();
+}
+const LT_KIND = { b:'甲蟲', g:'金色甲蟲', m:'飛蛾', h:'虎頭蜂' };
+let ltBugs = [];
+function ltClearBugs(){ ltBugs.forEach(b => night.sc.remove(b.obj)); ltBugs = []; if (ltNet) ltNet.visible = false; }
+function ltSpawn(g){
+  const S = night.S, el = g.el;
+  let kind = 'b';
+  const r = Math.random();
+  if (g.gold < LT_MAXG && el > 6 && r < 0.035) kind = 'g';
+  else if (r < 0.28) kind = 'm';
+  else if (el > 7 && r < 0.28 + Math.min(0.14, 0.05 + el * 0.003)) kind = 'h';
+  let obj;
+  if (kind === 'b' || kind === 'g'){
+    const src = ltBeetles[Math.floor(Math.random() * ltBeetles.length)];
+    obj = src.proto.clone(); obj.userData.i = src.i;
+    if (kind === 'g') obj.traverse(o => { if (o.isMesh) o.material = goldMat; });
+  } else if (kind === 'm'){
+    const p = Math.random() < 0.5 ? night.protos.m1 : night.protos.m2; if (!p) return;
+    obj = p.clone();
+  } else { if (!night.protos.h) return; obj = night.protos.h.clone(); }
+  // 從畫面外飛進來，停在布上的隨機位置
+  const land = new THREE.Vector3();
+  // 不要跟別隻停太近
+  for (let k = 0; k < 7; k++){ land.set(S.x0 + Math.random() * (S.x1 - S.x0), S.y0 + Math.random() * (S.y1 - S.y0), 0); if (!ltBugs.some(b => b.land.distanceTo(land) < 0.9)) break; }
+  land.z = ltZ(land.x, land.y);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const from = new THREE.Vector3(side * (S.w * 0.9 + Math.random() * 2), S.y0 + Math.random() * (S.top || 5) * 1.1, S.z + 2 + Math.random() * 3);
+  const ctrl = from.clone().lerp(land, 0.5).add(new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 1.5, 1.2));
+  const head = Math.random() * Math.PI * 2;
+  obj.position.copy(from); obj.rotation.z = head;
+  night.sc.add(obj);
+  const fast = Math.min(1, el / LT_TIME);
+  ltBugs.push({ kind, obj, st:'in', t:0, dur:1 + Math.random() * 0.6, from, ctrl, land, head, stay:(kind === 'h' ? 1.6 + Math.random() : kind === 'm' ? 2.2 + Math.random() * 1.4 : 2.4 + Math.random() * 1.3) * (1 - fast * 0.3) * (kind === 'g' ? 0.75 : 1), spd:0.1 + Math.random() * 0.15, ph:Math.random() * 7 });
+}
+function ltBugFrame(b, dt, t){
+  const o = b.obj, S = night.S;
+  if (b.st === 'in'){
+    b.t += dt / b.dur; const e = Math.min(1, b.t), u = 1 - e;
+    o.position.set(u * u * b.from.x + 2 * u * e * b.ctrl.x + e * e * b.land.x, u * u * b.from.y + 2 * u * e * b.ctrl.y + e * e * b.land.y, u * u * b.from.z + 2 * u * e * b.ctrl.z + e * e * b.land.z);
+    o.position.y += Math.sin(t * 9 + b.ph) * 0.06 * u;
+    o.rotation.x = -0.6 * u; o.rotation.z = b.head + Math.sin(t * 5 + b.ph) * 0.3 * u;
+    if (b.kind === 'm' || b.kind === 'h') o.children[0].scale.x = 0.55 + Math.abs(Math.sin(t * 34 + b.ph)) * 0.45 * (u > 0.02 ? 1 : 0);
+    if (e >= 1){ b.st = 'land'; b.t = 0; o.rotation.x = 0; if (o.children[0].scale.x < 1) o.children[0].scale.x = b.kind === 'm' ? 0.95 : 1; }
+  } else if (b.st === 'land'){
+    b.t += dt;
+    if (b.kind !== 'm'){
+      // 在布上慢慢爬，偶爾轉向
+      if (Math.random() < dt * 0.6) b.head += (Math.random() - 0.5) * 1.6;
+      const vx = Math.cos(b.head), vy = Math.sin(b.head);
+      o.position.x = Math.max(S.x0, Math.min(S.x1, o.position.x + vx * b.spd * dt));
+      o.position.y = Math.max(S.y0, Math.min(S.y1, o.position.y + vy * b.spd * dt));
+      if (o.position.x <= S.x0 || o.position.x >= S.x1 || o.position.y <= S.y0 || o.position.y >= S.y1) b.head += Math.PI * 0.6;
+      o.position.z += (ltZ(o.position.x, o.position.y) - o.position.z) * Math.min(1, dt * 6);
+      o.rotation.z += wrapA2(b.head - o.rotation.z) * Math.min(1, dt * 4);
+      if (b.kind === 'h') o.children[0].scale.x = 0.9 + Math.abs(Math.sin(t * 40)) * 0.1;
+    } else o.rotation.z = b.head + Math.sin(t * 2 + b.ph) * 0.05;
+    if (b.t > b.stay) ltFlyOff(b);
+  } else if (b.st === 'out'){
+    b.t += dt / 0.8; const e = Math.min(1, b.t);
+    o.position.lerpVectors(b.from, b.land, e * e);
+    o.rotation.x = -0.7 * e;
+    if (o.children[0]) o.children[0].scale.x = b.kind === 'm' || b.kind === 'h' ? 0.55 + Math.abs(Math.sin(t * 34 + b.ph)) * 0.45 : 1;
+    if (e >= 1) b.dead = true;
+  } else if (b.st === 'net'){
+    // 被網子撈走：跟著網子縮小
+    b.t += dt / 0.3; const e = Math.min(1, b.t);
+    o.scale.setScalar(Math.max(0.01, 1 - e));
+    o.position.z = b.land.z + e * 0.8;
+    if (e >= 1) b.dead = true;
+  }
+}
+const ltZ = (x, y) => (night.S.zAt ? night.S.zAt(x, y) : night.S.z) + 0.03;
+const wrapA2 = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+function ltFlyOff(b){
+  const S = night.S;
+  b.st = 'out'; b.t = 0;
+  b.from = b.obj.position.clone();
+  const side = b.obj.position.x < 0 ? -1 : 1;
+  b.land = new THREE.Vector3(side * (S.w + 2), (S.top || 5) + 2 + Math.random() * 2, S.z + 3);
+}
+// 網子：從畫面右下角揮過去
+let ltNet = null;
+function ltNetObj(){
+  if (ltNet) return ltNet;
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 6, 28), new THREE.MeshStandardMaterial({ color:0x8a8f96, metalness:0.6, roughness:0.4 }));
+  const bag = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9, 18, 1, true), new THREE.MeshStandardMaterial({ color:0xf2efe6, transparent:true, opacity:0.55, side:THREE.DoubleSide, roughness:1 }));
+  bag.rotation.x = -Math.PI / 2; bag.position.z = 0.45;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 3.2, 8), new THREE.MeshStandardMaterial({ color:0x9a6a3a, roughness:0.8 }));
+  pole.position.set(0.42 + 1.5, -0.2, 0.1); pole.rotation.z = Math.PI / 2 - 0.15;
+  g.add(rim, bag, pole);
+  g.visible = false; night.sc.add(g); ltNet = g; return g;
+}
+function ltSwing(target){
+  const n = ltNetObj(), S = night.S;
+  n.visible = true;
+  n.userData = { t:0, from:new THREE.Vector3(S.x1 + 3, S.y0 - 1.5, S.z + 3.5), to:target.clone().setZ(S.z + 0.35) };
+  n.position.copy(n.userData.from);
+  nz(0, 0.18, 0.06, 'bandpass', 900, 1.2, 0.05);
+}
+function ltNetFrame(dt){
+  const n = ltNet; if (!n || !n.visible) return;
+  const u = n.userData; u.t += dt / 0.42;
+  const e = u.t < 0.45 ? u.t / 0.45 : Math.max(0, 1 - (u.t - 0.6) / 0.4);
+  const s = e * e * (3 - 2 * e);
+  n.position.lerpVectors(u.from, u.to, s);
+  n.rotation.set(0, 0, (1 - s) * -0.7);
+  if (u.t >= 1) n.visible = false;
+}
+function ltPop(x, y, txt, cls){
+  const d = document.createElement('i'); d.className = 'lt-pop' + (cls ? ' ' + cls : ''); d.textContent = txt;
+  d.style.left = Math.round(x) + 'px'; d.style.top = Math.round(y) + 'px';
+  $('ltPops').appendChild(d); setTimeout(() => d.remove(), 1100);
+}
+function ltStart(){
+  if (!ltBeetles || !night.protos.m1){ ltLoadBeetles().then(() => { if (ltBeetles) ltStart(); }); return; }
+  ltClearBugs();
+  sfx.up();
+  ltG = { el:0, n:0, gold:0, score:0, combo:0, maxC:0, moth:0, sting:0, spawnT:0.4, left:LT_TIME, by:{}, phase:'play', busy:0, chirp:0 };
+  $('ltDockPick').hidden = true; $('ltEnd').hidden = true; $('ltHud').hidden = false;
+  $('ltTitleSub').textContent = '採集中';
+  ltHud(); ltSnap = true;
+}
+function ltHud(){
+  const g = ltG; if (!g) return;
+  $('ltN').textContent = '🪲 ' + g.n;
+  $('ltCombo').textContent = g.combo >= 2 ? '連擊 ×' + g.combo : '';
+}
+function ltFrame(now, dt){
+  ltT += dt;
+  const g = ltG;
+  if (g && g.phase === 'play'){
+    g.el += dt;
+    const left = Math.max(0, LT_TIME - g.el - g.sting * 3); g.left = left;
+    const tx = Math.ceil(left) + '';
+    if (g.lastT !== tx){ g.lastT = tx; $('ltTime').textContent = '⏱ ' + tx; $('ltTime').classList.toggle('low', left < 10); if (left < 6 && left > 0) sfx.tap(); }
+    g.spawnT -= dt * (ltNight() ? 1.15 : 1);
+    if (g.spawnT <= 0 && ltBugs.filter(b => b.st !== 'out').length < 9){ ltSpawn(g); g.spawnT = Math.max(0.42, 1.05 - g.el * 0.014) * (0.7 + Math.random() * 0.6); }
+    g.busy = Math.max(0, g.busy - dt);
+    g.chirp -= dt; if (g.chirp <= 0){ g.chirp = 0.9 + Math.random() * 1.6; for (let k = 0; k < 3; k++) tone(4300 + Math.random() * 200, k * 0.07, 0.04, 'sine', 0.006, 0.05); }
+    if (left <= 0) ltFinish();
+  }
+  ltBugs.forEach(b => ltBugFrame(b, dt, ltT));
+  for (let k = ltBugs.length - 1; k >= 0; k--) if (ltBugs[k].dead){ night.sc.remove(ltBugs[k].obj); ltBugs.splice(k, 1); }
+  ltNetFrame(dt);
+  night.frame(dt, ltInsets(), ltSnap, ltT);
+  ltSnap = false;
+  renderMain(night.sc, night.cam);
+}
+function ltDown(e){
+  const g = ltG; if (!g || g.phase !== 'play' || g.busy > 0) return;
+  const x = e.clientX, y = e.clientY;
+  let best = null, bd = Math.max(34, Math.min(58, innerWidth * 0.07));
+  ltBugs.forEach(b => {
+    if (!(b.st === 'land' || (b.st === 'in' && b.t > 0.75))) return;
+    const p = ltProject(b.obj.getWorldPosition(ltV));
+    const d = Math.hypot(p.x - x, p.y - y) - (b.kind === 'g' ? 10 : 0);
+    if (d < bd){ bd = d; best = b; }
+  });
+  g.busy = 0.3;
+  if (!best){
+    // 揮空：網子還是揮過去
+    const r = $('ltTap').getBoundingClientRect(), ray = new THREE.Raycaster(), pt = new THREE.Vector3();
+    ray.setFromCamera({ x:(x - r.left) / r.width * 2 - 1, y:-(y - r.top) / r.height * 2 + 1 }, night.cam);
+    if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -night.S.z), pt)) ltSwing(pt);
+    return;
+  }
+  ltSwing(best.obj.position);
+  if (best.kind === 'b' || best.kind === 'g'){
+    best.st = 'net'; best.t = 0; best.land = best.obj.position.clone();
+    g.combo++; g.maxC = Math.max(g.maxC, g.combo); g.n++;
+    const mult = 1 + Math.min(10, g.combo - 1) * 0.1, pts = Math.round((best.kind === 'g' ? 60 : 10) * mult);
+    g.score += pts;
+    const i = best.obj.userData.i; g.by[i] = (g.by[i] || 0) + 1;
+    if (best.kind === 'g'){ g.gold++; sfx.open('SR'); ltPop(x, y, '金色甲蟲！+' + pts, 'gold'); }
+    else { tone(1200 + Math.min(10, g.combo) * 90, 0, 0.08, 'triangle', 0.035, 0.08); tone(1800 + Math.min(10, g.combo) * 120, 0.05, 0.1, 'sine', 0.025, 0.1); ltPop(x, y, '+' + pts + (g.combo >= 3 ? ' ×' + g.combo : '')); }
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (err){}
+  } else if (best.kind === 'm'){
+    ltFlyOff(best); g.moth++;
+    if (g.combo >= 2) ltPop(x, y, '飛蛾！連擊中斷', 'bad'); else ltPop(x, y, '是飛蛾…', 'bad');
+    g.combo = 0; sfx.wrong();
+  } else {
+    ltFlyOff(best); g.sting++; g.combo = 0;
+    ltPop(x, y, '被螫了！-3 秒', 'bad');
+    tone(180, 0, 0.25, 'sawtooth', 0.05, 0.05); nz(0, 0.2, 0.08, 'bandpass', 600, 4, 0.05);
+    const f = $('ltFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch (err){}
+  }
+  ltHud();
+}
+function ltFinish(){
+  const g = ltG; if (!g || g.phase !== 'play') return;
+  g.phase = 'end';
+  ltBugs.forEach(b => { if (b.st === 'land' || b.st === 'in') ltFlyOff(b); });
+  const st = ltState(), paid = st.n < LT_DAILY;
+  const isNew = g.score > (st.best || 0), prev = st.best || 0;
+  if (isNew) st.best = g.score;
+  st.bestN = Math.max(st.bestN || 0, g.n); st.total = (st.total || 0) + 1; st.gold = (st.gold || 0) + g.gold; st.caught = (st.caught || 0) + g.n;
+  if (paid) st.n++;
+  const sp = paid ? Math.min(240, 15 + g.n * 5 + g.gold * 40 + Math.floor(g.maxC / 5) * 10) : 0, xp = paid ? 6 + g.n : 2;
+  // 帶回卵：撈得越多機會越高，金色甲蟲幾乎一定有
+  let eggTxt = '';
+  if (paid && g.n >= 5 && save.breed.eggs.length < EGG_MAX && Math.random() < Math.min(0.9, 0.2 + g.n * 0.02 + g.gold * 0.35)){
+    const ids = Object.keys(g.by).map(Number).filter(i => breedable(specimens[i]));
+    const pool = ids.length ? ids : specimens.map((s, i) => i).filter(i => owned(i) && breedable(specimens[i]));
+    if (pool.length){
+      const spec = specimens[pool[Math.floor(Math.random() * pool.length)]];
+      const egg = { code:spec.code, grade:g.gold || g.n >= 20 ? 'x' : g.n >= 12 ? 'g' : 'n' };
+      if (g.gold && Math.random() < 0.2) egg.sh = Math.floor(Math.random() * 4);
+      save.breed.eggs.push(egg);
+      eggTxt = '帶回一顆' + EGG_GRADES[egg.grade].name + '「' + esc(spec.short || spec.name) + '」' + (egg.sh != null ? '（有異色血統！）' : '');
+    }
+  }
+  persist();
+  $('ltHud').hidden = true; $('ltEnd').hidden = false;
+  $('ltTitleSub').textContent = '收工';
+  const gr = g.score >= 300 ? 'S' : g.score >= 190 ? 'A' : g.score >= 100 ? 'B' : 'C';
+  const names = Object.keys(g.by).map(i => esc(specimens[i].short || specimens[i].name) + ' ×' + g.by[i]).join('、');
+  $('ltRes').innerHTML = '<i class="pn-stamp g' + gr + '">' + gr + '</i>'
+    + '<b class="pn-nm">今晚的收穫</b>'
+    + '<div class="pn-score"><b>' + g.score + '</b><span>分</span></div>'
+    + '<div class="pn-rows"><span>甲蟲 <b>' + g.n + '</b></span>' + (g.gold ? '<span>金色 <b>' + g.gold + '</b></span>' : '') + '<span>最高連擊 <b>' + g.maxC + '</b></span>' + (g.moth ? '<span>飛蛾 <b>' + g.moth + '</b></span>' : '') + (g.sting ? '<span>被螫 <b>' + g.sting + '</b></span>' : '') + '</div>'
+    + (names ? '<div class="pn-rows lt-names">' + names + '</div>' : '')
+    + '<div class="pn-rec">' + (isNew ? (prev ? '★ 新紀錄！（原本 ' + prev + '）' : '★ 第一次燈誘') : '最高紀錄 ' + prev) + '</div>'
+    + (eggTxt ? '<div class="pn-rw">' + eggTxt + '</div>' : '')
+    + '<div class="pn-rw">' + (paid ? '+' + sp + ' 孢子 · +' + xp + ' 館長經驗' : '今天的獎勵拿完了 · +' + xp + ' 館長經驗') + '</div>';
+  setTimeout(() => { if (gr === 'S') sfx.open('SR'); else if (gr === 'A') sfx.up(); else sfx.coin(); }, 120);
+  if (sp) setTimeout(() => { addSpores(sp, $('ltRes')); ltWallet(); }, 500);
+  addXp(xp);
+  srSay('燈誘結束，撈到 ' + g.n + ' 隻甲蟲，' + g.score + ' 分');
+  checkAch();
+  renderExBtn();
+  ltSnap = true;
+}
+function ltKey(e){
+  if (e.key === 'Escape'){ e.preventDefault(); $('ltQuit').click(); }
+}
+$('ltTap').addEventListener('pointerdown', ltDown);
+$('ltQuit').addEventListener('click', () => {
+  if (ltG && ltG.phase === 'play'){ if (!confirm('燈誘還沒結束，確定要離開嗎？')) return; }
+  sfx.tap(); closeLt();
+});
+$('ltStart').addEventListener('click', () => { sfx.tap(); ltStart(); });
+$('ltAgain').addEventListener('click', () => { sfx.tap(); ltStart(); });
+$('ltBack').addEventListener('click', () => { sfx.tap(); closeLt(); });
+$('ltShare').addEventListener('click', () => {
+  sfx.tap(); const g = ltG; if (!g) return;
+  shareText('我在素樞 SKELIO 夜間燈誘撈到 ' + g.n + ' 隻甲蟲' + (g.gold ? '（還有金色甲蟲！）' : '') + '，' + g.score + ' 分！', location.origin + location.pathname);
+});
+window.addEventListener('popstate', () => { if (!ltEl.hidden) closeLt(true); });
+if (/[?&]ltdbg/.test(location.search)) window.__ltDbg = { night, g:() => ltG, bugs:() => ltBugs.map(b => ({ k:b.kind, st:b.st, p:ltProject(b.obj.getWorldPosition(new THREE.Vector3())), w:b.obj.position.toArray().map(x => +x.toFixed(2)), bb:new THREE.Box3().setFromObject(b.obj).getSize(new THREE.Vector3()).toArray().map(x => +x.toFixed(2)) })), beetles:() => !!ltBeetles };
+
 /* ── 成就 ── */
 const ACH = [
   { id:'first',   icon:'19', name:'第一次開箱',   desc:'完成第一次開箱',            reward:100,  test:() => save.pulls >= 1 },
@@ -6617,7 +7079,10 @@ const ACH = [
   { id:'shinyBred', icon:'48', name:'異色血統',   desc:'養出一隻異色個體',          reward:300,  test:() => save.breed.raised.some(r => r.sh != null) },
   { id:'pin1',    icon:'45', name:'第一件標本',   desc:'完成一次標本整姿',          reward:100,  test:() => !!(save.pin && save.pin.total >= 1) },
   { id:'pinS',    icon:'36', name:'博物館級',     desc:'整姿拿到 S 評價',           reward:300,  test:() => !!(save.pin && save.pin.s >= 1) },
-  { id:'pin10',   icon:'56', name:'標本師',       desc:'把 10 種甲蟲做成標本',      reward:400,  test:() => !!(save.pin && Object.keys(save.pin.best).length >= 10) }
+  { id:'pin10',   icon:'56', name:'標本師',       desc:'把 10 種甲蟲做成標本',      reward:400,  test:() => !!(save.pin && Object.keys(save.pin.best).length >= 10) },
+  { id:'lt1',     icon:'25', name:'點燈的夜晚',   desc:'完成一次夜間燈誘採集',      reward:100,  test:() => !!(save.lt && save.lt.total >= 1) },
+  { id:'lt20',    icon:'33', name:'燈下高手',     desc:'一次燈誘撈到 20 隻甲蟲',    reward:250,  test:() => !!(save.lt && save.lt.bestN >= 20) },
+  { id:'ltGold',  icon:'36', name:'金色的訪客',   desc:'燈誘時撈到金色甲蟲',        reward:300,  test:() => !!(save.lt && save.lt.gold >= 1) }
 ];
 const ACH_PROG = {
   dex3:() => [ownedCount(), 3], dex6:() => [ownedCount(), Math.ceil(N / 2)], dexAll:() => [ownedCount(), N],
@@ -7169,7 +7634,7 @@ function makeExArt(){
 const exArt = (key, cls) => EX_ART[EX_ART_FOR[key]] ? '<img class="ex-art' + (cls ? ' ' + cls : '') + '" src="' + EX_ART[EX_ART_FOR[key]] + '" alt="" aria-hidden="true">' : '';
 const fmtLeft = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; };
 function renderExBtn(){
-  const n = exReady() + (lgState().pend ? 1 : 0) + (visPending() >= visRate() * VIS_CAP_H * 0.6 ? 1 : 0);
+  const n = exReady() + (ltLeftN() ? 1 : 0) + (lgState().pend ? 1 : 0) + (visPending() >= visRate() * VIS_CAP_H * 0.6 ? 1 : 0);
   const el = $('exLeft'); if (el) el.textContent = n ? String(n) : '';
 }
 function renderEx(){
@@ -7178,7 +7643,8 @@ function renderEx(){
   $('exTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === exTab));
   let h = '';
   if (exTab === 'trip'){
-    const ex = exState(), n = exSlots();
+    const ex = exState(), n = exSlots(), ltl = ltLeftN();
+    h += '<div class="ex-slot lt-card' + (ltl ? ' done' : '') + '"><i class="ico" style="--i:url(assets/icons/icon-25.png)"></i><div class="ex-mid"><b>夜間燈誘採集</b><small>' + (ltl ? '今天還有 ' + ltl + ' 次獎勵' : '今天的獎勵拿完了，可以練習') + (ltNight() ? ' · 現在是夜晚，甲蟲比較多' : '') + '</small></div><button type="button" class="btn go" id="ltGo">出發</button></div>';
     h += '<div class="ex-intro">' + exArt('trip', 'ex-hero') + '<p class="m-sub">派收集到的甲蟲出門，時間到回來收成：孢子、卵，偶爾還有意外收穫。等級越高、越稀有，帶回越多。' + (n < 3 ? '館長 Lv.5 開放第 3 支遠征隊。' : '') + '</p></div>';
     for (let k = 0; k < n; k++){
       const t = ex.trips[k];
@@ -7249,6 +7715,7 @@ exModal.addEventListener('click', e => {
   else if (t.id === 'lgClaim') lgClaim();
   else if (t.id === 'visClaim') visClaim();
   else if (t.id === 'lgGo'){ closeEx(); setTimeout(() => $('sumoBtn').click(), 150); }
+  else if (t.id === 'ltGo'){ closeEx(); setTimeout(openLt, 150); }
 });
 setInterval(renderExBtn, 60000);
 
@@ -10921,6 +11388,7 @@ function tick(now){
   last = now;
   if (!sumoEl.hidden){ sumoFrame(now, dt); requestAnimationFrame(tick); return; }
   if (!pinEl.hidden){ pinFrame(now, dt); requestAnimationFrame(tick); return; }
+  if (!ltEl.hidden){ ltFrame(now, dt); requestAnimationFrame(tick); return; }
   if (!dragging){
     view.theta += view.vTheta;
     view.phi = clampPhi(view.phi + view.vPhi);
