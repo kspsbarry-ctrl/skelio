@@ -39,7 +39,7 @@ window.SKELIO.specimens = [
   {
     code: 'JBF',
     no: '0601',
-    name: '巨扁',
+    name: '蘇門答臘巨扁',
     latin: 'Serrognathus titanus yasuokai',
     size: '85 mm',
     origin: '印尼 蘇門答臘',
