@@ -1663,6 +1663,10 @@ const LEAN_MODELS = matchMedia('(pointer:coarse)').matches || !!(navigator.conne
 function loadLite(file){
   return fetchBuffer(MODEL_BASE + encodeURIComponent(file.replace(/\.glb$/i, '.m.glb')) + '?v=1').then(b => parseBuffer(b, file));
 }
+// 低面數版（約 9 千面，燈誘這種同時很多隻在畫面上的地方用）：models/名字.lo.glb，沒有就退回一般版本
+function loadLow(spec){
+  return fetchBuffer(MODEL_BASE + encodeURIComponent(spec.model.replace(/\.glb$/i, '.lo.glb')) + '?v=1').then(b => parseBuffer(b, spec.model)).catch(() => loadModel(spec).then(e => e.group));
+}
 function loadModel(spec){
   if (LEAN_MODELS) return loadLite(spec.model).then(group => ({ group, quality:packedModel[spec.model] ? 'low' : 'native' })).catch(() => loadFull(spec));
   return loadFull(spec);
@@ -6840,9 +6844,9 @@ const night = (function(){
     jobs.push(propAt(decorG, 'lt_net', 1, -5.6, 0, 0.6, 0.6, 2.6));
     // 森林：中景的樹、樹樁、草叢和蕨類（AI 模型）
     const dim = k => g => { if (g) g.traverse(o => { if (o.isMesh){ o.material = o.material.clone(); o.material.color.multiplyScalar(k); } }); return g; };   // 夜裡的樹和草要暗一點
-    [[-13, -13, 9, 'tree_a'], [12.5, -14, 10, 'tree_b'], [-20, -16, 11, 'tree_b'], [20, -15, 10, 'tree_a'], [-7, -18, 11, 'tree_a'], [7.5, -19, 12, 'tree_b']].forEach(([x, z, h, n], k) => jobs.push(propAt(decorG, n, 0, x, 0, z, k * 1.7, h).then(dim(0.28))));
+    [[-13, -13, 9, 'tree_a'], [12.5, -14, 10, 'tree_b'], [-20, -16, 11, 'tree_b'], [20, -15, 10, 'tree_a']].forEach(([x, z, h, n], k) => jobs.push(propAt(decorG, n, 0, x, 0, z, k * 1.7, h).then(dim(0.28))));
     jobs.push(propAt(decorG, 'lt_stump', 1.6, 4.2, 0, -0.6, 0.8).then(dim(0.7)));
-    [[-3.6, 1.2, 1.1], [3.4, 1.8, 0.9], [-7.2, -1.5, 1.4], [6.6, 0.9, 1.2], [-1.8, 2.6, 0.8], [2.2, 2.9, 0.75], [9.5, -2.5, 1.5], [-10, 0.4, 1.3]].forEach(([x, z, w], k) => jobs.push(propAt(decorG, k % 3 ? 'lt_grass' : 'fern', w, x, 0, z, k * 2.3).then(dim(0.55))));
+    [[-3.6, 1.2, 1.1], [3.4, 1.8, 0.9], [-7.2, -1.5, 1.4], [6.6, 0.9, 1.2], [9.5, -2.5, 1.5]].forEach(([x, z, w], k) => jobs.push(propAt(decorG, k % 3 ? 'lt_grass' : 'fern', w, x, 0, z, k * 2.3).then(dim(0.55))));
     decorP = Promise.all(jobs).then(() => {
       // 燈掛在布的上緣前面
       decorG.children.forEach(g => { if (g.userData.lamp){ g.position.set(0, 0, 0); g.children[0].position.y += lamp.position.y - 0.6 - new THREE.Box3().setFromObject(g).max.y + 0.6; g.position.z = lamp.position.z; } });
@@ -6956,13 +6960,26 @@ function ltLoadBeetles(){
   const others = mine.filter(i => i !== pick[0]);
   if (others.length) pick.push(others[Math.floor(Math.random() * others.length)]);
   const tok = ++ltTok;
-  return Promise.all(pick.map(i => loadModel(specimens[i]).then(e => ({ i, orig:e.group })).catch(() => null))).then(list => {
+  return Promise.all(pick.map(i => loadLow(specimens[i]).then(g => ({ i, orig:g })).catch(() => null))).then(list => {   // 低面數版：同時飛來好幾隻也不卡
     list = list.filter(Boolean);
     if (tok !== ltTok || ltEl.hidden){ list.forEach(x => dispose(x.orig)); return null; }
     list.forEach(x => { if (shinyShown(x.i)) setShiny(x.orig, tintOf(x.i)[1]); x.proto = night.beetleProto(x.orig); });
     ltBeetles = list.length ? list : null;
     return ltBeetles;
   });
+}
+// 先把每種蟲（含金色、翅膀、影子）的著色器編好：第一次飛來時才不會卡一下
+function ltWarm(){
+  try {
+    const g = new THREE.Group(), P = night.protos;
+    ltBeetles.forEach(x => { const o = x.proto.clone(); o.traverse(m => { if (m.name && m.name.startsWith('wing')) m.visible = true; }); g.add(o); });
+    const gold = ltBeetles[0].proto.clone(); gold.traverse(o => { if (o.isMesh && !o.userData.wing) o.material = goldMat; }); g.add(gold);
+    ['m1', 'm2', 'h', 'c', 'ci', 'k'].forEach(k => { if (P[k]) g.add(P[k].clone()); });
+    g.add(new THREE.Mesh(ltShadowGeo, new THREE.MeshBasicMaterial({ map:ltShadowTex, transparent:true, depthWrite:false })));
+    g.position.set(0, night.S.cy || 3, night.S.z); night.sc.add(g);
+    renderer.compile(night.sc, night.cam);
+    night.sc.remove(g);
+  } catch (e){}
 }
 function ltFreeBeetles(){ ltTok++; if (ltBeetles) ltBeetles.forEach(x => dispose(x.orig)); ltBeetles = null; }
 function ltShowPick(){
@@ -6989,7 +7006,8 @@ function openLt(){
   Promise.all([night.decor(), ltLoadBeetles()]).then(() => {
     if (ltEl.hidden) return;
     $('ltLoad').hidden = true; $('ltStart').disabled = false;
-    if (!ltBeetles){ toast('模型載入失敗，請檢查網路後再試一次', 2600); }
+    if (!ltBeetles){ toast('模型載入失敗，請檢查網路後再試一次', 2600); return; }
+    ltWarm();
   });
   ltShowPick();
   setTimeout(() => $('ltStart').focus({ preventScroll:true }), 60);
@@ -7024,7 +7042,7 @@ function ltSpawn(g){
   if (kind === 'b' || kind === 'g'){
     const src = ltBeetles[Math.floor(Math.random() * ltBeetles.length)];
     obj = src.proto.clone(); obj.userData.i = src.i;
-    if (kind === 'g') obj.traverse(o => { if (o.isMesh) o.material = goldMat; });
+    if (kind === 'g') obj.traverse(o => { if (o.isMesh && !o.userData.wing) o.material = goldMat; });
   } else if (kind === 'm'){
     const p = Math.random() < 0.5 ? night.protos.m1 : night.protos.m2; if (!p) return;
     obj = p.clone();
