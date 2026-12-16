@@ -3290,10 +3290,18 @@ const diorama = (function(){
       });
     });
   }
+  // 47. 沒有專屬造景的種類：照產地借用同一個地區的造景（吉丁蟲來自東南亞 → 菲律賓的造景）
+  function decorBorrow(code){
+    const fix = { RGR:'1100', JWL:'1601', GRB:'1200' }; if (fix[code] && BUILD[fix[code]]) return fix[code];
+    const sp = specimens.find(x => x.code === code); if (!sp || !sp.origin) return null;
+    const reg = o => { o = o || ''; return /澳洲/.test(o) ? 'au' : /印尼|菲律賓|婆羅洲|東南亞|緬甸|馬來|泰國/.test(o) ? 'sea' : /非洲|阿拉伯/.test(o) ? 'af' : /秘魯|南美|圭亞那|巴西|亞馬遜/.test(o) ? 'sa' : ''; };
+    const r = reg(sp.origin); if (!r) return null;
+    const m = specimens.find(x => x.code !== code && BUILD[x.code] && reg(x.origin) === r); return m ? m.code : null;
+  }
   function set(code){
     let next = null;
     // 造景出錯也不能擋住標本：失敗就退回只有年輪木片
-    if (code && !BUILD[code] && ({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]) BUILD[code] = BUILD[({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]];   // 新種先借用相近的造景
+    if (code && !BUILD[code]){ const bc = decorBorrow(code); if (bc) BUILD[code] = BUILD[bc]; }   // 新種先借用相近的造景
     if (code && BUILD[code]){ try { next = cache[code] || (cache[code] = BUILD[code]()); if (!next.userData.fit){ next.userData.fit = 1; fitAll(next); } } catch (e){ console.warn('造景建立失敗', code, e); BUILD[code] = null; } }
     if (next === cur) return;
     if (cur) root.remove(cur);
@@ -3311,7 +3319,7 @@ const diorama = (function(){
   }
   // 先在背景蓋好（換到這隻時就不用當場建）
   function prep(code){
-    if (code && !BUILD[code] && ({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]) BUILD[code] = BUILD[({ RGR:'1100', JWL:'LLC', GRB:'1200' })[code]];
+    if (code && !BUILD[code]){ const bc = decorBorrow(code); if (bc) BUILD[code] = BUILD[bc]; }
     if (!code || !BUILD[code]) return null;
     try { const g = cache[code] || (cache[code] = BUILD[code]()); if (!g.userData.fit){ g.userData.fit = 1; fitAll(g); } return g; } catch (e){ return null; }
   }
@@ -3405,6 +3413,15 @@ function weeklyIndex(){
   const wk = Math.floor((Date.now() / 864e5 + 3) / 7);   // 週一換
   return pool[wk % pool.length];
 }
+// 下週主題：只給系列線索（沒收集到的不劇透名字）
+function weeklyNext(){
+  const pool = specimens.map((s, i) => i).filter(i => !specimens[i].retired);
+  if (!pool.length) return '';
+  const i = pool[(Math.floor((Date.now() / 864e5 + 3) / 7) + 1) % pool.length], s = specimens[i];
+  if (owned(i)) return s.name;
+  const ser = SERIES.find(x => x.codes.includes(s.code));
+  return (ser ? ser.name.replace('系列', '') + '・' : '') + '？？？';
+}
 function renderWeekly(){
   const el = $('weekly'), i = weeklyIndex();
   if (!el || i < 0) return;
@@ -3412,7 +3429,7 @@ function renderWeekly(){
   // 還沒收集：給系列當線索，點一下就切到牠（看剪影和線索）
   const ser = SERIES.find(x => x.codes.includes(s.code));
   el.innerHTML = '<b>本週主題</b><em>' + esc(owned(i) ? s.name : (ser ? ser.name.replace('系列', '') + '・' : '') + '？？？') + '</em><span>機率提高 · 還有 ' + left + ' 天</span>';
-  el.title = '本週主題甲蟲：抽到同稀有度時，有比較高的機率是牠。點一下看牠';
+  el.title = '本週主題甲蟲：抽到同稀有度時，有比較高的機率是牠。點一下看牠。下週：' + weeklyNext();
   if (!el.dataset.wired){ el.dataset.wired = 1; el.setAttribute('role', 'button'); el.tabIndex = 0;
     const go = () => { const w = weeklyIndex(); if (w >= 0 && typeof show === 'function'){ sfx.tap(); show(w); } };
     el.addEventListener('click', go); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }); }
@@ -5244,9 +5261,9 @@ function dailyCheckIn(){
   persist();
   setTimeout(() => {
     addSpores(amount);
-    toast('每日簽到 · 連續第 ' + save.streak + ' 天 · +' + amount + ' 孢子', 3200);
-    if (broke) toast('上次連續簽到 ' + broke + ' 天斷掉了，從第 1 天重新開始', 2800);
-    else if (save.streak < 7) toast('明天再來：連續第 ' + (save.streak + 1) + ' 天 +' + (DAILY_BASE + DAILY_STEP * Math.min(save.streak, 6)) + ' 孢子', 2600);
+    // 一則就好：今天拿多少、明天多少（或斷掉的提醒）
+    const nx = DAILY_BASE + DAILY_STEP * Math.min(save.streak, 6);
+    toast('簽到第 ' + save.streak + ' 天 +' + amount + ' 孢子' + (broke ? '（上次連續 ' + broke + ' 天斷了）' : save.streak < 7 ? ' · 明天 +' + nx : ''), 2400);
   }, 900);
 }
 
@@ -8112,7 +8129,7 @@ function openRates(){
     + '<div class="m-sec">館長等級</div><table class="rt"><tr><th>做什麼</th><th class="n">經驗</th></tr>' + row('收到新種', '+40') + row('抽到重複的成蟲', '+8') + row('打破體長紀錄', '+15') + row('收到新顏色的異色', '+30') + row('養到出土', '+20 起（代數越高越多）')
     + '</table><p class="rt-note">' + WOODS.map(w => 'Lv.' + w[2] + ' ' + w[1]).join('、') + '。點標本櫃右上角的館長牌換木材。</p>'
     + '<div class="m-sec">委託</div><p class="rt-note" style="margin-top:0">任務裡每天有三件委託：交出某種的卵、交出自己養到一定體長的成蟲、交出一顆優良以上的卵。交付後拿孢子和館長經驗，三件都交再 +50。多出來的卵和種蟲可以在這裡換成孢子。</p>'
-    + '<div class="m-sec">本週主題</div><p class="rt-note" style="margin-top:0">每週一換一種主題甲蟲。抽到牠那個稀有度時，有 30% 的機率直接是牠。異色每一種有 ' + SHINY_TINTS.length + ' 種顏色可以收：' + SHINY_TINTS.map(t => t[0]).join('、') + '（月光只在晚上 7 點到清晨 5 點出現）。週末開箱抽到 R 時，有 15% 機率升級成 SR。</p>';
+    + '<div class="m-sec">本週主題</div><p class="rt-note" style="margin-top:0">每週一換一種主題甲蟲。抽到牠那個稀有度時，有 30% 的機率直接是牠。異色每一種有 ' + SHINY_TINTS.length + ' 種顏色可以收：' + SHINY_TINTS.map(t => t[0]).join('、') + '（月光只在晚上 7 點到清晨 5 點出現）。週末開箱抽到 R 時，有 15% 機率升級成 SR。</p><p class="rt-note">下週主題預告：<b>' + esc(weeklyNext()) + '</b></p>';
   {
     const H = save.hist || [], byK = {}; specimens.forEach(x => { byK[keyOf(x)] = x; });
     const cnt = { R:0, SR:0, SSR:0 }; H.forEach(h => { cnt[h[1]] = (cnt[h[1]] || 0) + 1; });
@@ -12305,7 +12322,9 @@ setInterval(() => {
 }, 300);
 function syncLamp(){ $('lamp').setAttribute('aria-pressed', save.lamp ? 'true' : 'false'); const l = $('lamp').querySelector('span'); if (l) l.textContent = ['打光', '正面光', '左側光', '右側光', '頂光'][save.lamp || 0]; }
 const _lampP = new THREE.Vector3(), LAMP_NAME = ['打光關閉', '打光：正面（深色標本的細節更清楚）', '打光：左側（看出表面的凹凸）', '打光：右側', '打光：頂光（像在標本燈下）'];
-$('lamp').addEventListener('click', () => { save.lamp = ((save.lamp || 0) + 1) % 5; persist(); syncLamp(); sfx.tap(); toast(LAMP_NAME[save.lamp], 1600); });
+$('lamp').addEventListener('click', () => { save.lamp = ((save.lamp || 0) + 1) % 5; syncLamp(); sfx.tap();
+  if (!save.lightHint){ save.lightHint = 1; toast('打光：每按一次換一個方向的燈，用來看清楚標本的光澤和凹凸，按到「關閉」就回到原本的光', 3600); }
+  toast(LAMP_NAME[save.lamp], 1600); persist(); });
 syncLamp();
 
 /* ── 動畫迴圈 ── */
