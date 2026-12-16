@@ -2956,3 +2956,27 @@ body.nest-on{ background:#2b2218; }
   .ns-tabs button{ padding:4px 2px; font-size:13px; }
   .ns-body{ padding-bottom:8px; }
 }
+
+/* ── 整體 UI 檢查（2026-12）── */
+/* 標本櫃的 NEW 不要壓到「標本櫃」字 */
+html body .cab-new{ top:-13px; right:-9px; }
+/* 很窄的手機（≤359px）：底排按鈕改成圖示在上、字在下，圖示不再被切掉 */
+@media (max-width:359px){
+  html body .navfoot > .tool{ flex-direction:column !important; gap:1px !important; padding:4px 2px !important; }
+  html body .navfoot > .tool .ico{ width:18px; height:18px; }
+  html body .navfoot > .tool span{ font-size:11px !important; letter-spacing:0; }
+}
+/* 探險：燈誘卡的標題不要斷成兩行 */
+html body .ex-mid b{ text-wrap:balance; word-break:keep-all; }
+@media (max-width:420px){ html body .ex-slot.lt-card .ex-mid b{ font-size:14px; letter-spacing:0; } }
+/* 任務頁的統計格：窄螢幕讓標題換行，不要變成「連續…」 */
+@media (max-width:420px){ .st-c em{ white-space:normal; overflow:visible; text-overflow:clip; line-height:1.2; } }
+/* 橫向手機：選中的飼育瓶標籤改放在瓶子上方，不被下面的工具列蓋住 */
+@media (orientation:landscape) and (max-height:500px){
+  .br-chip.big{ transform:translate(-50%, -100%) translateY(6px); padding:4px 12px 5px; }
+  .br-chip.big.on{ transform:translate(-50%, -100%); }
+  .br-chip.big b{ font-size:14px; }
+}
+/* 猜剪影：色型放在名字下面一行 */
+html body .q-opt:has(.q-var){ flex-wrap:wrap; align-content:center; }
+html body .q-opt .q-var{ display:block; flex-basis:100%; margin-top:2px; font-size:.78em; opacity:.75; letter-spacing:.04em; }
