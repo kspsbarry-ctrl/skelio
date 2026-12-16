@@ -2255,7 +2255,9 @@ function renderInfo(i){
     const mm = parseFloat(spec.size), big = mm ? '約 ' + Math.floor(mm / 10) * 10 + ' 多 mm' : '';
     fill($('specs'), '線索：' + [where, big].filter(Boolean).join(' · '));
     $('specs').classList.add('lock-hint');
-    fill($('summary'), weeklyIndex() === i ? '★ 本週主題：現在開箱，同稀有度裡比較容易抽到牠' : '從開箱中獲得，就能看到牠的名字和完整資料');
+    const rr = rarityOf(spec), same = specimens.filter(x => !x.retired && rarityOf(x) === rr).length || 1;
+    const pct = RARITY[rr].rate / same * 100, how = '怎麼拿到：開箱抽到 ' + rr + ' 時有 1/' + same + ' 的機會是牠（每抽約 ' + (pct < 1 ? pct.toFixed(1) : Math.round(pct)) + '%）' + (rr === 'R' ? '' : '，每 ' + PITY + ' 抽保底 SR 以上') + '。';
+    fill($('summary'), weeklyIndex() === i ? '★ 本週主題：現在開箱，同稀有度裡有 30% 直接是牠。' + how : how);
     $('summary').classList.add('lock-hint');
     fill($('price'), '');
     shareBtn.hidden = true;
@@ -2308,6 +2310,11 @@ function sortCab(){
     const spec = specimens[i], ser = SERIES.find(x => x.codes.includes(spec.code));
     const o = mode === 'rar' ? RK[rarityOf(spec)] * 100 + i : mode === 'ser' ? (ser ? SI[ser.id] : 3) * 100 + i : mode === 'own' ? (owned(i) ? 0 : 100) + i : i;
     card.style.order = o;
+    // 依系列排時，每個系列第一格掛一個小牌子當分隔
+    const head = mode === 'ser' && ser && seriesIdx(ser)[0] === i;
+    let tg = card.querySelector('.c-serh');
+    if (head && !tg){ tg = document.createElement('span'); tg.className = 'c-serh'; tg.setAttribute('aria-hidden', 'true'); card.appendChild(tg); }
+    if (tg){ tg.hidden = !head; if (head) tg.textContent = ser.name.replace('系列', ''); }
   });
   document.querySelectorAll('#cabBar [data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === mode ? 'true' : 'false'));
   const sl = $('cabSer');
@@ -8042,6 +8049,13 @@ function openAch(){
     if (save.ach[a.id]) li.classList.add('ach-old');
     list.appendChild(li);
   };
+  // 收齊獎勵牆：每個系列一排圖示，收齊的亮起來、領過的蓋章
+  { const w = document.createElement('li'); w.className = 'ser-wall';
+    w.innerHTML = '<b>收齊獎勵牆</b>' + SERIES.map(x => { const idx = seriesIdx(x), got = idx.filter(owned).length, full = idx.length && got === idx.length;
+      return '<div class="sw-row' + (full ? ' full' : '') + '"><span class="sw-n">' + esc(x.name) + '<small>' + got + '/' + idx.length + '</small></span><span class="sw-ic">'
+        + idx.map(j => '<i class="ico' + (owned(j) ? '' : ' off') + '" title="' + esc(owned(j) ? specimens[j].name : '？？？') + '" style="--i:url(assets/icons/icon-' + iconOf(specimens[j], j) + '.png)"></i>').join('')
+        + '</span><em>' + (save.series[x.id] ? '已領 ✓' : '+' + x.reward) + '</em></div>'; }).join('');
+    list.appendChild(w); }
   todo.forEach(addAch);
   if (done.length){
     const t = document.createElement('li'); t.className = 'ach-fold';
@@ -8762,7 +8776,7 @@ function cardStats(r){
     vig: Math.round((r.bad ? 35 : 60) + pct * 40)   // 活力：照顧越好越高，羽化不全扣分
   };
 }
-let breedCard = -1, breedSort = 'pow', breedStack = '', eggSort = 'grade';
+let breedCard = -1, breedSort = 'pow', breedStack = '', eggSort = 'grade', breedSex = '', breedCmp = [];
 // 依目前的排序把同一種收成一疊；展開的那疊前面放一個「收起」標頭
 function stackList(list){
   const groups = new Map();
@@ -8776,9 +8790,25 @@ function stackList(list){
   return out;
 }
 const CARD_SORTS = [['pow', '力量'], ['mm', '體長'], ['new', '最新'], ['kind', '種類']];
+function cardSexBar(){
+  return '<div class="bc-sort-btns bc-sex">' + [['', '全部'], ['m', '♂ 公'], ['f', '♀ 母']].map(([k, t]) => '<button type="button" data-csex="' + k + '" class="' + (breedSex === k ? 'on' : '') + '" aria-pressed="' + (breedSex === k) + '">' + t + '</button>').join('') + '</div>';
+}
+// 比較：最多 3 張並排看數值，最好的那格標綠
+function cmpHtml(){
+  breedCmp = breedCmp.filter(n => save.breed.raised[n]);
+  if (breedCmp.length < 2) return breedCmp.length ? '<div class="m-sub bc-cmp-tip">已選 1 張比較，再選一張（打開卡片按「比較」）</div>' : '';
+  const rs = breedCmp.map(n => ({ n, r:save.breed.raised[n], s:cardStats(save.breed.raised[n]) }));
+  const row = (k, f, hi) => { const v = rs.map(f), best = hi == null ? null : Math.max(...v.map(Number));
+    return '<tr><th>' + k + '</th>' + v.map(x => '<td' + (best != null && Number(x) === best ? ' class="best"' : '') + '>' + x + '</td>').join('') + '</tr>'; };
+  return '<div class="bc-cmp"><div class="bcd-head"><b>比較 ' + rs.length + ' 張</b><button type="button" class="btn" data-cmpclr="1">清除</button></div><table>'
+    + '<tr><th></th>' + rs.map(x => '<td><b>' + esc(x.s.spec ? (x.s.spec.short || x.s.spec.name) : x.r.code) + '</b> ' + (sexOf(x.r) === 'm' ? '♂' : '♀') + '</td>').join('') + '</tr>'
+    + row('體長', x => x.r.mm.toFixed(1), 1) + row('力量', x => x.s.pow, 1) + row('活力', x => x.s.vig, 1) + row('星等', x => x.s.grade, 1) + row('代數', x => 'F' + (x.r.gen || 1))
+    + '</table></div>';
+}
 function cardDetail(r){
   const s = specByCode(r.code), info = sexRange(breedInfo(s), sexOf(r)), pct = Math.max(0, Math.min(1, (r.mm - info.min) / (info.max - info.min)));
-  return '<div class="bc-detail"><div class="bcd-head"><b>' + esc(s ? s.name : r.code) + '</b><span>' + r.date + ' 收進標本櫃</span></div>'
+  const ci = save.breed.raised.indexOf(r), inC = breedCmp.includes(ci);
+  return '<div class="bc-detail"><div class="bcd-head"><b>' + esc(s ? s.name : r.code) + '</b><span>' + r.date + ' 收進標本櫃</span><button type="button" class="btn bc-cmpb' + (inC ? ' on' : '') + '" data-cmp="' + ci + '" aria-pressed="' + inC + '">' + (inC ? '取消比較' : '比較') + '</button></div>'
     + '<div class="bcd-row"><span><small>花了</small>' + (r.days ? r.days + ' 天' : '—') + '</span><span><small>卵</small>' + (EGG_GRADES[r.grade || 'n'] || EGG_GRADES.n).name + '</span><span><small>打擾</small>' + (r.disturb != null ? r.disturb + ' 次' : '—') + '</span></div>'
     + '<div class="bcd-size"><small>體長落點　' + info.min + '～' + info.max + ' mm</small><div class="bcd-bar"><i style="left:' + (pct * 100).toFixed(1) + '%"></i></div><b>' + r.mm.toFixed(1) + ' mm</b>' + (r.pct >= 0.9 ? '<em>大型個體</em>' : '') + '</div>'
     + (r.wts && r.wts.length ? weightChart(r.wts, r.code) : '<div class="m-sub">這隻沒有秤重紀錄。下次在飼育室用磅秤秤一秤，就會留下成長曲線。</div>')
@@ -9097,7 +9127,8 @@ function pairHtml(){
 function cardsHtml(){
   const nm = x => x.s.spec ? x.s.spec.name : x.r.code;
   const cmp = { pow:(a, b) => b.s.pow - a.s.pow || a.n - b.n, mm:(a, b) => b.r.mm - a.r.mm || a.n - b.n, new:(a, b) => a.n - b.n, kind:(a, b) => nm(a).localeCompare(nm(b), 'zh-Hant') || b.r.mm - a.r.mm }[breedSort];
-  const list = save.breed.raised.map((r, n) => ({ r, n, s:cardStats(r) })).sort(cmp);
+  const list = save.breed.raised.map((r, n) => ({ r, n, s:cardStats(r) })).filter(x => !breedSex || sexOf(x.r) === breedSex).sort(cmp);
+  if (!list.length && breedSex) return cardSexBar() + '<div class="fact">沒有' + (breedSex === 'm' ? '公' : '母') + '的飼育卡。</div>';
   if (!list.length) return '<div class="fact">還沒有飼育卡。<br>把卵養到出土、收進標本櫃，就會得到牠的卡：體長就是力量，照顧得越好，星等越高。</div>';
   const sel = save.breed.raised[breedCard];
   const big = save.breed.raised.reduce((m, r) => !m || r.mm > m.mm ? r : m, null), bs = specByCode(big.code);
@@ -9106,7 +9137,7 @@ function cardsHtml(){
   const summary = '<div class="bc-sum"><button type="button" class="bc-big" data-card="' + save.breed.raised.indexOf(big) + '" title="看這隻的紀錄"><small>最大一隻 ›</small><b>' + big.mm.toFixed(1) + '<i>mm</i></b><em>' + esc(bs ? bs.name : big.code) + '</em></button>'
     + '<span><small>平均花了</small><b>' + (avgD != null ? avgD + '<i>天</i>' : '—') + '</b><em>' + (dl.length ? dl.length + ' 隻有紀錄' : '之後收的才有') + '</em></span>'
     + '<span><small>養過</small><b>' + kinds + '<i>種</i></b><em>共 ' + save.breed.raised.length + ' 隻</em></span></div>';
-  return summary + geneDexHtml() + '<div class="bc-sort"><span>共 ' + list.length + ' 張 · 點卡片看紀錄</span><span class="bc-sort-btns">' + CARD_SORTS.map(([k, t]) => '<button type="button" data-csort="' + k + '" class="' + (k === breedSort ? 'on' : '') + '" aria-pressed="' + (k === breedSort) + '">' + t + '</button>').join('') + '</span></div>' + (sel ? cardDetail(sel) : '') + '<div class="bcards">' + stackList(list).map(({ r, n, s, cnt, head }) => {
+  return summary + geneDexHtml() + '<div class="bc-sort"><span>共 ' + list.length + ' 張 · 點卡片看紀錄</span><span class="bc-sort-btns">' + CARD_SORTS.map(([k, t]) => '<button type="button" data-csort="' + k + '" class="' + (k === breedSort ? 'on' : '') + '" aria-pressed="' + (k === breedSort) + '">' + t + '</button>').join('') + '</span></div>' + cardSexBar() + cmpHtml() + (sel ? cardDetail(sel) : '') + '<div class="bcards">' + stackList(list).map(({ r, n, s, cnt, head }) => {
     if (head) return '<button type="button" class="bc-stack-head" data-stack="' + r.code + '"><b>' + esc(s.spec ? s.spec.name : r.code) + '</b> · ' + cnt + ' 張<span>收起 ▴</span></button>';
     const i = s.spec ? specimens.indexOf(s.spec) : -1, best = save.breed.best[r.code] === r.mm;
     return '<button type="button" ' + (cnt > 1 ? 'data-stack="' + r.code + '" aria-label="' + esc(s.spec ? s.spec.name : r.code) + '，' + cnt + ' 張，點一下展開"' : 'data-card="' + n + '"') + ' class="bcard' + (r.bad ? ' bad' : '') + (cnt > 1 ? ' stacked' : '') + (n === breedCard ? ' sel' : '') + '" style="--rc:' + RARITY[s.rar].color + '">' + (cnt > 1 ? '<span class="bc-count">×' + cnt + '</span>' : '')
@@ -11935,6 +11966,14 @@ breedModal.addEventListener('click', e => {
     breedStack = breedStack === t.dataset.stack ? '' : t.dataset.stack; sfx.tap(); renderBreed();
   } else if (t.dataset.csort){
     breedSort = t.dataset.csort; sfx.tap(); renderBreed();
+  } else if (t.dataset.csex != null){
+    breedSex = t.dataset.csex; breedCard = -1; sfx.tap(); renderBreed();
+  } else if (t.dataset.cmp != null){
+    const n = +t.dataset.cmp, k = breedCmp.indexOf(n);
+    if (k >= 0) breedCmp.splice(k, 1); else { breedCmp.push(n); if (breedCmp.length > 3) breedCmp.shift(); }
+    sfx.tap(); renderBreed();
+  } else if (t.dataset.cmpclr){
+    breedCmp = []; sfx.tap(); renderBreed();
   } else if (t.dataset.card != null){
     if (t.classList.contains('bc-big')){ const r = save.breed.raised[+t.dataset.card]; if (r && save.breed.raised.filter(x => x.code === r.code).length > 1) breedStack = r.code; breedCard = -1; }
     breedCard = breedCard === +t.dataset.card ? -1 : +t.dataset.card; sfx.tap(); renderBreed();
