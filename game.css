@@ -3091,3 +3091,30 @@ html body .sm-cyc-fight b{ width:24px; height:24px; font-size:14px; }
 .tb-cd span{ display:flex; flex-direction:column; padding:6px 8px; border-radius:8px; background:var(--pale); }
 .tb-cd small{ font-size:10.5px; color:var(--mute); }
 .tb-cd b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:15px; }
+/* H：標本櫃系列牌、飼育卡性別篩選與比較、收齊獎勵牆 */
+.card .c-serh{ position:absolute; top:-1px; right:4px; z-index:3; padding:1px 6px; border-radius:0 0 6px 6px; background:#2c4219; color:#f6f7f1; font-size:10px; line-height:1.4; pointer-events:none; white-space:nowrap; }
+.card .c-serh[hidden]{ display:none; }
+.bc-sex{ margin:6px 0 4px; }
+.bc-detail .bcd-head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.bc-detail .bc-cmpb{ margin-left:auto; padding:3px 10px; font-size:12px; min-height:0; }
+.bc-detail .bc-cmpb.on{ background:#2c4219; color:#fff; }
+.bc-cmp{ margin:8px 0; padding:8px 10px; border:2px solid #2c4219; border-radius:12px; background:#fff; overflow-x:auto; }
+.bc-cmp .bcd-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.bc-cmp .bcd-head .btn{ padding:2px 10px; font-size:12px; min-height:0; }
+.bc-cmp table{ width:100%; border-collapse:collapse; font-size:13px; }
+.bc-cmp th{ text-align:left; color:#5f675c; font-weight:normal; padding:3px 6px 3px 0; white-space:nowrap; }
+.bc-cmp td{ padding:3px 6px; text-align:center; white-space:nowrap; }
+.bc-cmp td.best{ color:#2f8a1e; font-weight:bold; }
+.bc-cmp-tip{ margin:4px 0; }
+.ser-wall{ list-style:none; margin:0 0 10px; padding:10px 12px; border-radius:12px; background:#f3f5ec; border:1px solid rgba(44,66,25,.18); }
+.ser-wall > b{ display:block; margin-bottom:6px; color:#2c4219; }
+.ser-wall .sw-row{ display:flex; align-items:center; gap:8px; padding:4px 0; border-top:1px dashed rgba(44,66,25,.15); }
+.ser-wall .sw-row:first-of-type{ border-top:0; }
+.ser-wall .sw-n{ flex:0 0 auto; min-width:5.5em; font-size:13px; white-space:nowrap; }
+.ser-wall .sw-n small{ display:block; color:#7b8478; font-size:11px; }
+.ser-wall .sw-ic{ flex:1; display:flex; flex-wrap:wrap; gap:3px; }
+.ser-wall .sw-ic .ico{ width:21px; height:21px; }
+.ser-wall .sw-ic{ gap:2px; }
+.ser-wall .sw-ic .ico.off{ filter:grayscale(1) brightness(.4); opacity:.35; }
+.ser-wall em{ flex:0 0 auto; font-style:normal; font-size:12px; color:#9a4630; white-space:nowrap; }
+.ser-wall .sw-row.full em{ color:#2f8a1e; }
