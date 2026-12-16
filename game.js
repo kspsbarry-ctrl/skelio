@@ -5298,7 +5298,9 @@ function startQuiz(){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'q-opt';
     b.innerHTML = '<kbd>' + (n + 1) + '</kbd>';
-    b.appendChild(document.createTextNode(specimens[ci].name || specimens[ci].code));
+    { const nm = specimens[ci].name || specimens[ci].code, k = nm.indexOf('（');   // 「澳洲彩虹鍬形蟲（藍色型）」：括號裡的色型放第二行小字
+      b.appendChild(document.createTextNode(k > 0 ? nm.slice(0, k) : nm));
+      if (k > 0){ const sm = document.createElement('small'); sm.className = 'q-var'; sm.textContent = nm.slice(k + 1).replace('）', ''); b.appendChild(sm); } }
     b.dataset.i = ci;
     b.addEventListener('click', () => answerQuiz(ci, b));
     qOpts.appendChild(b);
@@ -6251,7 +6253,7 @@ const board = (function(){
     g.fillStyle = '#fbf8ee'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#3c3220'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20);
     g.fillStyle = '#2a2318'; g.textBaseline = 'top';
-    g.font = '40px "Huninn", "Noto Serif TC", serif'; g.fillText(String(spec.name || '').slice(0, 11), 30, 34);
+    { const nm = String(spec.name || ''); let fz = 40; g.font = '40px "Huninn", "Noto Serif TC", serif'; while (g.measureText(nm).width > w - 60 && fz > 24){ fz -= 2; g.font = fz + 'px "Huninn", "Noto Serif TC", serif'; } g.fillText(nm, 30, 34 + (40 - fz) / 2); }
     g.font = 'italic 26px Georgia, serif'; g.fillText(String(spec.latin || '').slice(0, 30), 30, 94);
     g.font = '24px "Huninn", sans-serif'; g.fillStyle = '#5a4c34';
     const d = new Date();
@@ -8956,7 +8958,7 @@ const makeBreed3d = function(){
     g.clearRect(0, 0, 512, 160);
     g.fillStyle = 'rgba(253,253,251,0.94)'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, 504, 152, 26) : g.rect(4, 4, 504, 152); g.fill();
     g.fillStyle = '#7fc241'; g.fillRect(4, 4, 16, 152);
-    g.fillStyle = '#2c4219'; g.font = '600 50px ' + f; g.fillText(l1, 40, 70);
+    g.fillStyle = '#2c4219'; let fz = 50; g.font = '600 50px ' + f; while (g.measureText(l1).width > 450 && fz > 28){ fz -= 2; g.font = '600 ' + fz + 'px ' + f; } g.fillText(l1, 40, 70);
     g.fillStyle = warn ? '#c0392b' : '#3f4743'; g.font = '500 40px ' + f; g.fillText(l2, 40, 128);
     tagTex.needsUpdate = true;
   }
