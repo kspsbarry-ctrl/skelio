@@ -125,7 +125,8 @@ const SHINY_TINTS = [['萊姆', 0x9be15d], ['金', 0xe8c25a], ['天藍', 0x7cc6e
 const SERIES = [
   { id:'stag',  name:'鍬形蟲系列', codes:['1000', 'JBF', '1601', 'HXM', '1100', 'RBB', 'RGR'], reward:250, was:4 },
   { id:'rhino', name:'兜蟲系列',   codes:['BNY', '0800', '1500', 'REX', 'SAG'],  reward:250 },
-  { id:'odd',   name:'奇珍異蟲',   codes:['LLC', '1200', 'SCP', 'JWL', 'GRB'], reward:200 }
+  { id:'odd',   name:'奇珍異蟲',   codes:['LLC', '1200', 'SCP', 'JWL', 'GRB'], reward:200 },
+  { id:'tw',    name:'台灣特有種', codes:['TLA', 'TLS', 'TDG'], reward:300 }
 ];
 /* ── 每日任務：每天換新，完成自動發孢子；全部完成再送寶箱 ── */
 const TASKS = [
@@ -2202,11 +2203,14 @@ const SEXDIFF = {
   'GRB':'公母外型很像；公的前腳跗節比較寬，上面有毛，交配時用來抱住母蟲。',
   'REX':'♂ 頭角長、往後彎；♀ 沒有長角，只有小突起。',
   'SAG':'♂ 頭角長，前胸有凹陷；♀ 頭角很短。',
-  'SCP':'公的螯比較細長、腹面的櫛狀器比較大；母的身體比較寬胖。'
+  'SCP':'公的螯比較細長、腹面的櫛狀器比較大；母的身體比較寬胖。',
+  'TLA':'♂ 前腳非常長、內側有鋸齒，可以比身體還長；♀ 前腳短很多，體型也比較小。',
+  'TLS':'♂ 大顎長而彎、頭後方有明顯的耳狀突起；♀ 大顎很短、沒有耳狀突起，體型小一圈。',
+  'TDG':'♂ 大顎粗壯、內側有一顆大內齒；♀ 大顎短小，翅鞘上有一條條縱溝。'
 };
 // 分布：經度、緯度（一隻可以有好幾個點）
 const ORIGIN_PT = { '1000':[[121,-8.6]], '1601':[[118.7,9.8]], HXM:[[101,0]], JBF:[[101,0]], BNY:[[114,1]], LLC:[[20,2],[45,18]], '0800':[[-74,-5]], '1500':[[93.5,22]], '1200':[[-53,4]],
-  '1100':[[145,-17]], RBB:[[145,-17]], RGR:[[145,-17]], JWL:[[80,20],[100,15],[122,12]], REX:[[-65,5]], SAG:[[15,0]], SCP:[[-5,7]] };
+  '1100':[[145,-17]], RBB:[[145,-17]], RGR:[[145,-17]], JWL:[[80,20],[100,15],[122,12]], REX:[[-65,5]], SAG:[[15,0]], SCP:[[-5,7]], TLA:[[121,24]], TLS:[[121,23.5]], TDG:[[121,23.8]] };
 // 40×18 的小世界地圖（每格 9 度，從北緯 81 度到南緯 81 度）
 const WORLD = [
   '      ##### #####   ##   ##########     ',
@@ -2245,7 +2249,7 @@ function sizeCmp(spec){
 function specExtraHtml(spec, lv){
   const sx = SEXDIFF[spec.code], mp = originMap(spec.code), sz = sizeCmp(spec);
   if (lv < 3 || !(sx || mp || sz)) return '';
-  return '<div class="sp-extra">' + (sx ? '<p><b>♂♀ 怎麼分</b>' + esc(sx) + '</p>' : '') + (sz ? '<div><b>實際大小</b>' + sz + '</div>' : '') + (mp ? '<div><b>分布</b><div class="sp-mapw">' + mp + '<span>' + esc(spec.origin || '') + '</span></div></div>' : '') + '</div>';
+  return '<div class="sp-extra">' + (sx ? '<p><b>♂♀ 怎麼分</b>' + esc(sx) + '</p>' : '') + (sz ? '<div><b>實際大小</b>' + sz + '</div>' : '') + (mp ? '<div><b>分布</b><div class="sp-mapw">' + mp + '<span>' + esc(spec.origin || '') + '</span></div></div>' : '') + (spec.credit ? '<p class="sp-credit">3D 模型依實拍照片生成：' + esc(spec.credit) + '</p>' : '') + '</div>';
 }
 function renderInfo(i){
   renderLabel(i);
@@ -2328,7 +2332,7 @@ function renderDex(){
     card.classList.toggle('gold', has && level(i) >= 4);
     // 還沒收集的卡片：剪影顏色依系列不同（鍬形蟲綠、兜蟲琥珀、奇珍紫）
     const ser = SERIES.find(x => x.codes.includes(spec.code));
-    card.style.setProperty('--ser', ser ? { stag:'#8fae68', rhino:'#c49a5a', odd:'#a08cc0' }[ser.id] || '' : '');
+    card.style.setProperty('--ser', ser ? { stag:'#8fae68', rhino:'#c49a5a', odd:'#a08cc0', tw:'#6aa0b8' }[ser.id] || '' : '');
     card.classList.toggle('shiny', has && !!save.shiny[k]);
   });
   $('cabNew').hidden = !specimens.some((spec, i) => owned(i) && !save.seen[keyOf(spec)]);
@@ -2344,7 +2348,7 @@ function renderDex(){
   cardsEl.addEventListener('contextmenu', e => { if (e.target.closest('.card') && e.pointerType !== 'mouse') e.preventDefault(); });
   cardsEl.addEventListener('click', e => { if (lpFired){ lpFired = false; e.stopPropagation(); e.preventDefault(); } }, true); }
 function sortCab(){
-  const mode = save.cabSort || 'no', RK = { SSR:0, SR:1, R:2 }, SI = { stag:0, rhino:1, odd:2 };
+  const mode = save.cabSort || 'no', RK = { SSR:0, SR:1, R:2 }, SI = { stag:0, rhino:1, odd:2, tw:3 };
   [...cardsEl.children].slice(0, N).forEach((card, i) => {
     const spec = specimens[i], ser = SERIES.find(x => x.codes.includes(spec.code));
     const o = mode === 'rar' ? RK[rarityOf(spec)] * 100 + i : mode === 'ser' ? (ser ? SI[ser.id] : 3) * 100 + i : mode === 'own' ? (owned(i) ? 0 : 100) + i : i;
@@ -2389,7 +2393,10 @@ const ICON_BY_CODE = {
   'RGR':'14',   // 彩虹鍬形紅綠色型：同一種的紅綠血統
   'REX':'12',   // 傑森暴龍（Megaceras jason）：上揚的頭角
   'SAG':'42',   // 巨人柱（Oryctes gigas）：渾圓厚實的身體
-  'SCP':'24'    // 帝王蠍：一對大螯
+  'SCP':'24',   // 帝王蠍：一對大螯
+  'TLA':'55',   // 台灣長臂金龜：一對超長的前腳
+  'TLS':'19',   // 台灣深山鍬形蟲：耳狀突起和彎大顎
+  'TDG':'17'    // 台灣大鍬形蟲：粗壯的大顎
 };
 const SPARE_ICONS = ['28', '49', '51', '17', '50'];
 const iconOf = (spec, i) => ICON_BY_CODE[spec.code] || SPARE_ICONS[i % SPARE_ICONS.length];
@@ -3352,7 +3359,7 @@ const diorama = (function(){
   }
   // 47. 沒有專屬造景的種類：照產地借用同一個地區的造景（吉丁蟲來自東南亞 → 菲律賓的造景）
   function decorBorrow(code){
-    const fix = { RGR:'1100', JWL:'1601', GRB:'1200' }; if (fix[code] && BUILD[fix[code]]) return fix[code];
+    const fix = { RGR:'1100', JWL:'1601', GRB:'1200', TLA:'1500', TLS:'JBF', TDG:'1601' }; if (fix[code] && BUILD[fix[code]]) return fix[code];
     const sp = specimens.find(x => x.code === code); if (!sp || !sp.origin) return null;
     const reg = o => { o = o || ''; return /澳洲/.test(o) ? 'au' : /印尼|菲律賓|婆羅洲|東南亞|緬甸|馬來|泰國/.test(o) ? 'sea' : /非洲|阿拉伯/.test(o) ? 'af' : /秘魯|南美|圭亞那|巴西|亞馬遜/.test(o) ? 'sa' : ''; };
     const r = reg(sp.origin); if (!r) return null;
@@ -8697,7 +8704,9 @@ const BREED_BY_CODE = {
   'BNY':{ min:55, max:105, f:[45, 60] }, '0800':{ min:70, max:130, f:[50, 72] }, '1500':{ min:40, max:70, f:[30, 45] }, 'REX':{ min:70, max:175, f:[45, 70] }, 'SAG':{ min:70, max:135, f:[50, 80] },
   'LLC':{ group:'longhorn', min:40, max:80, f:[40, 78] },   // 天牛公母體長差不多，公的觸角比較長
   '1200':{ no:'泰坦天牛的幼蟲至今沒有在野外被找到過，沒有人知道牠怎麼長大，所以無法飼育。' },
-  'SCP':{ no:'帝王蠍不是昆蟲，沒有蛹期：小蠍子出生後趴在媽媽背上，之後靠一次次蛻皮長大。' }
+  'SCP':{ no:'帝王蠍不是昆蟲，沒有蛹期：小蠍子出生後趴在媽媽背上，之後靠一次次蛻皮長大。' },
+  'TLA':{ no:'台灣長臂金龜是保育類，不能任意採集、飼養，所以這裡只收藏標本。' },
+  'TLS':{ min:42, max:82, f:[30, 42] }, 'TDG':{ min:40, max:80, f:[33, 50] }
 };
 // 遊戲裡的成長時間：下面 STAGES 寫的是原本設計的小時數，實際除以 BREED_SPEED。
 // 目標是 15 分鐘內能體驗完整個遊戲：完全不管（木屑吃完、溫度飄走）從卵到出土約 11 分鐘；
@@ -12230,8 +12239,8 @@ const BK_EVERY = 14 * 864e5, BK_SNOOZE = 7 * 864e5;
 let bkNagEl = null, bkNagTry = 0;
 function hideBkNag(){ if (bkNagEl){ bkNagEl.classList.remove('on'); const el = bkNagEl; bkNagEl = null; setTimeout(() => el.remove(), 400); } }
 /* 更新內容：老玩家打開時說一次這次多了什麼（新玩家不用看，直接記成看過） */
-const NEWS_VER = '20261212a';
-const NEWS = ['<b>甲蟲相撲</b>大更新（右下角「相撲」）：開場動畫、第一場有教學，<b>飼育室養大的個體</b>也能上場，異色標本會以異色上場', '每週一換的<b>本週挑戰者</b>：本週主題甲蟲的大型異色個體，每週第一次打贏有大獎', '<b>挑戰書</b>：把你的甲蟲做成連結傳給朋友，他打開就能跟牠對戰，打完還能分享戰績', '新增 6 個<b>相撲成就</b>', '<b>標本櫃</b>收成右下角的小木櫃，點開是一整座大標本櫃']
+const NEWS_VER = '20261216a';
+const NEWS = ['新系列<b>台灣特有種</b>：台灣長臂金龜、台灣深山鍬形蟲、台灣大鍬形蟲，開箱就有機會抽到', '圖鑑等級 3 以上可以看<b>公母怎麼分、實際大小、分布地圖</b>', '飼育卡可以<b>依性別篩選</b>，最多 3 張<b>並排比較</b>', '設定裡新增<b>深色模式</b>；「存檔備份」可以<b>下載備份檔</b>，每天也會自動留一份'];
 let newsTry = 0;
 function maybeNews(){
   if (save.newsSeen === NEWS_VER) return;
@@ -12241,7 +12250,7 @@ function maybeNews(){
   const m = document.createElement('div'), prev = document.activeElement;
   m.className = 'modal sure-modal news-modal on';
   // 每一則後面接「去看看」，直接帶到那個功能；標題下標更新日期
-  const GO = [['sumo', '去相撲'], ['sumo', '去相撲'], ['sumo', '去相撲'], ['ach', '看成就'], ['cab', '打開櫃子']];
+  const GO = [['cab', '打開櫃子'], null, ['breed', '去飼育'], ['set', '打開設定']];
   const dt = NEWS_VER.slice(0, 4) + '.' + NEWS_VER.slice(4, 6) + '.' + NEWS_VER.slice(6, 8);
   m.innerHTML = '<div class="sheet sure-card news-card" role="dialog" aria-modal="true" aria-labelledby="newsT"><b id="newsT">標本室更新了</b><small class="news-date">' + dt + ' 更新</small><ul>' + NEWS.map((t, n) => '<li>' + t + (GO[n] ? ' <button type="button" class="news-go" data-go="' + GO[n][0] + '">' + GO[n][1] + ' ›</button>' : '') + '</li>').join('') + '</ul><div class="sure-btns"><button class="btn go" type="button" data-s="1">知道了</button></div></div>';
   document.body.appendChild(m); document.body.classList.add('modal-open'); sfx.up();
@@ -12250,7 +12259,7 @@ function maybeNews(){
   document.addEventListener('keydown', key, true);
   m.addEventListener('click', e => {
     const g = e.target.closest('[data-go]');
-    if (g){ sfx.tap(); end(); const id = { sumo:'sumoBtn', ach:'achBtn', cab:'cabBtn' }[g.dataset.go]; setTimeout(() => { const b = $(id); if (b) b.click(); }, 250); return; }
+    if (g){ sfx.tap(); end(); const id = { sumo:'sumoBtn', ach:'achBtn', cab:'cabBtn', breed:'breedBtn', set:'setBtn' }[g.dataset.go]; setTimeout(() => { const b = $(id); if (b) b.click(); }, 250); return; }
     if (e.target === m || e.target.closest('[data-s]')){ sfx.tap(); end(); }
   });
   m.querySelector('[data-s]').focus({ preventScroll:true });

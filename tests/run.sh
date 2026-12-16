@@ -10,7 +10,7 @@ mkdir -p out/ux
 if ! curl -s -o /dev/null http://localhost:8123/; then
   (cd "$ROOT" && python3 -m http.server 8123 >/dev/null 2>&1 &) ; sleep 1
 fi
-ALL="smoke room breed lighttrap quiz-sumo pin-guide explore cabinet-cards dex-content backup english memory"
+ALL="smoke taiwan room breed lighttrap quiz-sumo pin-guide explore cabinet-cards dex-content backup english memory"
 LIST=${*:-$ALL}
 fail=0
 for t in $LIST; do

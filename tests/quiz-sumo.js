@@ -1,5 +1,5 @@
 const { chromium, devices } = require('playwright');
-const SAVE = { owned:{ '1000':2, 'SCP':3, 'BNY':1, '1100':1, 'RBB':1, 'RGR':1, '1601':1, 'JBF':1 }, seen:{}, tutorial:1, sumoTut:1, newsSeen:'20261212a', spores:1250, pulls:12, pity:6, lastDaily:'x', ach:{},
+const SAVE = { owned:{ '1000':2, 'SCP':3, 'BNY':1, '1100':1, 'RBB':1, 'RGR':1, '1601':1, 'JBF':1 }, seen:{}, tutorial:1, sumoTut:1, newsSeen:'20261216a', spores:1250, pulls:12, pity:6, lastDaily:'x', ach:{},
   quizDay:'', quizPlays:0, quizStreak:6, quizBest:6, sumo:{ clear:5, day:'', n:0, wins:9 },
   lg:{ wk:1, pts:20, peak:22 },
   breed:{ boxes:[null,null,null], eggs:[], raised:[{code:'1000',mm:52,pct:.8,date:'2026-12-01',sex:'f',fx:1,gen:1,days:3}], best:{}, count:0, free:1 } };

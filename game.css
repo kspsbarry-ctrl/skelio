@@ -3147,3 +3147,4 @@ html.dark body.room-on #breedModal .sheet{ filter:none; }
 .mode-tip{ margin:8px 4px 0; font-size:12px; line-height:1.6; color:var(--mute); text-align:center; }
 html.dark body .sp-map{ background:#eef2e6; }
 .sp-size text{ font-size:9px; fill:#7b8478; }
+.sp-extra .sp-credit{ font-size:11px; color:#7b8478; }

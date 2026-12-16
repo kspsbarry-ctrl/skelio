@@ -1,5 +1,5 @@
 const { chromium, devices } = require('playwright');
-const SAVE = { owned:{ '1000':2, 'SCP':3, 'BNY':1 }, seen:{}, tutorial:1, sumoTut:1, newsSeen:'20261212a', spores:1250, pulls:12, pity:6, lastDaily:'x', ach:{}, lt:{ day:'', n:0, best:120, total:9 } };
+const SAVE = { owned:{ '1000':2, 'SCP':3, 'BNY':1 }, seen:{}, tutorial:1, sumoTut:1, newsSeen:'20261216a', spores:1250, pulls:12, pity:6, lastDaily:'x', ach:{}, lt:{ day:'', n:0, best:120, total:9 } };
 (async () => {
   const b = await chromium.launch({ args:['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
   const n = process.argv[2] || 'ip13';
