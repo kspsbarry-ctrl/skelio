@@ -6290,8 +6290,10 @@ const board = (function(){
     g.font = 'italic 26px Georgia, serif'; g.fillText(String(spec.latin || '').slice(0, 30), 30, 94);
     g.font = '24px "Huninn", sans-serif'; g.fillStyle = '#5a4c34';
     const d = new Date();
-    g.fillText((mm ? mm.toFixed(1) + ' mm · ' : '') + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(), 30, 146);
-    g.fillText('SKELIO 素樞 標本館', 30, 186);
+    // 37. 標籤：產地、體長、製作日期
+    g.fillText('產地 ' + String(spec.origin || '不明').slice(0, 16), 30, 138);
+    g.fillText((mm ? mm.toFixed(1) + ' mm · ' : '') + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(), 30, 174);
+    g.font = '18px "Huninn", sans-serif'; g.fillStyle = '#8a7a5a'; g.fillText('SKELIO 素樞 標本館', 30, 212);
     lblT.needsUpdate = true;
   }
   // 角落的針插和散落的珠針（裝飾）
@@ -6425,6 +6427,18 @@ function pinPartScore(p){
 }
 function pinFrame(now, dt){
   const g = pinG;
+  if (g && g.phase === 'soft'){
+    g.soft = Math.min(1, g.soft + dt / 2.6);
+    const bar = document.querySelector('.pn-soft i'); if (bar) bar.style.width = (g.soft * 100).toFixed(0) + '%';
+    const go = $('pnSoftGo'); if (go) go.classList.toggle('ready', g.soft >= 0.7);
+    if (g.soft >= 1 && !g.softEnd) g.softEnd = now; else if (g.softEnd && now - g.softEnd > 700) pinSoftDone();
+  }
+  // 34. 第一次製作：在理想的主針位置放一個會呼吸的光圈
+  if (g && g.guide && g.phase === 'body'){
+    if (!g.gRing){ const rig = g.rig, right = new THREE.Vector3().crossVectors(rig.fwd, rig.up); const lp = rig.bodyC.clone().addScaledVector(right, 0.42 * rig.hw).addScaledVector(rig.fwd, -0.12 * rig.halfLen); lp.y = rig.bodyTop * 0.95;
+      const wp = rig.base.localToWorld(lp); g.gRing = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.15, 28), new THREE.MeshBasicMaterial({ color:0x3fae2a, depthTest:false, side:THREE.DoubleSide })); g.gRing.rotation.x = -Math.PI / 2; g.gRing.position.copy(wp); g.gRing.renderOrder = 11; board.sc.add(g.gRing); }
+    const k = 1 + Math.sin(now / 180) * 0.25; g.gRing.scale.setScalar(k);
+  } else if (g && g.gRing){ board.sc.remove(g.gRing); g.gRing.geometry.dispose(); g.gRing.material.dispose(); g.gRing = null; }
   if (g && g.phase === 'relax'){
     g.t += dt / 0.8; const e = Math.min(1, g.t), s = e * e * (3 - 2 * e);
     g.parts.forEach(p => { const z = p.pz; z.y = z.ty * s; z.k = z.tk * s; z.l = z.tl * s; pinApply(p); });
@@ -6461,7 +6475,8 @@ function pinSay(t){
   const g = pinG; if (!g) return;
   if (t){ $('pnSay').innerHTML = t; return; }
   const left = g.parts.filter(p => !p.pz.pin).length;
-  $('pnSay').innerHTML = g.phase === 'body' ? '先點<b>右翅鞘</b>（身體右半邊、偏前面），釘上主針'
+  $('pnSay').innerHTML = g.phase === 'body' ? (g.guide ? '<span class="pn-guide">第一次做標本</span>點<b>綠色光圈</b>的位置釘上主針（右翅鞘、偏前面）' : '先點<b>右翅鞘</b>（身體右半邊、偏前面），釘上主針')
+    : g.guide && left === g.parts.length ? '<span class="pn-guide">接下來</span>按住一隻<b>腳</b>，繞著根部轉，提示環<b>變綠</b>就是擺正了；放開後<b>點一下</b>釘上珠針'
     : left ? '拖曳<b>腳、觸角、大顎</b>擺回自然姿勢（提示環變綠），點一下釘上珠針 · 還剩 <b>' + left + '</b> 處'
     : '全部釘好了！按<b>完成</b>看評分，或點珠針拔起來重新調整';
   $('pnProg').textContent = '📌 ' + (g.parts.length - left) + ' / ' + g.parts.length;
@@ -6497,6 +6512,17 @@ function pinPickable(){
   const rf = save.breed.raised.filter(r => !r.bad && specimens.some(s => s.code === r.code)).sort((a, b) => b.pct - a.pct).slice(0, 10);
   return { mine, rf };
 }
+// 37. 博物館風格的標本標籤
+function pinLabelHtml(spec, mm, d){
+  return '<div class="pn-tag"><b>' + esc(spec.name) + '</b><i>' + esc(spec.latin || '') + '</i><span>產地：' + esc(spec.origin || '不明') + '</span><span>體長：' + (+mm).toFixed(1) + ' mm　製作：' + d + '</span></div>';
+}
+// 36. 標本盒：做過的標本排在盒子裡
+function pinBoxHtml(){
+  const st = pinState(), box = st.box || {}, keys = Object.keys(box);
+  if (!keys.length) return '';
+  return '<details class="pn-box"><summary>🗃️ 我的標本盒（' + keys.length + ' 件）</summary><div class="pn-box-grid">' + keys.sort((a, b) => box[b].s - box[a].s).map(k => { const i = specimens.findIndex(s => keyOf(s) === k), sp = specimens[i]; if (!sp) return ''; const x = box[k], gr = pinGrade(x.s);
+    return '<span class="pn-cell"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(sp, i) + '.png)"></i><em class="pn-g g' + gr + '">' + gr + '</em><b>' + esc(sp.short || sp.name) + '</b><small>' + esc((sp.origin || '').split(' ')[0]) + ' · ' + (+x.mm).toFixed(0) + 'mm</small><small>' + x.d + '</small></span>'; }).join('') + '</div></details>';
+}
 function pinShowPick(){
   pinG = null;
   board.clearPins();
@@ -6518,6 +6544,8 @@ function pinShowPick(){
       + '<b>' + esc(spec.short || spec.name) + ' <small>' + r.mm.toFixed(1) + 'mm</small></b><span>' + badge(keyOf(spec)) + ' · 飼 F' + (r.gen || 1) + '</span></button>';
   }).join('');
   const pk = $('pnRoster').querySelector('.sm-pk.on'); if (pk) pk.scrollIntoView({ block:'nearest', inline:'center' });
+  { let bx = $('pnBox'); if (!bx){ bx = document.createElement('div'); bx.id = 'pnBox'; $('pnRoster').after(bx); } bx.innerHTML = pinBoxHtml(); }
+  scrollFade($('pnRoster'));
   pinSnap = true;
   pinShown = ''; pinLoad();
 }
@@ -6572,15 +6600,28 @@ function pinStart(){
     });
     board.clearPins();
     const rings = board.addRings(parts);
-    pinG = { phase:'relax', t:0, t0:0, parts, rings, rig, main:null, bodyScore:0, left:PIN_TIME, drag:null, spec:specimens[pinPickI], r:pinPickR, i:pinPickI };
+    const st0 = pinState();
+    pinG = { phase:'soft', soft:0, t:0, t0:0, parts, rings, rig, main:null, bodyScore:0, left:PIN_TIME, drag:null, spec:specimens[pinPickI], r:pinPickR, i:pinPickI, guide:!(st0.total || 0) };
     $('pnDockPick').hidden = true; $('pnDockWork').hidden = false; $('pnEnd').hidden = true;
     $('pnTitleSub').textContent = '製作中';
     pinView('work');
-    pinSay('從軟化箱取出…腳和觸角都縮起來了');
+    // 38. 軟化：乾燥的標本要先在軟化箱裡悶軟，關節才能擺動（軟化到七成以上點「取出」，或等它自己好）
+    pinSay('🫧 放進軟化箱，讓關節慢慢變軟…<span class="pn-soft"><i></i></span><button type="button" class="btn pn-softgo" id="pnSoftGo">取出</button>');
     $('pnProg').textContent = ''; $('pnTime').textContent = '⏱ ' + PIN_TIME;
     pinSnap = true;
   });
 }
+function pinSoftDone(){
+  const g = pinG; if (!g || g.phase !== 'soft') return;
+  g.phase = 'relax'; g.t = 0;
+  pinSay('從軟化箱取出…腳和觸角都縮起來了');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest || !e.target.closest('#pnSoftGo')) return;
+  const g = pinG; if (!g || g.phase !== 'soft') return;
+  if (g.soft < 0.7){ sfx.wrong(); toast('還太硬，硬扳會把腳折斷！再等一下', 1600); return; }
+  sfx.tap(); pinSoftDone();
+});
 const rnd2 = (a, b) => a + Math.random() * (b - a);
 // 指標底下的部位：投影到螢幕上，找離「根部→腳尖」線段最近的
 function pinHit(x, y){
@@ -6700,7 +6741,9 @@ function pinFinish(){
   const g = pinG; if (!g || g.phase === 'end') return;
   if (g.phase === 'relax') return;
   g.phase = 'end'; g.drag = null;
-  g.rings.forEach(r => { r.visible = false; });
+  // 35. 每個部位的分數：完成後提示環留著，用顏色標出擺得好不好
+  g.parts.forEach((p, k) => { const r = g.rings[k]; if (!r) return; const sc = pinPartScore(p); pinTipWorld(p, pnV); r.position.set(pnV.x, 0.03, pnV.z); r.scale.setScalar(0.8); r.material.color.setHSL(sc * 0.33, 0.85, 0.5); r.visible = true; });
+  setTimeout(() => { if (pinG === g) g.rings.forEach(r => { r.visible = false; }); }, 4000);
   let sw = 1.5, ss = 1.5 * g.bodyScore;
   const by = { leg:[0, 0, 0], ant:[0, 0, 0], jaw:[0, 0, 0] };
   g.parts.forEach(p => { const w = PIN_W[p.kind] || 0.5, s = pinPartScore(p); sw += w; ss += w * s; const b = by[p.kind]; if (b){ b[0] += s; b[1]++; if (p.pz.pin) b[2]++; } });
@@ -6709,6 +6752,9 @@ function pinFinish(){
   const score = Math.max(0, Math.min(100, Math.round(acc * 88 + bonus))), gr = pinGrade(score);
   const st = pinState(), key = keyOf(g.spec), prev = st.best[key] || 0, isNew = score > prev;
   if (isNew) st.best[key] = score;
+  // 36. 標本盒：每種留最好的一件（產地、體長、日期、評價）
+  st.box = st.box || {};
+  if (!st.box[key] || score >= st.box[key].s) st.box[key] = { s:score, mm:g.r ? g.r.mm : specMm(g.spec), d:dayStr(0) };
   st.total = (st.total || 0) + 1; if (gr === 'S') st.s = (st.s || 0) + 1; st.last = key;
   const paid = st.n < PIN_DAILY; if (paid) st.n++;
   persist();
@@ -6721,6 +6767,8 @@ function pinFinish(){
     + '<i class="pn-lat">' + esc(g.spec.latin || '') + '</i>'
     + '<div class="pn-score"><b>' + score + '</b><span>' + PIN_GRADE_TXT[gr] + '</span></div>'
     + '<div class="pn-rows"><span>主針 <b>' + Math.round(g.bodyScore * 100) + '</b></span>' + row('leg') + row('ant') + row('jaw') + '<span>用時 <b>' + Math.round(used) + '</b> 秒' + (bonus >= 1 ? '<small>（速度 +' + Math.round(bonus) + '）</small>' : '') + '</span></div>'
+    + '<div class="pn-parts" aria-label="每個部位的分數">' + g.parts.map(p => { const v = Math.round(pinPartScore(p) * 100); return '<i class="' + (v >= 85 ? 'a' : v >= 60 ? 'b' : 'c') + '" title="' + PIN_NAME[p.kind] + ' ' + v + '">' + PIN_NAME[p.kind][0] + '<b>' + v + '</b></i>'; }).join('') + '</div>'
+    + pinLabelHtml(g.spec, g.r ? g.r.mm : specMm(g.spec), dayStr(0))
     + '<div class="pn-rec">' + (isNew ? (prev ? '★ 新紀錄！（原本 ' + prev + '）' : '★ 第一次做這種標本') : '最佳紀錄 ' + prev) + '</div>'
     + '<div class="pn-rw">' + (paid ? '+' + sp + ' 孢子 · +' + xp + ' 館長經驗' : '今天的獎勵拿完了 · +' + xp + ' 館長經驗') + '</div>';
   setTimeout(() => { if (gr === 'S') sfx.open('SR'); else if (gr === 'A') sfx.up(); else sfx.coin(); }, 120);
@@ -8264,13 +8312,27 @@ function exLoot(title, got, gold, icon){
   let done = false; const end = () => { if (done) return; done = true; m.classList.add('out'); setTimeout(() => m.remove(), 300); };
   m.addEventListener('click', end); setTimeout(end, 2600 + got.length * 400);
 }
+// 39. 遠征途中的事件：照出發時間固定（重新打開也一樣），走到那一段才看得到；「找到樹液」那種會多帶回一點
+const EX_EVENTS = {
+  creek:[['沿著溪邊找倒木', 0], ['翻開一塊樹皮，底下有幼蟲', 0.1], ['溪水暴漲，繞路走', 0], ['在苔蘚上發現一隻小鍬形', 0.1]],
+  rain:[['走進雨林深處', 0], ['遇到一棵流著樹液的大樹', 0.15], ['午後雷陣雨，躲在大葉子下', 0], ['在朽木堆裡找到好多蟲', 0.15], ['迷路了一下，又找到路', 0]],
+  lamp:[['架好燈和白布', 0], ['天黑了，第一批飛蛾來了', 0], ['半夜有大型甲蟲撞上白布！', 0.2], ['起霧了，蟲變少', 0], ['天亮前又飛來一批', 0.1]]
+};
+function exEvents(t){
+  const L = EX_EVENTS[t.site] || EX_EVENTS.creek; let x = t.start | 0; const rnd = () => ((x = (x * 1103515245 + 12345) | 0) >>> 8) / 16777216;
+  const pick = L.slice(1).sort(() => rnd() - 0.5).slice(0, 2);
+  return [[L[0][0], L[0][1], 0.05], [pick[0][0], pick[0][1], 0.35 + rnd() * 0.15], [pick[1][0], pick[1][1], 0.65 + rnd() * 0.2]];
+}
+// 42. 預估收穫：孢子範圍和帶回卵的機會
+function exExpect(site, i){ const s = EX_SITES.find(x => x.id === site), f = exFactor(i), m = timeBuff().fest ? 2 : 1; return { lo:Math.round(s.base * f * 0.9 * m), hi:Math.round(s.base * f * 1.15 * m * 1.2), egg:Math.round(s.egg * 100) }; }
 function exClaim(slot){
   const ex = exState(), t = ex.trips[slot];
   if (!exDone(t)) return;
   const s = EX_SITES.find(x => x.id === t.site) || EX_SITES[0], i = specimens.findIndex(sp => keyOf(sp) === t.code);
   const f = i >= 0 ? exFactor(i) : 1, tb = timeBuff();
-  const spores = Math.round(s.base * f * (0.9 + Math.random() * 0.25) * (tb.fest ? 2 : 1));
-  const got = ['+' + spores + ' 孢子'];
+  const evb = exEvents(t).reduce((a, e) => a + e[1], 0);
+  const spores = Math.round(s.base * f * (0.9 + Math.random() * 0.25) * (tb.fest ? 2 : 1) * (1 + evb));
+  const got = ['+' + spores + ' 孢子' + (evb ? '（路上的好運 +' + Math.round(evb * 100) + '%）' : '')];
   // 帶回卵：優先帶回自己這一種，不能飼育的種類改帶回其他收集過的種類
   if (Math.random() < s.egg && save.breed.eggs.length < EGG_MAX){
     let spec = i >= 0 && breedable(specimens[i]) ? specimens[i] : null;
@@ -8332,7 +8394,9 @@ function museumScore(){
   SERIES.forEach(se => { if (seriesIdx(se).every(i => owned(i))) s += 5; });
   return Math.round(s);
 }
-const visRate = () => Math.round(3 + museumScore() * 0.5);
+// 40. 標本館每週主題展：輪流展出一個系列，收藏這個系列的每一種，參觀者 +8%
+const museumTheme = () => { const se = SERIES[sumoWeekNo() % SERIES.length], n = se.codes.filter(c => specimens.some((sp, i) => sp.code === c && owned(i))).length; return { se, n, bonus:n * 0.08 }; };
+const visRate = () => Math.round((3 + museumScore() * 0.5) * (1 + museumTheme().bonus));
 function visState(){ const v = save.vis || (save.vis = { t:Date.now(), total:0 }); return v; }
 function visPending(){ const v = visState(), h = Math.min(VIS_CAP_H, (Date.now() - v.t) / 36e5); return Math.floor(h * visRate() * (timeBuff().fest ? 2 : 1)); }
 function visClaim(){
@@ -8365,7 +8429,7 @@ function makeExArt(){
   }).catch(() => {}))).then(() => { r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); renderEx(); });
 }
 const exArt = (key, cls) => EX_ART[EX_ART_FOR[key]] ? '<img class="ex-art' + (cls ? ' ' + cls : '') + '" src="' + EX_ART[EX_ART_FOR[key]] + '" alt="" aria-hidden="true">' : '';
-const fmtLeft = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; };
+const fmtLeft = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)); return m >= 2880 ? Math.floor(m / 1440) + ' 天 ' + Math.floor(m % 1440 / 60) + ' 小時' : m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; };
 function renderExBtn(){
   const n = exReady() + (ltLeftN() ? 1 : 0) + (lgState().pend ? 1 : 0) + (visPending() >= visRate() * VIS_CAP_H * 0.6 ? 1 : 0);
   const el = $('exLeft'); if (el) el.textContent = n ? String(n) : '';
@@ -8378,7 +8442,9 @@ function renderEx(){
   if (exTab === 'trip'){
     const ex = exState(), n = exSlots(), ltl = ltLeftN();
     h += '<div class="ex-slot lt-card' + (ltl ? ' done' : '') + '"><i class="ico" style="--i:url(assets/icons/icon-25.png)"></i><div class="ex-mid"><b>夜間燈誘採集</b><small>' + (ltl ? '今天還有 ' + ltl + ' 次獎勵' : '今天的獎勵拿完了，可以練習') + (ltNight() ? ' · 現在是夜晚，甲蟲比較多' : '') + '</small></div><button type="button" class="btn go" id="ltGo">出發</button></div>';
-    h += '<div class="ex-intro">' + exArt('trip', 'ex-hero') + '<p class="m-sub">派收集到的甲蟲出門，時間到回來收成：孢子、卵，偶爾還有意外收穫。等級越高、越稀有，帶回越多。' + (n < 3 ? '館長 Lv.5 開放第 3 支遠征隊。' : '') + '</p></div>';
+    h += '<div class="ex-intro">' + exArt('trip', 'ex-hero') + '<p class="m-sub">派收集到的甲蟲出門，時間到回來收成：孢子、卵，偶爾還有意外收穫。等級越高、越稀有，帶回越多。' + '</p></div>';
+    if (n < 3){ const c = curLevel(); let need = 0; for (let l = c.lv; l < 5; l++) need += xpNeed(l); need -= c.x; const tot = [1, 2, 3, 4].reduce((a, l) => a + xpNeed(l), 0);
+      h += '<div class="ex-slot ex-lock3"><span>🔒 第 3 支遠征隊</span><div class="ex-mid"><div class="ex-bar"><i style="width:' + Math.max(2, (1 - need / tot) * 100).toFixed(1) + '%"></i></div><small>館長 Lv.' + c.lv + ' → Lv.5，還差 ' + need + ' 經驗（開箱、遠征、做標本、相撲都會加）</small></div></div>'; }
     for (let k = 0; k < n; k++){
       const t = ex.trips[k];
       if (!t){
@@ -8389,13 +8455,14 @@ function renderEx(){
             const busy = ex.trips.filter(Boolean).map(x => x.code);
             const list = specimens.map((s, i) => i).filter(i => owned(i) && !busy.includes(keyOf(specimens[i]))).sort((a, b) => exFactor(b) - exFactor(a));
             const site = EX_SITES.find(s => s.id === exPick.site);
-            h += '<div class="ex-slot pick"><b>派誰去' + site.name + '？</b><div class="ex-bugs">' + (list.length ? list.map(i => '<button type="button" class="ex-bug" data-bug="' + i + '" style="--rc:' + RARITY[rarityOf(specimens[i])].color + '"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(specimens[i], i) + '.png)"></i><b>' + esc(specimens[i].short || specimens[i].name) + '</b><small>Lv.' + level(i) + ' · 收穫 ×' + exFactor(i).toFixed(2) + '</small></button>').join('') : '<p class="m-sub">收集到的甲蟲都出門了。</p>') + '</div><button type="button" class="btn" data-cancel="1">取消</button></div>';
+            h += '<div class="ex-slot pick"><b>派誰去' + site.name + '？</b><div class="ex-bugs">' + (list.length ? list.map(i => '<button type="button" class="ex-bug" data-bug="' + i + '" style="--rc:' + RARITY[rarityOf(specimens[i])].color + '"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(specimens[i], i) + '.png)"></i><b>' + esc(specimens[i].short || specimens[i].name) + '</b><small>Lv.' + level(i) + ' · 收穫 ×' + exFactor(i).toFixed(2) + '</small><small class="ex-exp">約 ' + exExpect(exPick.site, i).lo + '～' + exExpect(exPick.site, i).hi + ' 孢子 · 卵 ' + exExpect(exPick.site, i).egg + '%</small></button>').join('') : '<p class="m-sub">收集到的甲蟲都出門了。</p>') + '</div><button type="button" class="btn" data-cancel="1">取消</button></div>';
           }
         } else h += '<div class="ex-slot empty"><span>遠征隊 ' + (k + 1) + ' · 待命中</span><button type="button" class="btn go" data-new="' + k + '">派出遠征隊</button></div>';
       } else {
         const s = EX_SITES.find(x => x.id === t.site) || EX_SITES[0], i = specimens.findIndex(sp => keyOf(sp) === t.code), spec = specimens[i];
         const p = Math.min(1, (Date.now() - t.start) / (t.end - t.start)), done = exDone(t);
-        h += '<div class="ex-slot' + (done ? ' done' : '') + '"><i class="ico" style="--i:url(assets/icons/icon-' + (spec ? iconOf(spec, i) : s.icon) + '.png)"></i><div class="ex-mid"><b>' + esc(spec ? spec.short || spec.name : '') + ' · ' + s.name + '</b><div class="ex-bar"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div><small>' + (done ? '回來了！' : '還要 ' + fmtLeft(t.end - Date.now())) + '</small></div>'
+        const evs = exEvents(t).filter(e => p >= e[2]), ev = evs[evs.length - 1];
+        h += '<div class="ex-slot' + (done ? ' done' : '') + '"><i class="ico" style="--i:url(assets/icons/icon-' + (spec ? iconOf(spec, i) : s.icon) + '.png)"></i><div class="ex-mid"><b>' + esc(spec ? spec.short || spec.name : '') + ' · ' + s.name + '</b><div class="ex-bar"><i style="width:' + (p * 100).toFixed(1) + '%"></i>' + '<span class="ex-marks">' + exEvents(t).map(e => '<i style="left:' + (e[2] * 100).toFixed(0) + '%" class="' + (p >= e[2] ? 'on' : '') + '"></i>').join('') + '</span>' + '</div><small>' + (done ? '回來了！' : '還要 ' + fmtLeft(t.end - Date.now())) + '</small>' + (ev ? '<small class="ex-ev">' + (ev[1] ? '✨ ' : '・') + ev[0] + '</small>' : '') + '</div>'
           + (done ? '<button type="button" class="btn go" data-claim="' + k + '">收成</button>' : '') + '</div>';
       }
     }
@@ -8412,12 +8479,24 @@ function renderEx(){
     h += '<div class="ex-intro">' + exArt('museum', 'ex-hero') + '<p class="m-sub">標本收得越多、等級越高、異色越多、系列收齊，標本館的名氣就越大。參觀者會留下門票錢，最多累積 ' + VIS_CAP_H + ' 小時，記得常回來收。</p></div>';
     // 參觀人潮：名氣越高，走過的小人越多（最多 8 個）
     { const nv = Math.max(1, Math.min(8, Math.round(rate / 6) + 1)); h += '<div class="mu-walk" aria-hidden="true">' + Array.from({ length:nv }, (x, k) => '<i style="--d:' + (-k * 1.7).toFixed(1) + 's;--s:' + (9 + (k * 7) % 5) + 's;--c:' + ['#c0442a', '#3a7bc8', '#e2a326', '#7a4fc0', '#58a63a'][k % 5] + '"></i>').join('') + '</div>'; }
+    { const th = museumTheme(), wl = 7 - ((Math.floor(Date.now() / 864e5) + 3) % 7);
+      h += '<div class="mu-theme"><b>本週主題展：' + th.se.name + '</b><span>' + th.se.codes.map(c => { const j = specimens.findIndex(sp => sp.code === c); return j < 0 ? '' : '<i class="ico' + (owned(j) ? '' : ' off') + '" title="' + esc(owned(j) ? specimens[j].name : '？？？') + '" style="--i:url(assets/icons/icon-' + iconOf(specimens[j], j) + '.png)"></i>'; }).join('') + '</span><small>收藏了 ' + th.n + ' / ' + th.se.codes.length + ' 種 · 參觀者 +' + Math.round(th.bonus * 100) + '% · ' + wl + ' 天後換展</small></div>'; }
     h += '<div class="mu-stats"><span><b>' + sc + '</b><small>名氣</small></span><span><b>' + rate + '</b><small>每小時孢子</small></span><span><b>' + (v.total || 0).toLocaleString('en-US') + '</b><small>累計門票</small></span></div>';
     h += '<div class="ex-slot' + (pend >= 1 ? ' done' : '') + '"><div class="ex-mid"><b>門票箱 ' + pend + ' / ' + cap + '</b><div class="ex-bar"><i style="width:' + Math.min(100, pend / cap * 100).toFixed(1) + '%"></i></div><small>' + (pend >= cap ? '箱子滿了，再不收就浪費了！' : '大約有 ' + Math.max(1, Math.round(pend / 3)) + ' 位參觀者來過') + '</small></div>'
       + '<button type="button" class="btn go" id="visClaim"' + (pend < 1 ? ' disabled' : '') + '>收門票</button></div>';
     h += '<p class="m-sub">提高名氣：收集新種類、升到滿級、收集異色顏色、收齊一個系列（每個 +5）。</p>';
   } else {
     const row = (on, t, d) => '<div class="tb-row' + (on ? ' on' : '') + '"><b>' + t + '</b><span>' + d + '</span><em>' + (on ? '進行中' : '') + '</em></div>';
+    // 41. 倒數：夜間、週末、下一個節日、每週換季
+    const now = new Date(), hh = now.getHours(), toH = hh2 => { const d = new Date(now); d.setHours(hh2, 0, 0, 0); if (d <= now) d.setDate(d.getDate() + 1); return d - now; };
+    const wd = now.getDay(), toWkend = (() => { if (wd === 6 || wd === 0){ const d = new Date(now); d.setDate(d.getDate() + (wd === 6 ? 2 : 1)); d.setHours(0, 0, 0, 0); return -(d - now); } const d = new Date(now); d.setDate(d.getDate() + (6 - wd)); d.setHours(0, 0, 0, 0); return d - now; })();
+    let fest = null; for (let k = 0; k < 370 && !fest; k++){ const d = new Date(now); d.setDate(d.getDate() + k); const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (FESTS[md]) fest = [FESTS[md], k]; }
+    const wkLeft = 7 - ((Math.floor(Date.now() / 864e5) + 3) % 7);
+    h += '<div class="tb-cd">'
+      + '<span><small>' + (tb.night ? '夜間還有' : '離夜間還有') + '</small><b>' + fmtLeft(tb.night ? toH(5) : toH(19)) + '</b></span>'
+      + '<span><small>' + (toWkend < 0 ? '週末還有' : '離週末還有') + '</small><b>' + fmtLeft(Math.abs(toWkend)) + '</b></span>'
+      + (fest ? '<span><small>' + (fest[1] ? '下一個節日' : '今天是') + '</small><b>' + fest[0] + (fest[1] ? '・' + fest[1] + ' 天' : '') + '</b></span>' : '')
+      + '<span><small>每週換季</small><b>' + wkLeft + ' 天後</b></span></div>';
     h += '<p class="m-sub">不同時間打開標本室，會遇到不一樣的事。</p>'
       + row(tb.night, '夜間 19:00～05:00', '開箱和羽化有機會出現只在夜裡發光的「月光」異色（第 5 種顏色）')
       + row(tb.weekend, '週末', '開箱抽到 R 時，有 15% 機率升級成 SR')
