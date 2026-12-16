@@ -7416,13 +7416,14 @@ const nestSc = (function(){
     return decorP;
   }
   // ♀ 的模型：用各品種真正母蟲的照片（iNaturalist、倫敦自然史博物館，CC 授權）交給 Tripo AI 做成 3D。
-  // 找不到可靠母蟲照片的品種（巨顎叉角、戰神大兜、兔子、傑森暴龍、巨人柱）先用原本的模型
-  const FEM = { '1000':'1000', '1601':'1601', JBF:'JBF', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
-  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "", "JBF": "", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Carol Deane · CC BY-NC"};
+  // 找不到可靠母蟲照片的品種（巴拉望、蘇門答臘巨扁、兔子、傑森暴龍、巨人柱）用 Tripo 依母蟲外形特徵的文字描述生成；
+  // 吉丁蟲公母外觀幾乎一樣（母的比較大），沿用原本的模型
+  const FEM = { '1000':'1000', '1601':'1601', JBF:'JBF', HXM:'HXM', '0800':'0800', '1500':'1500', REX:'REX', SAG:'SAG', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
+  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "", "JBF": "", "HXM": "John P · CC BY-NC", "0800": "Bill Crins · CC BY-NC", "1500": "", "REX": "", "SAG": "", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Carol Deane · CC BY-NC"};
   const FEM_RY = {};   // 各模型的頭朝向（弧度，讓頭轉到 +X）
-  const FEM_MAT = { '1100':{ c:0.85, m:0.5, r:0.32 }, '1601':{ c:1, m:0.35, r:0.3 }, JBF:{ c:1, m:0.3, r:0.36 }, RBB:{ c:1, m:0.55, r:0.3 }, RGR:{ c:0.95, m:0.5, r:0.32 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
+  const FEM_MAT = { '1100':{ c:0.85, m:0.5, r:0.32 }, HXM:{ c:1, m:0.35, r:0.28 }, '0800':{ c:1, m:0.15, r:0.6 }, '1500':{ c:1, m:0.25, r:0.32 }, REX:{ c:1, m:0.3, r:0.32 }, SAG:{ c:1, m:0.3, r:0.34 }, '1601':{ c:1, m:0.35, r:0.3 }, JBF:{ c:1, m:0.3, r:0.36 }, RBB:{ c:1, m:0.55, r:0.3 }, RGR:{ c:0.95, m:0.5, r:0.32 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
   function loadFemale(code){
-    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=6', g => {
+    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=7', g => {
       const o = g.scene, b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
       o.position.set(-c.x, -b.min.y, -c.z);
       o.traverse(m => { if (m.isMesh){ m.material.roughness = 0.72; m.material.envMapIntensity = 0.6; const k = FEM_MAT[FEM[code]]; if (k){ m.material.color.multiplyScalar(k.c); m.material.metalness = k.m; m.material.roughness = k.r; m.material.envMapIntensity = 1; } } });
@@ -7560,7 +7561,7 @@ function renderNest(){
   const tabs = [['pair', '💞 配對', pairsReady() ? pairCount() + ' 組可配' : ''], ['lab', '🔬 實驗室', save.breed.eggs.length ? '卵 ' + save.breed.eggs.length : ''], ['dex', '🧬 圖鑑', GENE_DEX.filter(d => geneBank().dex[d[0]]).length + '/' + GENE_DEX.length]];
   $('nsTabs').innerHTML = tabs.map(([k, t, s]) => '<button type="button" role="tab" data-ntab="' + k + '" class="' + (k === nestTab ? 'on' : '') + '" aria-selected="' + (k === nestTab) + '">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>').join('');
   const body = $('nsBody'), st = body.scrollTop;
-  const fc = nestTab === 'pair' && nestSc.FEM[pairCode] ? '<div class="m-sub ns-credit">' + (nestSc.FEM_CREDIT[nestSc.FEM[pairCode]] ? '♀ 模型依真實母蟲照片製作（' + esc(nestSc.FEM_CREDIT[nestSc.FEM[pairCode]]) + '）' : '♀ 模型依這個種類母蟲的外形特徵製作（短大顎、寬扁的黑色身體）') + '</div>' : '';
+  const fc = nestTab === 'pair' && nestSc.FEM[pairCode] ? '<div class="m-sub ns-credit">' + (nestSc.FEM_CREDIT[nestSc.FEM[pairCode]] ? '♀ 模型依真實母蟲照片製作（' + esc(nestSc.FEM_CREDIT[nestSc.FEM[pairCode]]) + '）' : '♀ 模型依這個種類母蟲的外形特徵製作（找不到可用的母蟲照片）') + '</div>' : '';
   body.innerHTML = nestTab === 'pair' ? pairHtml().replace('到卡冊點牠的卡「定序基因」', '到飼育室的卡冊點牠的卡「定序基因」') + fc
     : nestTab === 'lab' ? nestLabHtml() : geneDexHtml().replace('<details class="gene-dex">', '<details class="gene-dex" open>');
   body.scrollTop = st;
