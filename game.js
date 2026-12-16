@@ -5266,12 +5266,12 @@ const QUIZ_SEC = 10;   // 每題 10 秒：3 秒內答對 +10、6 秒內 +5；時
 function startQuiz(){
   if (pulling || coachOn) return;
   if (quiz && !quiz.answered) return;
-  if (!quizLeft()){ toast('今天的猜剪影玩完了，明天再來！'); if (quiz) endQuiz(); return; }
   if (save.quizDay !== dayStr(0)){ save.quizDay = dayStr(0); save.quizPlays = 0; save.quizCur = null; }
+  const practice = !quizLeft();   // 31. 今天的次數用完：練習模式（不給孢子、不算連續）
   sfx.tap();
   const mine = specimens.map((s, i) => i).filter(owned), pool = mine.length >= 3 ? mine : specimens.map((s, i) => i);
   // 沒作答就離開的題目會保留：不能一直離開重抽到認得的那隻
-  let cur = save.quizCur && save.quizCur.day === dayStr(0) && specimens[save.quizCur.q] && save.quizCur.c.every(i => specimens[i]) ? save.quizCur : null;
+  let cur = !practice && save.quizCur && save.quizCur.day === dayStr(0) && specimens[save.quizCur.q] && save.quizCur.c.every(i => specimens[i]) ? save.quizCur : null;
   if (!cur){
     const q = pool[Math.floor(Math.random() * pool.length)];
     const nOpt = (save.quizStreak || 0) >= 3 && pool.length >= 4 ? 4 : 3;   // 連續答對 3 題以上：變成四選一
@@ -5279,17 +5279,24 @@ function startQuiz(){
     const others = shuffle(pool.filter(i => i !== q)), picks = [];
     others.forEach(i => { if (picks.length < nOpt - 1 && ![q].concat(picks).some(j => lookAlike(i, j))) picks.push(i); });
     others.forEach(i => { if (picks.length < nOpt - 1 && !picks.includes(i)) picks.push(i); });
-    cur = save.quizCur = { day:dayStr(0), q, c:shuffle([q].concat(picks)), th:Math.random() * Math.PI * 2, ph:0.7 + Math.random() * 0.65 };
-    persist();
+    cur = { day:dayStr(0), q, c:shuffle([q].concat(picks)), th:Math.random() * Math.PI * 2, ph:0.7 + Math.random() * 0.65 };
+    // 29. 色型特別題：偶爾把長得很像的（同種不同色型）放在一起考，答對多給
+    const alike = pool.filter(i => i !== q && lookAlike(i, q));
+    if (alike.length && Math.random() < 0.2){ cur.c = shuffle([q].concat(shuffle(alike).slice(0, 2))); cur.morph = 1; }
+    // 32. 連續答對 5 題以上：有一半機會是「局部剪影」（鏡頭推很近，只看得到一部分）
+    else if ((save.quizStreak || 0) >= 5 && Math.random() < 0.5) cur.hard = 1;
+    if (!practice){ save.quizCur = cur; persist(); }
   }
   const q = cur.q;
   if (quiz && quiz.tm) clearInterval(quiz.tm);
-  quiz = { q, answered:false, t0:0, tm:0 };
+  quiz = { q, answered:false, t0:0, tm:0, practice, morph:!!cur.morph, hard:!!cur.hard };
   document.body.classList.add('quizzing');
   quizEl.classList.add('on');
   quizEl.setAttribute('aria-hidden', 'false');
   qSub.className = 'q-sub';
-  qSub.textContent = '答對 +' + QUIZ_REWARD + ' 孢子 · 越快越多 · 今天還能玩 ' + quizLeft() + ' 次' + ((save.quizStreak || 0) >= 2 ? ' · 已連續答對 ' + save.quizStreak + ' 題' : '');
+  qSub.textContent = practice ? '練習模式（今天的獎勵拿完了，不給孢子）' + (save.quizBest ? ' · 最佳連續 ' + save.quizBest + ' 題' : '')
+    : (cur.morph ? '🎨 色型特別題：分辨長得很像的色型 · 答對多 +20 · ' : cur.hard ? '🔍 局部剪影：只看得到一部分 · 答對多 +15 · ' : '') + '答對 +' + QUIZ_REWARD + ' 孢子 · 越快越多 · 今天還能玩 ' + quizLeft() + ' 次' + ((save.quizStreak || 0) >= 2 ? ' · 已連續答對 ' + save.quizStreak + ' 題' : '') + (save.quizBest ? ' · 最佳 ' + save.quizBest : '');
+  quizEl.classList.toggle('q-practice', practice);
   $('qNext').hidden = true;
   $('qBar').style.transition = 'none'; $('qBar').style.width = '100%'; quizEl.classList.remove('q-low');
   qOpts.innerHTML = '';
@@ -5305,7 +5312,7 @@ function startQuiz(){
     b.addEventListener('click', () => answerQuiz(ci, b));
     qOpts.appendChild(b);
   });
-  view.zoom = 1; view.vTheta = 0.03;   // 讓剪影轉一下，增加辨識難度與趣味
+  view.zoom = cur.hard ? 0.5 : 1; view.vTheta = 0.03;   // 讓剪影轉一下，增加辨識難度與趣味（局部剪影時推很近）
   view.theta = cur.th; view.phi = cur.ph;   // 每題換一個角度看剪影（有時從上面、有時從側面）
   show(q, { force:true, quiz:true });
   // 計時從剪影真的出現才開始（模型還在下載時不算）
@@ -5324,36 +5331,40 @@ function answerQuiz(ci, btn){
   clearInterval(quiz.tm);
   const used = quiz.t0 ? (performance.now() - quiz.t0) / 1000 : QUIZ_SEC;
   const bar = $('qBar'); bar.style.transition = 'none'; bar.style.width = getComputedStyle(bar).width;
-  save.quizPlays++;
-  save.quizCur = null;
-  bumpTask('quiz');
-  const ok = ci === quiz.q, ans = specimens[quiz.q], four = qOpts.children.length > 3;
+  const pr = quiz.practice;
+  if (!pr){ save.quizPlays++; save.quizCur = null; bumpTask('quiz'); }
+  const ok = ci === quiz.q, ans = specimens[quiz.q], four = qOpts.children.length > 3 && !quiz.morph;
   [...qOpts.children].forEach(b => { b.disabled = true; if (+b.dataset.i === quiz.q && !ok) b.classList.add('right'); });
   if (btn) btn.classList.add(ok ? 'right' : 'wrong');
-  if (ok){
+  if (ok && pr){
+    qSub.className = 'q-sub ok'; qSub.textContent = '答對了！（練習）'; sfx.open('SR'); fx.burst = 1;
+  } else if (ok){
     save.quizRight++;
     save.quizStreak = (save.quizStreak || 0) + 1;
+    if (save.quizStreak > (save.quizBest || 0)){ save.quizBest = save.quizStreak; if (save.quizBest >= 3) setTimeout(() => toast('🏅 猜剪影最佳紀錄：連續答對 ' + save.quizBest + ' 題', 2200), 600); }   // 33. 最佳連續紀錄
     // 連續答對 3 題以上：每題多給一點（最多 +30）；答得快、四選一也多給
     const bonus = save.quizStreak >= 3 ? Math.min(30, (save.quizStreak - 2) * 10) : 0;
-    const fast = used < 3 ? 10 : used < 6 ? 5 : 0, hard = four ? 10 : 0;
+    const fast = used < 3 ? 10 : used < 6 ? 5 : 0, hard = (four ? 10 : 0) + (quiz.morph ? 20 : 0) + (quiz.hard ? 15 : 0);
     qSub.className = 'q-sub ok';
-    qSub.textContent = '答對了！+' + QUIZ_REWARD + ' 孢子' + (fast ? ' · 快答 +' + fast : '') + (hard ? ' · 四選一 +' + hard : '') + (bonus ? ' · 連續 ' + save.quizStreak + ' 題 +' + bonus : save.quizStreak >= 2 ? ' · 連續 ' + save.quizStreak + ' 題' : '') + '（' + used.toFixed(1) + ' 秒）';
+    qSub.textContent = '答對了！+' + QUIZ_REWARD + ' 孢子' + (fast ? ' · 快答 +' + fast : '') + (hard ? ' · ' + (quiz.morph ? '色型題' : quiz.hard ? '局部剪影' : '四選一') + ' +' + hard : '') + (bonus ? ' · 連續 ' + save.quizStreak + ' 題 +' + bonus : save.quizStreak >= 2 ? ' · 連續 ' + save.quizStreak + ' 題' : '') + '（' + used.toFixed(1) + ' 秒）';
     sfx.open('SR');
     fx.burst = 1;
     addSpores(QUIZ_REWARD + bonus + fast + hard, btn);
   } else {
-    save.quizStreak = 0;
+    if (!pr) save.quizStreak = 0;
     qSub.className = 'q-sub bad';
     qSub.textContent = (btn ? '可惜' : '時間到') + '，答案是「' + (ans.name || ans.code) + '」';
     sfx.wrong();
   }
   persist();
   renderQuizBtn();
-  // 已收集的標本，答完就把顏色揭曉
+  // 已收集的標本，答完就把顏色揭曉；30. 答錯時沒收集的也讓你看一眼真正的顏色（2 秒後變回剪影）
   if (current && owned(quiz.q)) setSilhouette(current, false);
+  else if (current && !ok){ const cm = current, me2 = quiz; setSilhouette(cm, false); quizEl.classList.add('q-reveal'); setTimeout(() => { quizEl.classList.remove('q-reveal'); if (current === cm && (quiz === me2 || !quiz) && !owned(me2.q)) setSilhouette(cm, true); }, 2000); }
+  if (quiz.hard) partFocus = { theta:view.theta, phi:view.phi, zoom:1, back:true };   // 局部剪影答完拉遠看全身
   checkAch();
-  if (quizLeft()){ $('qNext').hidden = false; $('qNext').textContent = '下一題（剩 ' + quizLeft() + ' 次）'; setTimeout(() => { if (!$('qNext').hidden) $('qNext').focus({ preventScroll:true }); }, 50); }
-  else { const me = quiz; setTimeout(() => { if (quiz === me) endQuiz(); }, 2400); }
+  if (quizLeft() || pr){ $('qNext').hidden = false; $('qNext').textContent = pr ? '再練一題' : '下一題（剩 ' + quizLeft() + ' 次）'; setTimeout(() => { if (!$('qNext').hidden) $('qNext').focus({ preventScroll:true }); }, 50); }
+  else { $('qNext').hidden = false; $('qNext').textContent = '進入練習模式'; }
 }
 function endQuiz(){
   if (!quiz) return;
@@ -5405,6 +5416,8 @@ function sumoPower(i, lv, r){
 function fighterOf(i, r){ return { i, r:r || null, mm:r ? r.mm : specMm(specimens[i]), tint:!r && shinyShown(i) ? tintOf(i)[1] : null, key:r ? 'r' + r.code + '@' + r.mm.toFixed(1) + (r.date || '') : keyOf(specimens[i]) }; }
 const raisedFighters = () => save.breed.raised.filter(r => !r.bad && specimens.some(s => s.code === r.code)).sort((a, b) => b.pct - a.pct || b.mm - a.mm).slice(0, 12);
 
+// 26. 相撲場用自己的時鐘：決勝的那一下可以放慢動作
+let smVT = 0, smSlowUntil = 0;
 /* ── 3D 相撲場：一根橫躺的木頭，兩隻甲蟲面對面站在上面；鏡頭在斜前方，自動拉遠拉近讓兩隻整隻入鏡 ── */
 const arena = (function(){
   const sc = new THREE.Scene();
@@ -5646,7 +5659,7 @@ const arena = (function(){
     if (!portrait && w >= 900) d *= 0.8;   // 電腦橫式：畫面寬、兩隻甲蟲顯得太小，鏡頭再推近一點
     camD += (d - camD) * (snap ? 1 : Math.min(1, dt * 2.5));
     // 開場：鏡頭從側後方高處繞過來、推近
-    let e = introT < 0 ? 0 : Math.max(0, 1 - (performance.now() - introT) / 1700);
+    let e = introT < 0 ? 0 : Math.max(0, 1 - (smVT - introT) / 1700);
     if (reduce) e = 0;
     if (e > 0){
       e = e * e * (3 - 2 * e);
@@ -5755,8 +5768,8 @@ const arena = (function(){
   }
   return {
     sc, cam, F, mount, unmount, place, tick,
-    intro(){ introT = performance.now(); },
-    clash(me, foe, onHit){ clash = { t0:performance.now(), me, foe, hit:false, onHit }; },
+    intro(){ introT = smVT; },
+    clash(me, foe, onHit){ clash = { t0:smVT, me, foe, hit:false, onHit }; },
     pose(side, p){ if (F[side]) F[side].pose = p; },
     fall(side){ const f = F[side]; if (!f) return; f.fall = { t:0, vx:f.dir * -1.8, vy:2.6, y:TOP - 0.05, roll:0, landed:false }; },
     reset(){ ['me', 'foe'].forEach(s => { const f = F[s]; if (f){ f.fall = null; f.pose = null; f.pivot.rotation.set(0, 0, 0); f.holder.rotation.x = 0; } }); clash = null; },
@@ -5781,7 +5794,9 @@ function smInsets(){
   return { top:top + 6, bottom:innerHeight - bot + 6 };
 }
 function sumoFrame(now, dt){
-  arena.tick(now, dt, smInsets(), sumoSnap);
+  const k = now < smSlowUntil ? 0.3 : 1;
+  smVT += dt * 1000 * k;
+  arena.tick(smVT, dt * k, smInsets(), sumoSnap);
   sumoSnap = false;
   renderMain(arena.sc, arena.cam);
 }
@@ -5838,11 +5853,18 @@ function closeSumo(fromPop){
   resize();
 }
 const foeIndex = n => specimens.findIndex(s => s.code === SUMO_STAGES[n].code);
+// 24. 可以左右捲的清單：哪一邊還有東西，那一邊就淡出
+function scrollFade(el){
+  if (!el) return;
+  const upd = () => { const max = el.scrollWidth - el.clientWidth; el.classList.toggle('fade-l', max > 2 && el.scrollLeft > 2); el.classList.toggle('fade-r', max > 2 && el.scrollLeft < max - 2); };
+  if (!el.dataset.sf){ el.dataset.sf = 1; el.addEventListener('scroll', upd, { passive:true }); addEventListener('resize', upd); }
+  requestAnimationFrame(upd);
+}
 function plate(el, i, title, pw, sty, r, hide){
   const spec = specimens[i], rar = rarityOf(spec);
   el.style.setProperty('--rc', RARITY[rar].color);
   el.innerHTML = '<span class="pl-tag">' + rar + '</span><b>' + (title ? '<small>' + title + '</small>' : '') + (hide ? '？？？' : esc(spec.short || spec.name)) + (r ? '<small class="pl-mm">' + r.mm.toFixed(1) + 'mm</small>' : '') + '</b>'
-    + '<span class="pl-sub"><em class="mv-' + sty + '">擅長' + SUMO_MOVES[sty].name + '</em> · 力 ' + Math.round(pw) + '</span>';
+    + '<span class="pl-sub"><em class="mv-' + sty + '">擅長' + SUMO_MOVES[sty].name + '</em>' + (r && save.breed.raised.includes(r) && sexOf(r) === 'f' ? '<em class="sm-agile" title="母蟲靈巧：發力時機比較寬、被推退得比較少">♀靈巧</em>' : '') + '<span class="pw-n">力 <b>' + Math.round(pw) + '</b></span></span>';
 }
 function sumoShowPick(){
   if (sumo && sumo.raf) cancelAnimationFrame(sumo.raf);
@@ -5888,7 +5910,7 @@ function sumoShowPick(){
     const i = specimens.findIndex(s => s.code === r.code), spec = specimens[i], sty = sumoStyle(spec), pw = Math.round(sumoPower(i, level(i), r)), on = sumoPickR === r;
     return '<button type="button" class="sm-pk bred' + (on ? ' on' : '') + '" data-r="' + save.breed.raised.indexOf(r) + '" aria-pressed="' + on + '" title="飼育室養大的個體" style="--rc:' + RARITY[rarityOf(spec)].color + '">'
       + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, i) + '.png)"></i>'
-      + '<b>' + esc(spec.short || spec.name) + ' <small>' + r.mm.toFixed(1) + 'mm' + (r.sex === 'f' ? ' ♀' : r.sex === 'm' ? ' ♂' : '') + '</small></b><span><em class="mv-' + sty + '">' + SUMO_MOVES[sty].name + '</em>力 ' + pw + ' · 飼 F' + (r.gen || 1) + '</span></button>';
+      + '<b>' + esc(spec.short || spec.name) + ' <small>' + r.mm.toFixed(1) + 'mm' + (r.sex === 'f' ? ' ♀' : r.sex === 'm' ? ' ♂' : '') + '</small></b><span><em class="mv-' + sty + '">' + SUMO_MOVES[sty].name + '</em>力 ' + pw + (sexOf(r) === 'f' ? ' · ♀靈巧' : '') + ' · 飼 F' + (r.gen || 1) + '</span></button>';
   }).join('');
   const g = curFoe(), fi = g.i;
   plate($('smVsMe'), sumoPickI, '', sumoPower(sumoPickI, level(sumoPickI), sumoPickR), sumoStyle(specimens[sumoPickI]), sumoPickR);
@@ -5897,10 +5919,11 @@ function sumoShowPick(){
   { const mp = sumoPower(sumoPickI, level(sumoPickI), sumoPickR), fp = g.pow, host = $('smVsFoe').parentNode;
     let bar = $('smPwBar'); if (!bar){ bar = document.createElement('div'); bar.id = 'smPwBar'; bar.className = 'sm-pwbar'; host.appendChild(bar); }
     const k = mp / (mp + fp) * 100;
-    bar.innerHTML = '<span>力 ' + Math.round(mp) + '</span><i><b style="width:' + k.toFixed(1) + '%"></b></i><span>' + Math.round(fp) + '</span>';
+    bar.innerHTML = '<span>力 <b class="pw-big">' + Math.round(mp) + '</b></span><i><b style="width:' + k.toFixed(1) + '%"></b></i><span><b class="pw-big">' + Math.round(fp) + '</b></span>';
     bar.title = mp >= fp ? '你的力量比較大' : '對手力量比較大，靠招式剋制和時機'; }
   $('smStart').innerHTML = '開戰<small>' + (g.kind === 'friend' ? '應戰朋友的挑戰書' : '挑戰' + g.title) + '</small>';
   const pk = $('smRoster').querySelector('.sm-pk.on'); if (pk) pk.scrollIntoView({ block:'nearest', inline:'center' });
+  scrollFade($('smRoster')); scrollFade($('smLadder'));
   smLoad('me', fighterOf(sumoPickI, sumoPickR)); smLoad('foe', foeFighter(g));
 }
 function foePower(n){ const g = SUMO_STAGES[n], spec = specimens[foeIndex(n)]; return (10 + 2 * Math.sqrt(specMm(spec)) + { R:0, SR:2, SSR:4 }[rarityOf(spec)] + 1.5 * (n + 1)) * g.mult; }
@@ -5977,7 +6000,7 @@ function startBout(){
   sumoState().last = mf.key; persist();
   sumo = {
     g, me, fi, pos:0, round:0, phase:'load', raf:0, tut:!save.sumoTut, bred:!!sumoPickR,
-    mePow:sumoPower(me, level(me), sumoPickR), meSty:sumoStyle(mspec),
+    mePow:sumoPower(me, level(me), sumoPickR), meSty:sumoStyle(mspec), agile:!!(sumoPickR && sexOf(sumoPickR) === 'f'),
     foePow:g.pow, foeSty:sumoStyle(fspec), foeMove:null, myMove:null
   };
   $('smPick').hidden = true; $('smFight').hidden = false; $('smEnd').hidden = true; $('smTitleSub').textContent = g.kind === 'friend' ? '挑戰書' : g.title + '戰';
@@ -6022,6 +6045,9 @@ function nextRound(){
   const tut = s.tut && s.round < 2;
   if (tut) $('smSay').innerHTML += '<span class="sm-tut"><i>1</i>看架勢：牠想「' + SUMO_MOVES[tell].name + '」，用「' + SUMO_MOVES[ctr].name + '」剋牠（挑剋夾、夾剋推、推剋挑）</span>';
   smSfx.stance();
+  // 25. 出招時旁邊一直有剋制圖：挑 → 夾 → 推 → 挑
+  if (!$('smCyc')){ const c = document.querySelector('#smPick .sm-cycle'); if (c){ const d = c.cloneNode(true); d.id = 'smCyc'; d.classList.add('sm-cyc-fight'); $('smMoves').before(d); } }
+  if ($('smCyc')) $('smCyc').hidden = false;
   $('smMoves').hidden = false; $('smTiming').hidden = true;
   [...$('smMoves').children].forEach(b => { b.disabled = false; b.classList.remove('chosen'); b.classList.toggle('sig', b.dataset.mv === s.meSty); b.classList.toggle('tip', tut && b.dataset.mv === ctr); });
   sumoDraw();
@@ -6034,6 +6060,7 @@ function sumoPickMove(mv){
   const s = sumo;
   if (!s || s.phase !== 'move') return;
   s.myMove = mv; s.phase = 'timing'; sfx.tap();
+  if ($('smCyc')) $('smCyc').hidden = true;
   clearTimeout(s.cdT); if ($('smCd')) $('smCd').hidden = true;
   arena.pose('me', mv);
   [...$('smMoves').children].forEach(b => { b.disabled = true; b.classList.remove('tip'); b.classList.toggle('chosen', b.dataset.mv === mv); });
@@ -6061,14 +6088,19 @@ function sumoStrike(at){
   // 用按下那一刻的時間算指針位置（不是上一幀畫面上的位置）：手機掉幀時判定也準
   if (s.tT0){ const t = at && at > s.tT0 && at <= performance.now() + 5 ? at : performance.now(); s.x = 0.5 - 0.5 * Math.cos((t - s.tT0) / s.tPer * Math.PI); }
   s.phase = 'anim';
-  const q = 1 - Math.min(1, Math.abs((s.x || 0) - 0.5) * 2);   // 1 = 正中間
+  let q = 1 - Math.min(1, Math.abs((s.x || 0) - 0.5) * 2);   // 1 = 正中間
+  if (s.agile) q = Math.min(1, q * 1.12 + 0.04);   // 23. 母蟲靈巧：發力時機比較寬
   const perfect = q > 0.9, good = q > 0.62;
   const myT = 0.6 + 0.8 * q;
   const foeT = 0.6 + 0.8 * Math.min(1, s.g.skill + (Math.random() - 0.5) * 0.4);
   const rel = s.myMove === s.foeMove ? 0 : SUMO_MOVES[s.myMove].beats === s.foeMove ? 1 : -1;
   const my = s.mePow * (rel > 0 ? 1.5 : rel < 0 ? 0.6 : 1) * (s.myMove === s.meSty ? 1.2 : 1) * myT;
   const foe = s.foePow * (rel < 0 ? 1.5 : rel > 0 ? 0.6 : 1) * (s.foeMove === s.foeSty ? 1.2 : 1) * foeT;
-  const push = Math.max(-42, Math.min(42, (my - foe) * 0.72));   // 數值用模擬校過：會看架勢的新手甲蟲，五關勝率約 100/97/84/55/29%
+  let push = Math.max(-42, Math.min(42, (my - foe) * 0.72));   // 數值用模擬校過：會看架勢的新手甲蟲，五關勝率約 100/97/84/55/29%
+  if (s.agile && push < 0) push *= 0.85;   // 23. 母蟲腳抓得穩：被推退得比較少
+  // 26. 決勝的一擊（推出木頭或最後一回合）放慢動作
+  const decisive = Math.abs(s.pos + push) >= 100 || s.round + 1 >= SUMO_ROUNDS;
+  if (decisive && !matchMedia('(prefers-reduced-motion: reduce)').matches){ smSlowUntil = performance.now() + 1500; s.slow = 1; }
   arena.pose('me', null); arena.pose('foe', null);
   arena.clash({ move:s.myMove, win:push >= 0 }, { move:s.foeMove, win:push < 0 }, () => {
     s.pos = Math.max(-100, Math.min(100, s.pos + push));
@@ -6092,7 +6124,8 @@ function sumoStrike(at){
     const out = Math.abs(s.pos) >= 100;
     if (out || s.round >= SUMO_ROUNDS) endBout(out);
     else setTimeout(() => { if (sumo === s) nextRound(); }, 300);
-  }, 1500);
+  }, s.slow ? 2600 : 1500);
+  if (s.slow) document.body.classList.add('sm-slow'), setTimeout(() => document.body.classList.remove('sm-slow'), 1500);
 }
 $('smMoves').addEventListener('click', e => { const b = e.target.closest('.sm-mv'); if (b && !b.disabled) sumoPickMove(b.dataset.mv); });
 $('smTap').addEventListener('pointerdown', e => { if (sumo && sumo.phase === 'timing'){ e.preventDefault(); sumoStrike(e.timeStamp); } });
@@ -6105,7 +6138,7 @@ function endBout(out){
   sumoDraw();
   const win = s.pos > 0, draw = s.pos === 0;
   const st = sumoState(), lgMsg = s.tut ? '' : leagueAfter(win, draw, out);
-  $('smMoves').hidden = true; $('smTiming').hidden = true;
+  $('smMoves').hidden = true; $('smTiming').hidden = true; if ($('smCyc')) $('smCyc').hidden = true;
   if (s.tut){ save.sumoTut = 1; s.tut = false; }
   if (!draw){
     if (out){ arena.fall(win ? 'foe' : 'me'); smSfx.fall(); } else arena.pose(win ? 'foe' : 'me', 'sad');
@@ -8268,6 +8301,8 @@ function lgState(){
   const wk = sumoWeekNo(), g = save.lg || (save.lg = { wk, pts:0, peak:0 });
   if (g.wk !== wk){
     if (g.peak > 0) g.pend = { rank:lgRankOf(g.peak) };
+    // 27. 聯賽歷史：留最近 8 季
+    if (g.peak > 0 || g.pts > 0){ (g.hist = g.hist || []).unshift({ wk:g.wk, peak:g.peak, rank:lgRankOf(g.peak) }); g.hist.length = Math.min(g.hist.length, 8); }
     g.wk = wk; g.pts = 0; g.peak = 0;
     persist();
   }
@@ -8370,6 +8405,7 @@ function renderEx(){
     h += '<div class="lg-now"><span class="lg-rank r' + r + '">' + LG_RANKS[r][0] + '</span><b>' + g.pts + ' 分</b><small>' + (nx ? '再 ' + (nx[1] - g.pts) + ' 分升「' + nx[0] + '」' : '已經是最高段位了！') + ' · 本季還有 ' + left + ' 天</small></div>';
     h += '<div class="lg-ladder">' + LG_RANKS.map((x, n) => '<div class="lg-step' + (n <= lgRankOf(g.peak) ? ' got' : '') + (n === r ? ' on' : '') + '"><b>' + x[0] + '</b><small>' + x[1] + ' 分</small><em>+' + x[2] + '</em></div>').join('') + '</div>';
     if (g.pend) h += '<div class="ex-slot done"><span>上一季打到「' + LG_RANKS[g.pend.rank][0] + '」</span><button type="button" class="btn go" id="lgClaim">領取 +' + LG_RANKS[g.pend.rank][2] + '</button></div>';
+    if (g.hist && g.hist.length) h += '<div class="m-sec">歷屆賽季</div><div class="lg-hist">' + g.hist.map((x, n) => '<span><small>' + (n === 0 ? '上季' : n + 1 + ' 季前') + '</small><i class="lg-rank r' + x.rank + '">' + LG_RANKS[x.rank][0] + '</i><b>' + x.peak + ' 分</b></span>').join('') + '</div>';
     h += '<div class="ex-row"><button type="button" class="btn go" id="lgGo">去相撲</button></div>';
   } else if (exTab === 'museum'){
     const sc = museumScore(), rate = visRate(), pend = visPending(), v = visState(), cap = rate * VIS_CAP_H;
