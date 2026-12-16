@@ -2339,8 +2339,8 @@ const ICON_BY_CODE = {
   '1500':'39',  // 兔子尤犀金龜：兩隻兔耳
   '1200':'47',  // 泰坦天牛：交叉的長觸角
   '1100':'13',  // 澳洲彩虹鍬形蟲：上彎分叉的大顎
-  'RBB':'14',   // 彩虹藍：圓身短顎
-  'RGR':'14',   // 彩虹紅綠：同一種的紅綠血統
+  'RBB':'14',   // 彩虹鍬形藍色型：圓身短顎
+  'RGR':'14',   // 彩虹鍬形紅綠色型：同一種的紅綠血統
   'REX':'12',   // 傑森暴龍（Megaceras jason）：上揚的頭角
   'SAG':'42',   // 巨人柱（Oryctes gigas）：渾圓厚實的身體
   'SCP':'24'    // 帝王蠍：一對大螯
@@ -3051,7 +3051,7 @@ const diorama = (function(){
       [[-0.95, 1.55], [-1.05, 1.62]].forEach(([o, r]) => put(g, bracket(0.09, 0xd8603a), o, r, 0.06, BACK + o + Math.PI));
       return g;
     },
-    // 彩虹藍：昆士蘭的藍紫血統。入夜的雨林，朽木上長著會發藍光的菇
+    // 彩虹鍬形藍色型：昆士蘭的藍紫血統。入夜的雨林，朽木上長著會發藍光的菇
     'RBB'(){
       const g = new THREE.Group();
       g.add(ground('#23262e', ['#2a3a4a', '#34485a', '#1c1e26'], ['#0e1016', '#4a6a8a', '#3a4a6a']));
@@ -4613,8 +4613,8 @@ function share10(results){
     g.fillStyle = r.rar === 'SSR' ? '#fff3d0' : '#ffffff'; g.fillRect(x, y, 168, 300);
     g.strokeStyle = COL[r.rar]; g.lineWidth = r.rar === 'R' ? 6 : 10; g.strokeRect(x + 4, y + 4, 160, 292);
     g.fillStyle = COL[r.rar]; g.fillRect(x + 44, y + 18, 80, 40); g.fillStyle = '#fff'; g.font = 'bold 28px ' + f; g.fillText(r.rar, x + 84, y + 48);
-    g.fillStyle = '#2c4219'; g.font = '30px ' + f;
-    const nm = spec.short || spec.name || spec.code; g.fillText(nm.length > 5 ? nm.slice(0, 5) : nm, x + 84, y + 236);
+    g.fillStyle = '#2c4219';
+    const nm = spec.short || spec.name || spec.code; g.font = (nm.length > 5 ? Math.max(20, Math.floor(150 / nm.length)) : 30) + 'px ' + f; g.fillText(nm.length > 7 ? nm.slice(0, 7) : nm, x + 84, y + 236);
     g.fillStyle = '#5f675c'; g.font = '24px ' + f; g.fillText(STAGE_NAME[r.stage] + (r.isNew ? ' · NEW' : ''), x + 84, y + 274);
     const im = new Image(); im.onload = () => { g.drawImage(im, x + 34, y + 72, 100, 100); res(); }; im.onerror = res;
     im.src = 'assets/icons/icon-' + iconOf(spec, r.i) + '.png';
@@ -5275,7 +5275,7 @@ function startQuiz(){
   if (!cur){
     const q = pool[Math.floor(Math.random() * pool.length)];
     const nOpt = (save.quizStreak || 0) >= 3 && pool.length >= 4 ? 4 : 3;   // 連續答對 3 題以上：變成四選一
-    // 干擾選項避開太像的（名字互相包含、或學名同屬同種，例如巨扁和巴拉望巨扁、彩虹和彩虹藍），不夠才放寬
+    // 干擾選項避開太像的（名字互相包含、或學名同屬同種，例如巨扁和巴拉望巨扁、彩虹和彩虹藍色型），不夠才放寬
     const others = shuffle(pool.filter(i => i !== q)), picks = [];
     others.forEach(i => { if (picks.length < nOpt - 1 && ![q].concat(picks).some(j => lookAlike(i, j))) picks.push(i); });
     others.forEach(i => { if (picks.length < nOpt - 1 && !picks.includes(i)) picks.push(i); });
