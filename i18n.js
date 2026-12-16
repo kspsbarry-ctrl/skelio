@@ -18,7 +18,7 @@ const LANG_EN = true;
     '下挑戰書':'Challenge', '傳給朋友':'Send to a friend', '挑':'Lift', '夾':'Pinch', '推':'Push', '剋':'beats',
     '看對手的架勢出招，抓準時機發力，把牠推下木頭！':'Read your rival\'s stance, time your strike, push it off the log!',
     '指針到中間時點畫面任何地方（或按空白鍵）發力！':'Tap anywhere (or Space) when the needle hits the middle!',
-    '再來一場':'Rematch', '分享戰績':'Share result', '回道場':'Back to dojo', '機率說明':'Drop rates', '關閉':'Close', '收起':'Close',
+    '再來一場':'Rematch', '分享戰績':'Share result', '回道場':'Back to dojo', '機率說明':'Drop rates', '關閉':'Close', '收起':'Close', '收起 ▾':'Hide ▾', '展開 ▴':'Show ▴',
     '每一抽都是獨立計算的。以下是目前的實際設定。':'Every pull is independent. These are the actual current rates.',
     '匯出備份碼':'Export backup code', '匯入備份碼':'Import backup code', '產生轉移連結':'Create transfer link', '用這個備份碼還原':'Restore from this code',
     '遠征':'Expedition', '聯賽':'League', '標本館':'Museum', '限定':'Limited', '任務與成就':'Tasks & Achievements', '今日任務':'Today\'s tasks', '委託':'Requests', '系列收集':'Series', '成就':'Achievements',

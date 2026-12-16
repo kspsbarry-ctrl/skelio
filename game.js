@@ -5972,7 +5972,7 @@ function sumoShowPick(){
     if (w){
       const lock = st.clear < 1, done = st.wk === sumoWeekNo(), spec = specimens[w.i];
       h += '<button type="button" class="sm-st ex wk ' + (lock ? 'lock' : done ? 'done' : 'now') + (sumoStage === 'week' ? ' sel' : '') + '" data-m="week"' + (lock ? ' disabled title="先打贏見習就能挑戰"' : '') + ' aria-pressed="' + (sumoStage === 'week') + '">'
-        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, w.i) + '.png)"></i><b>本週</b><small>' + (lock ? '贏見習解鎖' : owned(w.i) ? esc(spec.short || spec.name) : '？？？') + '</small>'
+        + '<i class="ico" style="--i:url(assets/icons/icon-' + iconOf(spec, w.i) + '.png)"></i><b>本週</b><small>' + (lock ? '未解鎖' : owned(w.i) ? esc(spec.short || spec.name) : '？？？') + '</small>'
         + (lock ? '' : done ? '<em>✓</em>' : '<em class="rw">+' + w.spores + '</em>') + '</button>';
     }
     const f = parseDare(st.dare);
@@ -7885,7 +7885,7 @@ function openNest(from, tab){
   if (from === 'room' || breedModal.classList.contains('on') || roomOn()) closeBreed();
   if (cabOpen) setCab(false);
   if (tab) nestTab = tab;
-  nestEl.hidden = false; nestEl.setAttribute('aria-hidden', 'false');
+  nestEl.hidden = false; nestEl.setAttribute('aria-hidden', 'false'); nestFold(false);
   try { history.pushState({ skNest:1 }, ''); } catch (e){}
   requestAnimationFrame(() => nestEl.classList.add('on'));
   document.body.classList.add('sumo-on', 'nest-on');
@@ -7911,8 +7911,15 @@ function nestFrame(now, dt){
   nestSnap = false;
   renderMain(nestSc.sc, nestSc.cam);
 }
+function nestFold(mini){
+  const d = $('nsDock'), b = $('nsFold'); d.classList.toggle('ns-folded', mini);
+  b.textContent = mini ? '展開 ▴' : '收起 ▾'; b.setAttribute('aria-expanded', String(!mini));
+}
+$('nsFold').addEventListener('click', () => { sfx.tap(); nestFold(!$('nsDock').classList.contains('ns-folded')); });
 $('nsTabs').addEventListener('click', e => {
-  const t = e.target.closest('[data-ntab]'); if (!t || t.dataset.ntab === nestTab) return;
+  const t = e.target.closest('[data-ntab]'); if (!t) return;
+  if ($('nsDock').classList.contains('ns-folded')){ nestFold(false); if (t.dataset.ntab === nestTab){ sfx.tap(); return; } }
+  if (t.dataset.ntab === nestTab) return;
   sfx.tap(); nestTab = t.dataset.ntab; $('nsBody').scrollTop = 0; renderNest();
 });
 $('nsBody').addEventListener('click', e => {
@@ -11346,8 +11353,16 @@ const makeBreedRoom = function(){
     else if (busy === 'weigh' && weigh && !weigh.back){ goalPos.set(SCX - 0.2, 1.5, 3.4); goalLook.set(SCX - 0.1, 0.35, 0); }
     else if (mode === 'gear' && G[gearSel]){ const p = G[gearSel].look; goalPos.set(p.x + 0.3, p.y + 0.45, p.z + 3.6); goalLook.copy(p); }
     else if (busy === 'lens'){ const x = JX[idx]; goalPos.set(x + 0.15, 0.7, 2.6); goalLook.set(x, 0.42, 0); }
-    else { const x = JX[idx]; goalPos.set(x + 0.2, 1.55, 4.3); goalLook.set(x, 0.68, 0); }
+    else {
+      const x = JX[idx]; goalPos.set(x + 0.2, 1.55, 4.3); goalLook.set(x, 0.68, 0);
+      // 手機打開筆記時看得到的高度很矮（iPhone SE 不到 200px）：鏡頭往後退，讓瓶子（含蓋子和標籤）不超出可見範圍、上下留一點空
+      if (boxVisH > 0){
+        const Hh = canvas.clientHeight || 1, need = (H + 0.45) * Hh / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 0.92 * boxVisH);
+        const d = goalPos.distanceTo(goalLook); if (need > d){ goalPos.sub(goalLook).multiplyScalar(need / d).add(goalLook); goalPos.x = x + 0.2; }   // 只往後退，左右不跟著偏
+      }
+    }
   }
+  let boxVisH = 0;   // 手機筆記打開時，瓶子可以用的畫面高度（px）；0 表示不用限制
   function tip(t){ tipEl.textContent = t || ''; tipEl.classList.toggle('on', !!t); }
   function gainPop(txt, n){
     const d = document.createElement('span'); d.className = 'br-gain'; d.textContent = txt; d.setAttribute('aria-hidden', 'true');
@@ -11943,15 +11958,19 @@ const makeBreedRoom = function(){
   }
   function fit(){
     const W = canvas.clientWidth, Hh = canvas.clientHeight, sheet = isOpen(), wide = W > 820;
-    const key = [W, Hh, sheet, mode].join(',');
+    // 手機打開面板時，看得到的範圍＝上方標題列底下 到 工具列上面（工具列固定在面板上方 42vh+22px，見 CSS）。瓶子放在這段的正中間
+    const topBar = document.querySelector('.br-top'), tools = $('brTools');
+    const visTop = topBar ? topBar.offsetHeight : 56, visBot = Hh - (Hh * 0.42 + 22) - ((tools && tools.offsetHeight) || 44);
+    const key = [W, Hh, sheet, mode, visTop, visBot | 0].join(',');
     if (key === fitKey || !W) return;
     fitKey = key;
     r.setSize(W, Hh, false);
     cam.aspect = W / Hh;
     // 面板打開時把畫面往旁邊（桌機）或往上（手機）讓位
     if (sheet && wide) cam.setViewOffset(W, Hh, 210, 0, W, Hh);
-    else if (sheet) cam.setViewOffset(W, Hh, 0, Hh * 0.30, W, Hh);   // 面板佔下方 60%：畫面中心往上移一半
+    else if (sheet) cam.setViewOffset(W, Hh, 0, Math.max(0, Hh / 2 - (visTop + Math.max(visTop + 80, visBot)) / 2), W, Hh);
     else cam.clearViewOffset();
+    boxVisH = sheet && !wide ? Math.max(80, visBot - visTop) : 0;
     cam.fov = cam.aspect < 0.8 ? 50 : 36;
     cam.updateProjectionMatrix();
     setGoal();
@@ -12424,10 +12443,19 @@ function tickParts(now, dt){
   if (!show){ if (partOpen) closePart(true); return; }
   if (partsFor !== active || partsEl.dataset.lv !== String(level(active))){ buildParts(); partsEl.dataset.lv = level(active); }
   const W = window.innerWidth, H = window.innerHeight, mid = _pc.set(current.position.x, current.position.y + current.userData.height / 2, current.position.z);
-  partsEl.querySelectorAll('.pt').forEach(b => {
+  // 先算每個點的螢幕位置；太靠近的（例如頭很短的種類，大顎和頭疊在一起）互相推開，兩個都點得到
+  const ptBtns = [...partsEl.querySelectorAll('.pt')], ptXY = ptBtns.map(b => { _pv.copy(partWorld(b.dataset.k)).project(camera); return [(_pv.x + 1) / 2 * W, (1 - _pv.y) / 2 * H]; });
+  const PT_GAP = 38;
+  for (let it = 0; it < 3; it++) for (let i = 0; i < ptXY.length; i++) for (let j = i + 1; j < ptXY.length; j++){
+    const A = ptXY[i], B = ptXY[j]; let dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy);
+    if (d >= PT_GAP) continue;
+    if (d < 0.01){ dx = 1; dy = 0; d = 1; }
+    const push = (PT_GAP - d) / 2; dx /= d; dy /= d;
+    A[0] -= dx * push; A[1] -= dy * push; B[0] += dx * push; B[1] += dy * push;
+  }
+  ptBtns.forEach((b, bi) => {
     const p = partWorld(b.dataset.k), out = p.clone().sub(mid), toCam = camera.position.clone().sub(p);
-    _pv.copy(p).project(camera);
-    const x = (_pv.x + 1) / 2 * W, y = (1 - _pv.y) / 2 * H;
+    const x = ptXY[bi][0], y = ptXY[bi][1];
     b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
     b.classList.toggle('back', out.dot(toCam) < 0);
     if (b.dataset.k === partOpen){

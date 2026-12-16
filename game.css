@@ -812,7 +812,7 @@ button, .btn, .toast, .br-tip, .m-sec, .rt-note, .q-opts button, .sm-sub, .tip{ 
   .rt th, .rt td{ padding:7px 8px; text-align:left; border-bottom:1px dashed var(--pale); }
   .rt th{ font-weight:400; color:var(--mute); font-size:12px; letter-spacing:.08em; }
   .rt .n{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .rt .tg{ display:inline-block; min-width:34px; padding:1px 6px; border-radius:10px; color:#fff; font-size:12px; text-align:center; background:var(--rc); }
+  .rt .tg{ display:inline-block; min-width:34px; padding:1px 6px; border-radius:10px; color:#fff; font-size:12px; text-align:center; background:var(--rc); text-shadow:0 1px 1px rgba(0,0,0,.45); }
   .rt-note{ margin:-10px 0 18px; font-size:12px; line-height:1.6; color:var(--mute); }
   .bx-guide{ margin:0 0 14px; padding:14px 16px; border-radius:18px; background:#eef6e4; }
   .bx-guide > b{ display:block; font-weight:400; font-size:15px; letter-spacing:.12em; color:var(--ink); margin-bottom:8px; }
@@ -999,8 +999,8 @@ button, .btn, .toast, .br-tip, .m-sec, .rt-note, .q-opts button, .sm-sub, .tip{ 
   .setmenu .tool{ display:flex !important; width:100%; justify-content:flex-start; padding:8px 10px !important; border-radius:9px; background:transparent; }
   .setmenu .tool:hover{ background:var(--pale); color:var(--ink); }
   .setmenu .tool span{ display:inline !important; }
-  .setmenu #reset{ color:var(--ssr); margin-top:4px; border-top:1.5px solid var(--line); border-radius:0 0 9px 9px; }
-  .setmenu #reset:hover{ background:#f6e4de; color:var(--ssr); }
+  .setmenu #reset{ color:#a8401f; margin-top:4px; border-top:1.5px solid var(--line); border-radius:0 0 9px 9px; }
+  .setmenu #reset:hover{ background:#f6e4de; color:#a8401f; }
 
   /* 手機：工具按鈕換到第二行，不再超出畫面 */
   @media (max-width:520px){ .top{ flex-wrap:wrap; row-gap:6px; } .tools{ order:3; width:100%; justify-content:flex-end; } }
@@ -1031,7 +1031,7 @@ button, .btn, .toast, .br-tip, .m-sec, .rt-note, .q-opts button, .sm-sub, .tip{ 
   .tool.urgent .ico{ filter:drop-shadow(0 0 4px rgba(192,68,42,.6)); }
   @keyframes urgentShake{ 0%, 80%, 100%{ transform:none; } 84%{ transform:rotate(-7deg); } 88%{ transform:rotate(6deg); } 92%{ transform:rotate(-4deg); } 96%{ transform:rotate(2deg); } }
   @media (prefers-reduced-motion:reduce){ .tool.urgent{ animation:none; } }
-  .tool small.alert{ background:var(--ssr); color:#fff; padding:0 6px; border-radius:8px; }
+  .tool small.alert{ background:var(--ssr); color:#3a2808; padding:0 6px; border-radius:8px; }
   @media (prefers-reduced-motion: reduce){ .bx-c.wig, .bx-c.out{ animation:none; } }
 
   /* 蛹的顏色變換 */
@@ -2494,7 +2494,7 @@ html body .mu-stats small{ font-size:12px; color:var(--mute); }
 html body .tb-row{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:10px 14px; background:#f4f1e6; color:var(--mute); }
 html body .tb-row b{ font-weight:400; font-size:15px; color:var(--ink); }
 html body .tb-row span{ grid-column:1; font-size:12px; }
-html body .tb-row em{ grid-row:1 / span 2; grid-column:2; align-self:center; font-style:normal; font-size:12px; color:#fff; background:var(--lime); padding:3px 8px; }
+html body .tb-row em{ grid-row:1 / span 2; grid-column:2; align-self:center; font-style:normal; font-size:12px; color:#1f3a0c; background:var(--lime); padding:3px 8px; }
 html body .tb-row em:empty{ display:none; }
 html body .tb-row.on{ background:#eef7df; box-shadow:inset 0 0 0 2px var(--lime); }
 html body .sh-tag{ margin-left:8px; padding:2px 6px; font-size:12px; color:#fff; background:#8b78e6; }
@@ -2713,8 +2713,8 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html body .dig-pct{ margin-left:10px; font-style:normal; font-size:14px; color:#5f675c; font-variant-numeric:tabular-nums; }
   /* 飼育瓶卡片：溫度／濕度／食物小圖示 */
   html body .bs-ic{ display:inline-flex; gap:2px; margin-left:6px; vertical-align:1px; }
-  html body .bs-ic i{ font-style:normal; font-size:9px; line-height:13px; width:13px; text-align:center; color:#fff; background:#a7aaa0; }
-  html body .bs-ic i.ok{ background:#58a63a; } html body .bs-ic i.bad{ background:#c0442a; animation:bsBad 1s steps(2) infinite; }
+  html body .bs-ic i{ font-style:normal; font-size:10.5px; line-height:14px; width:14px; text-align:center; color:#fff; background:#7d8076; }
+  html body .bs-ic i.ok{ background:#3f7f25; } html body .bs-ic i.bad{ background:#c0442a; animation:bsBad 1s steps(2) infinite; }
   @keyframes bsBad{ 50%{ background:#e0915a; } }
   html body #breedBody [data-box].drop-ok{ box-shadow:inset 0 0 0 2px #74c934 !important; }
   html body #breedBody [data-box].drop-on{ background:#e6f3d2 !important; box-shadow:inset 0 0 0 3px #f2c443 !important; }
@@ -2748,7 +2748,7 @@ html.en .sm-mv.tip::before{ content:'Counter'; }
 }
 
 /* 飼育室右側分頁：前往成蟲展示缸 */
-.br-side{ position:absolute; right:0; top:50%; transform:translateY(-50%); z-index:3; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px 12px 10px; border:2px solid var(--ink); border-right:0; background:#7cbf4a; color:#fff; font:inherit; font-size:14px; line-height:1.25; letter-spacing:.08em; cursor:pointer; box-shadow:-3px 3px 0 rgba(40,30,10,.25); animation:sideIn .5s ease-out; }
+.br-side{ position:absolute; right:0; top:50%; transform:translateY(-50%); z-index:3; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px 12px 10px; border:2px solid var(--ink); border-right:0; background:#4f8f2a; color:#fff; font:inherit; font-size:14px; line-height:1.25; letter-spacing:.08em; cursor:pointer; box-shadow:-3px 3px 0 rgba(40,30,10,.25); animation:sideIn .5s ease-out; }
 .br-side[hidden]{ display:none; }
 .br-side b{ font-weight:700; text-shadow:0 1px 0 rgba(0,0,0,.25); text-align:center; }
 .br-side span{ font-size:22px; line-height:1; animation:sideNudge 1.4s ease-in-out infinite; }
@@ -2793,15 +2793,15 @@ html.en .br-side b{ font-size:11px; letter-spacing:0; }
   .gene-dex summary{ cursor:var(--cur-tap, pointer); font-weight:700; }
   .gene-dex summary b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:15px; color:#2f5a22; }
   .gd-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:4px; margin:8px 0 4px; }
-  .gd-grid span{ display:flex; flex-direction:column; padding:5px 7px; background:#ece0c2; color:#9a8660; }
+  .gd-grid span{ display:flex; flex-direction:column; padding:5px 7px; background:#ece0c2; color:#6f5f3e; }
   .gd-grid span.on{ background:linear-gradient(180deg, #fbf5e6, #f1e3bf); color:#4a3410; box-shadow:inset 0 -2px 0 #d4ae55; }
-  .gd-grid b{ font-size:13px; } .gd-grid small{ font-size:10px; }
+  .gd-grid b{ font-size:13px; } .gd-grid small{ font-size:11px; line-height:1.35; }
   .gene-lab{ background:linear-gradient(180deg, #ece6f6, #e0d6ef); box-shadow:inset 0 -2px 0 #b9a6d8; color:#3a2a5a; }
   .gene-lab.pick{ text-align:center; font-size:12px; padding:9px; }
   .lab-acts{ display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 6px; }
   .egg-head .lab-tg{ margin-left:auto; padding:2px 10px; font-size:12px; }
   .egg-head .lab-tg.on{ color:#fff; background:#7a5ab0; box-shadow:inset 0 -2px 0 #4f3780; }
-  .egg-dna{ font-style:normal; font-size:9px; padding:0 3px; color:#fff; background:#7a5ab0; vertical-align:2px; }
+  .egg-dna{ font-style:normal; font-size:10.5px; padding:0 3px; color:#fff; background:#7a5ab0; vertical-align:2px; }
   .bc-line .gt{ background:linear-gradient(180deg, #4d7a3a, #2f5a22); color:#f6e6c8; }
 /* ── 標本製作（整姿） ── */
 body.pin-on{ background:radial-gradient(ellipse 90% 70% at 50% 40%, #8a6442, #5e4128 60%, #3f2a18); }
@@ -2933,17 +2933,24 @@ html body .ex-slot.lt-card .ico{ filter:invert(1) brightness(1.4); }
 
 /* ── 培育室 ── */
 body.nest-on{ background:#2b2218; }
-.ns-dock{ position:absolute; left:50%; bottom:0; translate:-50% 0; width:min(720px, 100vw); max-height:min(54vh, 520px); display:flex; flex-direction:column;
-  background:var(--paper, #fbf6ea); border-radius:14px 14px 0 0; box-shadow:0 -6px 22px rgba(20,10,2,.35); padding:8px 12px 0; box-sizing:border-box; }
+.ns-dock{ position:absolute; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); translate:-50% 0; width:min(720px, calc(100vw - 20px)); max-height:min(46vh, 520px); display:flex; flex-direction:column;
+  background:var(--paper, #fbf6ea); border-radius:18px; box-shadow:0 6px 26px rgba(20,10,2,.35); padding:10px 14px 0; box-sizing:border-box; }
 .ns-tabs{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; flex:none; margin-bottom:8px; }
 .ns-tabs button{ border:0; border-radius:10px; background:rgba(110,74,44,.1); padding:7px 4px 6px; font:inherit; font-size:14px; letter-spacing:.06em; color:var(--ink); cursor:var(--cur-tap, pointer); display:flex; flex-direction:column; align-items:center; gap:1px; min-width:0; }
 .ns-tabs button small{ font-size:11px; color:var(--mute); letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 .ns-tabs button.on{ background:var(--ink); color:var(--paper, #fbf6ea); }
 .ns-tabs button.on small{ color:rgba(251,246,234,.75); }
-.ns-body{ overflow-y:auto; overscroll-behavior:contain; padding:2px 2px max(14px, env(safe-area-inset-bottom)); min-height:0; flex:1 1 auto; -webkit-overflow-scrolling:touch; }
+.ns-body{ overflow-y:auto; overscroll-behavior:contain; padding:2px 2px 14px; min-height:0; flex:1 1 auto; -webkit-overflow-scrolling:touch; }
 .ns-body .m-sub{ margin-bottom:8px; }
 .ns-eggs button.on{ background:#d9cdee; box-shadow:inset 0 0 0 2px #7d62b0; }
 .nest .sm-load{ top:30%; }
+/* 手機直式：資訊面板可以收起來，只留分頁，整個交配箱都看得到 */
+.ns-fold{ position:absolute; top:-34px; right:12px; min-height:34px; padding:0 14px; border:0; border-radius:10px 10px 0 0; font:inherit; font-size:13px; letter-spacing:.06em; color:var(--paper, #fbf6ea); background:var(--ink); box-shadow:0 -3px 10px rgba(20,10,2,.25); cursor:var(--cur-tap, pointer); }
+.ns-dock.ns-folded .ns-body{ display:none; }
+.ns-dock.ns-folded{ padding-bottom:10px; }
+.ns-dock.ns-folded .ns-tabs{ margin-bottom:0; }
+@media (min-width:900px) and (min-aspect-ratio:23/20){ .ns-fold{ display:none; } .ns-dock.ns-folded .ns-body{ display:block; } }
+@media (orientation:landscape) and (max-height:560px){ .ns-fold{ display:none; } .ns-dock.ns-folded .ns-body{ display:block; } }
 @media (min-width:900px) and (min-aspect-ratio:23/20){
   .ns-dock{ left:auto; right:12px; translate:none; top:calc(max(10px, env(safe-area-inset-top)) + 60px); bottom:12px; width:400px; max-height:none; border-radius:14px; padding-bottom:4px; }
   .ns-body{ padding-bottom:10px; }
@@ -3055,8 +3062,11 @@ html body .sm-cyc-fight b{ width:24px; height:24px; font-size:14px; }
 /* ── 改良清單 E：標本製作 ── */
 .pn-soft{ display:block; height:8px; margin:8px 0 6px; background:rgba(110,74,44,.18); border-radius:4px; overflow:hidden; }
 .pn-soft i{ display:block; height:100%; width:0; background:linear-gradient(90deg, #8fc3e8, #6ab04c); transition:width .1s linear; }
-.pn-softgo{ font-size:13px; padding:4px 16px; opacity:.55; }
-.pn-softgo.ready{ opacity:1; background:#74c934; color:#fff; }
+.pn-softgo{ font-size:13px; padding:6px 18px; min-height:34px; background:#e6dccb; color:#6b5a3e; opacity:.8; }
+html body .pin .pn-softgo{ background:#e6dccb; color:#6b5a3e; }
+html body .pin .pn-softgo.ready{ opacity:1; background:#74c934; color:#1f3a0c; box-shadow:inset 0 -3px 0 #4e8f22; animation:pnReady 1.2s ease-in-out infinite; }
+@keyframes pnReady{ 50%{ transform:scale(1.06); } }
+@media (prefers-reduced-motion:reduce){ html body .pin .pn-softgo.ready{ animation:none; } }
 .pn-guide{ display:inline-block; margin-right:6px; padding:0 6px; border-radius:6px; background:#74c934; color:#fff; font-size:11px; vertical-align:1px; }
 .pn-parts{ display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:6px 0 2px; }
 .pn-parts i{ font-style:normal; display:inline-flex; align-items:baseline; gap:2px; padding:2px 6px; border-radius:6px; font-size:11px; background:#eee3c8; }
@@ -3148,3 +3158,51 @@ html.dark body.room-on #breedModal .sheet{ filter:none; }
 html.dark body .sp-map{ background:#eef2e6; }
 .sp-size text{ font-size:9px; fill:#7b8478; }
 .sp-extra .sp-credit{ font-size:11px; color:#7b8478; }
+
+/* 手機點擊範圍：原本只有 19～28px 高的按鈕，手指很難點準。觸控裝置上至少放大到 32～36px（電腦不變） */
+@media (pointer:coarse){
+  .modal .sheet .btn, #breedClose{ min-height:34px; }
+  .modal .sheet [id$=Close].btn, .modal .sheet .m-close{ min-width:58px; }
+  .rt-tabs button{ min-height:34px; }
+  .setmenu .tool{ min-height:36px; }
+  .sm-x{ min-width:36px; min-height:36px; }
+  html body .cab-sort button{ min-height:30px; padding-top:5px; padding-bottom:5px; }
+  .cab-find{ min-height:32px; }
+  .br-chip{ min-height:32px; }
+  .bc-sort-btns button{ min-height:32px; min-width:44px; }
+  .bx-log summary{ padding:9px 0; }
+  .gene-dex summary{ padding-top:8px; padding-bottom:8px; }
+  .info-more{ min-height:30px; }
+  /* 外觀不變、只擴大可點範圍（透明的 ::before） */
+  .wallet::before{ content:''; position:absolute; inset:-8px -3px; }
+  .cur-chip::before{ content:''; position:absolute; inset:-8px -2px; }
+  #volSlider{ min-height:30px; }
+}
+/* 相撲選手畫面：矮的手機上下方面板太高（iPhone SE 只剩 1/3 看得到擂台）。保留剋制圖示、拿掉說明句（教學已經講過），間距收緊 */
+@media (orientation:portrait) and (max-height:760px){
+  #smDockPick{ padding-top:8px; }
+  #smDockPick .sm-label{ margin-bottom:4px; }
+  #smDockPick .sm-roster{ padding-bottom:3px; }
+  #smDockPick .sm-pk{ padding-top:5px; padding-bottom:5px; }
+  #smDockPick .sm-go{ margin-top:5px; }
+  #smDockPick .sm-go .btn.go{ padding-top:6px; padding-bottom:5px; }
+  #smDockPick .sm-rule{ font-size:0; margin-top:5px; line-height:1.3; }
+  #smDockPick .sm-rule .sm-cycle{ font-size:12px; }
+}
+/* 標本製作選蟲畫面：矮的手機把長規則說明收掉（製作時每一步都有提示、第一次有引導教學） */
+@media (orientation:portrait) and (max-height:760px){
+  #pnDockPick{ padding-top:8px; }
+  #pnDockPick .sm-label{ margin-bottom:4px; }
+  #pnDockPick .sm-pk{ padding-top:5px; padding-bottom:5px; }
+  #pnDockPick .sm-go{ margin-top:5px; }
+  #pnDockPick .sm-rule{ display:none; }
+}
+
+/* 展開的面板四周留白：手機上不再貼齊螢幕左右和底部，改成浮起來的圓角卡片，跟上面的按鈕也拉開一點距離 */
+@media (max-width:820px){
+  body.room-on #breedModal .sheet{ width:min(560px, calc(100vw - 20px)); margin-bottom:calc(10px + env(safe-area-inset-bottom)); border-radius:22px; max-height:calc(42vh - 10px); max-height:calc(42dvh - 10px); box-shadow:0 -6px 0 var(--woodD) inset, 0 8px 30px rgba(20,14,6,.3); }
+  body.room-on #breedModal .sheet::before{ border-radius:10px 10px 0 0; }
+  body.room-on:has(#breedModal.on) .br-tools{ bottom:calc(42vh + 22px); bottom:calc(42dvh + 22px); }
+}
+.sm-dock{ width:min(720px, calc(100vw - 20px)); bottom:calc(10px + env(safe-area-inset-bottom)); border-radius:18px; padding-bottom:12px; box-shadow:0 6px 26px rgba(20,10,2,.3); }
+@media (max-height:520px){ .sm-dock{ width:min(560px, calc(100vw - 20px)); bottom:6px; padding-bottom:8px; } }
