@@ -113,7 +113,8 @@ window.SKELIO.specimens = [
     short: '彩虹鍬形',
     latin: 'Phalacrognathus muelleri',
     model: '彩虹.glb',
-    price: 2680,
+    price: 1080,
+    rarity: 'SSR',   // 價格改 1080 後仍維持原本的 SSR 稀有度
     size: '64 mm',
     origin: '澳洲 昆士蘭熱帶雨林',
     summary: '結構色鞘翅折射翠綠與古銅虹彩，如寶石般耀眼的經典鍬形蟲。',
