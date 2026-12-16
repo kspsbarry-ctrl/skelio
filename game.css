@@ -692,14 +692,14 @@ button, .btn, .toast, .br-tip, .m-sec, .rt-note, .q-opts button, .sm-sub, .tip{ 
   @media (min-width:821px){ body.room-on #breedModal .sheet{ box-shadow:6px 0 0 var(--woodD) inset, -10px 0 40px rgba(20,14,6,.35); } }
   body.room-on #breedModal{ z-index:9; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; place-items:end center; clip-path:none; transition:opacity .25s; }
   body.room-on #breedModal.on .sheet{ pointer-events:auto; }
-  body.room-on #breedModal .sheet{ width:min(560px, 100vw); max-height:60vh; max-height:60dvh; overflow-x:hidden; box-sizing:border-box; border-radius:28px 28px 0 0; padding-top:26px; box-shadow:0 -10px 40px rgba(44,66,25,.18); transform:translateY(30px); transition:transform .3s; }
+  body.room-on #breedModal .sheet{ width:min(560px, 100vw); max-height:42vh; max-height:42dvh; overflow-x:hidden; box-sizing:border-box; border-radius:28px 28px 0 0; padding-top:26px; box-shadow:0 -10px 40px rgba(44,66,25,.18); transform:translateY(30px); transition:transform .3s; }
   body.room-on #breedModal.on .sheet{ transform:none; }
-  @media (max-width:820px){ body.room-on:has(#breedModal.on) .br-tools{ bottom:calc(60vh + 12px); bottom:calc(60dvh + 12px); } }
+  @media (max-width:820px){ body.room-on:has(#breedModal.on) .br-tools{ bottom:calc(42vh + 12px); bottom:calc(42dvh + 12px); } }
   /* 手機直式：筆記打開時上方空間很小，展示缸分頁先收起來（收起筆記就回來） */
   @media (max-width:820px){
     body.room-on:has(#breedModal.on) .br-side{ display:none; }
     /* 提示條移到筆記正上方，不要蓋住瓶子名牌；短暫提示（toast）改到上方，不要壓在筆記內容上 */
-    body.room-on:has(#breedModal.on) .br-tip{ top:auto; bottom:calc(60vh + 10px); bottom:calc(60dvh + 10px); }
+    body.room-on:has(#breedModal.on) .br-tip{ top:auto; bottom:calc(42vh + 10px); bottom:calc(42dvh + 10px); }
     body.room-on.modal-open:has(#breedModal.on) .toast{ top:64px !important; bottom:auto !important; max-width:92vw; white-space:normal; text-align:center; }
   }
   /* 橫式手機（寬但很矮）：側邊筆記打開時，頂部列只留必要按鈕 */
@@ -2670,7 +2670,7 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html.bigtxt body .br-tip{ max-width:calc(92vw / var(--bz)); }
   html.bigtxt body .sm-dock{ max-width:calc(100vw / var(--bz)); }
   html.bigtxt body .setmenu{ max-height:calc((100dvh - 90px) / var(--bz)); }
-  html.bigtxt body.room-on #breedModal .sheet{ max-width:calc(100vw / var(--bz)); max-height:calc(60dvh / var(--bz)); }
+  html.bigtxt body.room-on #breedModal .sheet{ max-width:calc(100vw / var(--bz)); max-height:calc(42dvh / var(--bz)); }
   @media (min-width:821px){ html.bigtxt body.room-on #breedModal .sheet{ width:calc(420px / var(--bz)); height:calc(100dvh / var(--bz)); max-height:none; } }
   /* 遠征收穫卡 */
   html body .ex-loot{ position:fixed; left:50%; top:50%; z-index:80; translate:-50% -50%; min-width:240px; max-width:calc(100vw - 40px); padding:16px 20px 12px; text-align:center; background:#f6f7f1; color:#2c4219; cursor:pointer;
