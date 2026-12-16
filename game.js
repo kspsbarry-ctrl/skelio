@@ -7416,9 +7416,9 @@ const nestSc = (function(){
   // ♀ 的模型：用各品種真正母蟲的照片（iNaturalist、倫敦自然史博物館，CC 授權）交給 Tripo AI 做成 3D。
   // 找不到可靠母蟲照片的品種（巨顎叉角、戰神大兜、兔子、傑森暴龍、巨人柱）先用原本的模型
   const FEM = { '1000':'1000', '1601':'1601', JBF:'1601', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
-  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Shou Saito · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Kym Dragonfly · CC BY-NC"};
+  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Shou Saito · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Carol Deane · CC BY-NC"};
   const FEM_RY = {};   // 各模型的頭朝向（弧度，讓頭轉到 +X）
-  const FEM_MAT = { '1100':{ c:0.85, m:0.5, r:0.32 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
+  const FEM_MAT = { '1100':{ c:0.85, m:0.5, r:0.32 }, RBB:{ c:1, m:0.55, r:0.3 }, RGR:{ c:0.95, m:0.5, r:0.32 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
   function loadFemale(code){
     return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=4', g => {
       const o = g.scene, b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());

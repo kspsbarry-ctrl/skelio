@@ -7,5 +7,5 @@ f_BNY.glb — 婆羅洲南洋大兜蟲 Chalcosoma moellenkampi — photo: Joss C
 f_LLC.glb — 龍荔天牛 Tithoes — photo: (c) riana60, some rights reserved (CC BY-NC) — CC BY-NC — https://www.inaturalist.org/photos/15767531 （依外形判斷為母蟲：大顎小、腹端有產卵管）
 f_1200.glb — 泰坦天牛 Titanus giganteus — photo: The Trustees of the Natural History Museum, London — CC by 4.0 — https://data.nhm.ac.uk/media/f6bd0b93-97f2-474d-9bfd-5b8bc9734e75
 f_1100.glb — 澳洲彩虹鍬形蟲 Phalacrognathus muelleri — photo: (c) Kym Dragonfly, some rights reserved (CC BY-NC) — CC BY-NC — https://www.inaturalist.org/photos/660015558 （iNaturalist 標為母蟲）
-f_RBB.glb — 彩虹藍（參考：P. muelleri 母蟲） — photo: Kai Squires — CC by 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/481780332/original.jpeg
-f_RGR.glb — 彩虹紅綠（參考：P. muelleri 母蟲） — photo: Kym Dragonfly — CC by-nc 4.0 — https://inaturalist-open-data.s3.amazonaws.com/photos/660015500/original.jpg
+f_RBB.glb — 澳洲彩虹鍬形蟲藍色型（參考：P. muelleri 母蟲 · 貼圖重新上色為藍紫） — photo: Kai Squires — CC by 4.0 — https://www.inaturalist.org/photos/481780275
+f_RGR.glb — 澳洲彩虹鍬形蟲紅綠色型（參考：P. muelleri 母蟲 · 貼圖重新上色為紅銅/綠） — photo: Carol Deane — CC by-nc 4.0 — https://www.inaturalist.org/photos/246325757
