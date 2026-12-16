@@ -122,7 +122,8 @@ window.SKELIO.specimens = [
   {
     code: 'RBB',
     no: '1100',
-    name: '彩虹藍',
+    name: '澳洲彩虹鍬形蟲（藍色型）',
+    short: '彩虹鍬・藍',
     latin: 'Phalacrognathus muelleri (Blue Morph)',
     model: '彩虹+藍.glb',
     price: 1080,
@@ -134,7 +135,8 @@ window.SKELIO.specimens = [
   {
     code: 'RGR',
     no: '1100',
-    name: '彩虹紅綠',
+    name: '澳洲彩虹鍬形蟲（紅綠色型）',
+    short: '彩虹鍬・紅綠',
     latin: 'Phalacrognathus muelleri (Red-Green Morph)',
     model: '彩虹紅綠.glb',
     price: 1080,
