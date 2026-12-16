@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" href="assets/fonts/cubic11-skelio.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="game.min.css?v=20261230m">
+<link rel="stylesheet" href="game.min.css?v=20261230n">
 <!-- 程式都用 defer：先把加載畫面畫出來，3D 程式庫在背景下載，照順序執行（game.js 在最後） -->
 <!-- 3D 程式庫（three.js r128）和模型解壓程式都放在自己的網站上，不靠外部 CDN：別人的伺服器掛了或被擋，遊戲照樣能開 -->
 <script defer src="lib/three/three.min.js?v=r128a"></script>
@@ -336,14 +336,17 @@
     <span class="pn-time" id="ltTime"></span>
     <span class="lt-n" id="ltN"></span>
     <span class="lt-combo" id="ltCombo"></span>
+    <button type="button" class="lt-pause" id="ltPause" aria-label="暫停">❚❚</button>
   </div>
   <div class="lt-pops" id="ltPops" aria-hidden="true"></div>
   <div class="sm-load" id="ltLoad" hidden><i></i>架設燈具中…</div>
   <div class="sm-dock lt-dock" id="ltDockPick">
     <div class="sm-label">夜間燈誘採集<small id="ltDaily"></small></div>
     <p class="sm-rule">白布前點亮燈，甲蟲會被吸引飛來、停在布上。<b>點一下</b>甲蟲用網子撈起來，連續撈到有連擊加成！綠色的<b>小金龜</b>也是甲蟲，可以撈（分數少一點）。小心別撈到<b>飛蛾、蟬、螽斯</b>（連擊中斷）和<b>虎頭蜂</b>（被螫扣 3 秒）。偶爾會飛來閃閃發亮的<b>金色甲蟲</b>。</p>
+    <div class="lt-lamps" id="ltLamps" role="radiogroup" aria-label="燈具"></div>
     <div class="sm-go"><button class="btn go" id="ltStart" type="button">點燈開始</button></div>
   </div>
+  <div class="lt-paused" id="ltPaused" hidden><b>暫停中</b><button class="btn go" id="ltResume" type="button">繼續</button><button class="btn" id="ltPQuit" type="button">離開燈誘</button></div>
   <div class="sm-end pn-end lt-end" id="ltEnd" hidden>
     <div class="pn-label" id="ltRes"></div>
     <div class="sm-endbtns"><button class="btn go" id="ltAgain" type="button">再來一次</button><button class="btn" id="ltShare" type="button">分享</button><button class="btn" id="ltBack" type="button">收工</button></div>
@@ -475,6 +478,6 @@
   </div>
 </div>
 
-<script defer src="game.min.js?v=20261230m"></script>
+<script defer src="game.min.js?v=20261230n"></script>
 </body>
 </html>
