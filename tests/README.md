@@ -21,6 +21,7 @@ bash tests/run.sh smoke breed
 | cabinet-cards | 標本櫃系列分隔、飼育卡篩選與比較、收齊獎勵牆 |
 | dex-content | 圖鑑的公母差異、實際大小、分布地圖 |
 | backup | 存檔備份：下載備份檔、自動備份、錯誤紀錄 |
+| taiwan | 台灣特有種三隻在首頁載得出來 |
 | english | 英文介面 |
 | memory | 進出飼育室四次，記憶體不會一直漲 |
 

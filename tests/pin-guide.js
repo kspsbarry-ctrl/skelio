@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright');
   const b = await chromium.launch({ args:['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext(Object.assign({}, devices['iPhone 13'], { deviceScaleFactor:1 })); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(() => localStorage.setItem('skelio.dex.v1', JSON.stringify({ owned:{ '1000':2 }, seen:{ '1000':1 }, tutorial:1, newsSeen:'20261212a', spores:300, pulls:5, lastDaily:'x', ach:{ first:1, dex3:1 } })));
+  await p.addInitScript(() => localStorage.setItem('skelio.dex.v1', JSON.stringify({ owned:{ '1000':2 }, seen:{ '1000':1 }, tutorial:1, newsSeen:'20261216a', spores:300, pulls:5, lastDaily:'x', ach:{ first:1, dex3:1 } })));
   await p.goto('http://localhost:8123/?pindbg'); await p.waitForFunction(() => document.getElementById('boot').classList.contains('off'), null, { timeout:90000 }).catch(() => 0);
   await p.waitForTimeout(3000); await p.click('#pinBtn'); await p.waitForTimeout(500);
   await p.waitForFunction(() => document.getElementById('pnLoad').hidden, null, { timeout:90000 }); await p.waitForTimeout(800);

@@ -206,6 +206,49 @@ window.SKELIO.specimens = [
     origin: '西非 熱帶雨林',
     summary: '黝黑發亮的寬厚雙螯與高昂毒針尾節，定格雨林夜行掠食者姿態。',
     cameraWaypoint: { yaw: 5.70, pitch: 0.14, radiusRatio: 0.85, heightOffset: -0.06 }
+  },
+  // ── 台灣特有種：用 iNaturalist 上的實拍照片（CC 授權）交給 Tripo AI 做成 3D ──
+  {
+    code: 'TLA',
+    credit: 'TP Lan · CC BY-NC · iNaturalist #112939149',
+    no: '3001',
+    name: '台灣長臂金龜',
+    short: '長臂金龜',
+    latin: 'Cheirotonus formosanus',
+    model: '台灣長臂金龜.glb',
+    rarity: 'SSR',
+    size: '62 mm',
+    origin: '台灣 中北部山區',
+    summary: '台灣特有種，公蟲的前腳長得驚人、帶一排鋸齒，黑色翅鞘散布黃褐色斑點。屬於保育類，野外看到只能拍照。',
+    cameraWaypoint: { yaw: 0.6, pitch: 0.32, radiusRatio: 0.9, heightOffset: 0.0 }
+  },
+  {
+    code: 'TLS',
+    credit: '慶得江 · CC BY · iNaturalist #50936428',
+    no: '3002',
+    name: '台灣深山鍬形蟲',
+    short: '深山鍬形',
+    latin: 'Lucanus formosanus',
+    model: '台灣深山鍬形蟲.glb',
+    rarity: 'SR',
+    size: '78 mm',
+    origin: '台灣 中高海拔山區',
+    summary: '台灣特有種，紅褐色的身體、頭後方有一對耳狀突起，大型公蟲的大顎長而彎，夏天的山區夜晚會飛向燈光。',
+    cameraWaypoint: { yaw: 0.3, pitch: 0.3, radiusRatio: 0.92, heightOffset: 0.05 }
+  },
+  {
+    code: 'TDG',
+    credit: 'Beetle_cool · CC BY-NC · iNaturalist #389559807',
+    no: '3003',
+    name: '台灣大鍬形蟲',
+    short: '台灣大鍬',
+    latin: 'Dorcus grandis formosanus',
+    model: '台灣大鍬形蟲.glb',
+    rarity: 'SR',
+    size: '72 mm',
+    origin: '台灣 中海拔山區',
+    summary: '台灣特有亞種，全身黑亮厚實，公蟲的大顎粗壯、內側有一顆大內齒。個性謹慎，多躲在樹洞裡。',
+    cameraWaypoint: { yaw: 0.5, pitch: 0.34, radiusRatio: 0.92, heightOffset: 0.0 }
   }
 ].filter(spec => spec && typeof spec.model === 'string' && spec.model && !spec.retired);
 

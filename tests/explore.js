@@ -1,6 +1,6 @@
 const { chromium, devices } = require('playwright');
 const now = Date.now();
-const SAVE = { owned:{ '1000':2, 'SCP':3, 'BNY':1, '1100':1, 'RBB':1 }, seen:{}, tutorial:1, sumoTut:1, newsSeen:'20261212a', spores:1250, pulls:12, pity:6, lastDaily:'x', ach:{ first:1 }, xp:150,
+const SAVE = { owned:{ '1000':2, 'SCP':3, 'BNY':1, '1100':1, 'RBB':1 }, seen:{}, tutorial:1, sumoTut:1, newsSeen:'20261216a', spores:1250, pulls:12, pity:6, lastDaily:'x', ach:{ first:1 }, xp:150,
   ex:{ trips:[{ site:'rain', code:'1000', start:now - 3 * 36e5, end:now + 36e5 }, null, null], sent:1 } };
 (async () => {
   const b = await chromium.launch({ args:['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
