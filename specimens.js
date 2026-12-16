@@ -13,8 +13,8 @@ window.SKELIO.specimens = [
   },
   {
     code: '1601',
-    name: '巴拉望巨扁鍬形蟲',
-    short: '巴拉望巨扁',
+    name: '巴拉望',
+    short: '巴拉望',
     latin: 'Dorcus titanus palawanicus',
     size: '100 mm',
     origin: '菲律賓 巴拉望島',

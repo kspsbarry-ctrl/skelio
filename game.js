@@ -7417,12 +7417,12 @@ const nestSc = (function(){
   }
   // ♀ 的模型：用各品種真正母蟲的照片（iNaturalist、倫敦自然史博物館，CC 授權）交給 Tripo AI 做成 3D。
   // 找不到可靠母蟲照片的品種（巨顎叉角、戰神大兜、兔子、傑森暴龍、巨人柱）先用原本的模型
-  const FEM = { '1000':'1000', '1601':'1601', JBF:'1601', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
-  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "Shou Saito · CC BY-NC", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Carol Deane · CC BY-NC"};
+  const FEM = { '1000':'1000', '1601':'1601', JBF:'JBF', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR' };
+  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "", "JBF": "", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Carol Deane · CC BY-NC"};
   const FEM_RY = {};   // 各模型的頭朝向（弧度，讓頭轉到 +X）
-  const FEM_MAT = { '1100':{ c:0.85, m:0.5, r:0.32 }, RBB:{ c:1, m:0.55, r:0.3 }, RGR:{ c:0.95, m:0.5, r:0.32 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
+  const FEM_MAT = { '1100':{ c:0.85, m:0.5, r:0.32 }, '1601':{ c:1, m:0.35, r:0.3 }, JBF:{ c:1, m:0.3, r:0.36 }, RBB:{ c:1, m:0.55, r:0.3 }, RGR:{ c:0.95, m:0.5, r:0.32 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
   function loadFemale(code){
-    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=4', g => {
+    return new Promise((res, rej) => gltfLoader.load('assets/females/f_' + FEM[code] + '.glb?v=6', g => {
       const o = g.scene, b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
       o.position.set(-c.x, -b.min.y, -c.z);
       o.traverse(m => { if (m.isMesh){ m.material.roughness = 0.72; m.material.envMapIntensity = 0.6; const k = FEM_MAT[FEM[code]]; if (k){ m.material.color.multiplyScalar(k.c); m.material.metalness = k.m; m.material.roughness = k.r; m.material.envMapIntensity = 1; } } });
@@ -7537,7 +7537,7 @@ function nestSync(){
   if (nestTab === 'pair' && !nestSc.busy){
     pairPick();
     const R = save.breed.raised, m = R[pairM], f = R[pairF];
-    const big = Math.max(m ? m.mm : 0, f ? f.mm : 0) || 1, L = r => 1.0 * Math.max(0.55, r.mm / big);   // 小一點，箱子裡才有空間走動
+    const big = Math.max(m ? m.mm : 0, f ? f.mm : 0) || 1, L = r => 1.0 * Math.max(0.42, r.mm / big);   // 小一點，箱子裡才有空間走動
     nestSc.setSlot('m', m || null, m ? L(m) : 1); nestSc.setSlot('f', f || null, f ? L(f) : 1);
   }
   if (nestTab !== 'pair'){ nestSc.stopAnim(); nestSc.clearSlot('m'); nestSc.clearSlot('f'); }
@@ -7560,7 +7560,7 @@ function renderNest(){
   const tabs = [['pair', '💞 配對', pairsReady() ? pairCount() + ' 組可配' : ''], ['lab', '🔬 實驗室', save.breed.eggs.length ? '卵 ' + save.breed.eggs.length : ''], ['dex', '🧬 圖鑑', GENE_DEX.filter(d => geneBank().dex[d[0]]).length + '/' + GENE_DEX.length]];
   $('nsTabs').innerHTML = tabs.map(([k, t, s]) => '<button type="button" role="tab" data-ntab="' + k + '" class="' + (k === nestTab ? 'on' : '') + '" aria-selected="' + (k === nestTab) + '">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>').join('');
   const body = $('nsBody'), st = body.scrollTop;
-  const fc = nestTab === 'pair' && nestSc.FEM[pairCode] ? '<div class="m-sub ns-credit">♀ 模型依真實母蟲照片製作（' + esc(nestSc.FEM_CREDIT[nestSc.FEM[pairCode]] || '') + '）</div>' : '';
+  const fc = nestTab === 'pair' && nestSc.FEM[pairCode] ? '<div class="m-sub ns-credit">' + (nestSc.FEM_CREDIT[nestSc.FEM[pairCode]] ? '♀ 模型依真實母蟲照片製作（' + esc(nestSc.FEM_CREDIT[nestSc.FEM[pairCode]]) + '）' : '♀ 模型依這個種類母蟲的外形特徵製作（短大顎、寬扁的黑色身體）') + '</div>' : '';
   body.innerHTML = nestTab === 'pair' ? pairHtml().replace('到卡冊點牠的卡「定序基因」', '到飼育室的卡冊點牠的卡「定序基因」') + fc
     : nestTab === 'lab' ? nestLabHtml() : geneDexHtml().replace('<details class="gene-dex">', '<details class="gene-dex" open>');
   body.scrollTop = st;
@@ -8318,11 +8318,13 @@ const FOODS = {
   humus: { name:'腐植土', cost:0,  color:'#5b4632', desc:'發酵過的腐葉與木屑' }
 };
 const BREED_BY_CODE = {
-  '1000':{ min:45, max:118 }, 'JBF':{ min:40, max:100 }, '1601':{ min:45, max:111 }, 'HXM':{ min:50, max:117 }, '1100':{ min:35, max:70 }, 'RBB':{ min:35, max:70 }, 'RGR':{ min:35, max:70 },
-  'JWL':{ group:'longhorn', min:45, max:80 },
+  // min/max 是公蟲（含大顎、角）；f 是母蟲的範圍。母蟲沒有大顎和角，體長大約只有公蟲的一半
+  '1000':{ min:45, max:118, f:[35, 58] }, 'JBF':{ min:40, max:100, f:[35, 55] }, '1601':{ min:45, max:111, f:[36, 54] }, 'HXM':{ min:50, max:117, f:[41, 52] },
+  '1100':{ min:35, max:70, f:[25, 46] }, 'RBB':{ min:35, max:70, f:[25, 46] }, 'RGR':{ min:35, max:70, f:[25, 46] },
+  'JWL':{ group:'longhorn', min:45, max:80, f:[50, 85] },   // 吉丁蟲反過來，母的比較大
   'GRB':{ no:'步行蟲的幼蟲在土裡獵食其他小蟲，不吃木屑，這裡沒辦法飼育。' },
-  'BNY':{ min:55, max:105 }, '0800':{ min:70, max:130 }, '1500':{ min:40, max:70 }, 'REX':{ min:70, max:175 }, 'SAG':{ min:70, max:135 },
-  'LLC':{ group:'longhorn', min:40, max:80 },
+  'BNY':{ min:55, max:105, f:[45, 60] }, '0800':{ min:70, max:130, f:[50, 72] }, '1500':{ min:40, max:70, f:[30, 45] }, 'REX':{ min:70, max:175, f:[45, 70] }, 'SAG':{ min:70, max:135, f:[50, 80] },
+  'LLC':{ group:'longhorn', min:40, max:80, f:[40, 78] },   // 天牛公母體長差不多，公的觸角比較長
   '1200':{ no:'泰坦天牛的幼蟲至今沒有在野外被找到過，沒有人知道牠怎麼長大，所以無法飼育。' },
   'SCP':{ no:'帝王蠍不是昆蟲，沒有蛹期：小蠍子出生後趴在媽媽背上，之後靠一次次蛻皮長大。' }
 };
@@ -8388,8 +8390,15 @@ function breedInfo(spec){
   const sz = parseFloat(spec.size) || 60;   // 體型範圍：放著不管會長到 min～max 的 35%，照顧得好才更大
   if (!b.min) b.min = Math.round(sz * 0.55);
   if (!b.max) b.max = Math.round(sz * 1.12);   // 不能飼育的種類也給範圍：舊存檔或活動送的個體卡片才不會顯示 undefined
+  if (!b.f) b.f = [Math.round(b.min * 0.75), Math.round(b.max * 0.55)];
   return b;
 }
+// 依公母取體型範圍：母蟲用 f
+const sexRange = (info, sex) => sex === 'f' ? { min:info.f[0], max:info.f[1] } : { min:info.min, max:info.max };
+// 公蟲尺度的體長換成母蟲尺度（落在範圍裡的相對位置不變）
+const toFemMm = (info, mm) => Math.round((info.f[0] + (mm - info.min) / (info.max - info.min) * (info.f[1] - info.f[0])) * 10) / 10;
+// 舊存檔：以前母蟲和公蟲用同一個體型範圍，換算成母蟲的尺寸（只做一次）
+try { if (save.breed && save.breed.raised) save.breed.raised.forEach(r => { const sp = specByCode(r.code); if (!sp || r.fx || sexOf(r) !== 'f') return; r.mm = Math.max(1, toFemMm(breedInfo(sp), r.mm)); r.fx = 1; }); } catch (e){}
 const breedable = spec => !breedInfo(spec).no;
 const freeAdopt = () => !save.breed.free && specimens.some((s, i) => owned(i) && breedable(s));   // 第一顆卵免費領養
 // 沒有懲罰、只有加速：忘了餵、溫度不對只會長得慢，體型最少也有「基本體型」；照顧得好、卵的等級高才往上加
@@ -8430,7 +8439,7 @@ function simBox(b, n, now){
     b.prog += sh / st.hrs * rate * (hasTool('lamp') ? 1.25 : 1) * (b.mist && b.last < b.mist ? 1.15 : 1) * (save.breed.gold && save.breed.gold[n] ? 1.1 : 1);
     if (b.prog >= 1){
       b.si++; b.prog = 0;
-      if (STAGES[b.si].id === 'out'){ b.mm = breedSize(b); b.last = now; break; }
+      if (STAGES[b.si].id === 'out'){ b.mm = breedSize(b); if (!b.sex) b.sex = Math.random() < 0.5 ? 'm' : 'f'; if (b.sex === 'f' && !b.fx){ b.mm = toFemMm(breedInfo(spec), b.mm); b.fx = 1; } b.last = now; break; }
     }
   }
 }
@@ -8512,7 +8521,7 @@ function stackList(list){
 }
 const CARD_SORTS = [['pow', '力量'], ['mm', '體長'], ['new', '最新'], ['kind', '種類']];
 function cardDetail(r){
-  const s = specByCode(r.code), info = breedInfo(s), pct = Math.max(0, Math.min(1, (r.mm - info.min) / (info.max - info.min)));
+  const s = specByCode(r.code), info = sexRange(breedInfo(s), sexOf(r)), pct = Math.max(0, Math.min(1, (r.mm - info.min) / (info.max - info.min)));
   return '<div class="bc-detail"><div class="bcd-head"><b>' + esc(s ? s.name : r.code) + '</b><span>' + r.date + ' 收進標本櫃</span></div>'
     + '<div class="bcd-row"><span><small>花了</small>' + (r.days ? r.days + ' 天' : '—') + '</span><span><small>卵</small>' + (EGG_GRADES[r.grade || 'n'] || EGG_GRADES.n).name + '</span><span><small>打擾</small>' + (r.disturb != null ? r.disturb + ' 次' : '—') + '</span></div>'
     + '<div class="bcd-size"><small>體長落點　' + info.min + '～' + info.max + ' mm</small><div class="bcd-bar"><i style="left:' + (pct * 100).toFixed(1) + '%"></i></div><b>' + r.mm.toFixed(1) + ' mm</b>' + (r.pct >= 0.9 ? '<em>大型個體</em>' : '') + '</div>'
@@ -8734,7 +8743,7 @@ function pairBreed(r, pick){
   if (!mate || r.used || r.bad || mate.used || mate.bad || mate.code !== r.code || sexOf(mate) === sexOf(r)) return;
   const room = EGG_MAX - save.breed.eggs.length;
   if (room <= 0){ sfx.wrong(); toast('卵盒滿了（' + EGG_MAX + ' 個），先把一些卵放進飼育瓶', 2600); return; }
-  const info = breedInfo(specByCode(r.code)), frac = x => Math.max(0, Math.min(1.2, (x.mm - info.min) / (info.max - info.min)));
+  const info = breedInfo(specByCode(r.code)), frac = x => { const g = sexRange(info, sexOf(x)); return Math.max(0, Math.min(1.2, (x.mm - g.min) / (g.max - g.min))); };
   const avg = (frac(r) + frac(mate)) / 2, gen = Math.max(r.gen || 1, mate.gen || 1) + 1;
   const n = Math.min(room, 2 + Math.floor(Math.random() * 3));
   let shEggs = 0;
@@ -8786,7 +8795,7 @@ function pairHtml(){
   const m = R[pairM], f = R[pairF];
   if (m && f){
     const info = breedInfo(specByCode(pairCode)), next = Math.max(m.gen || 1, f.gen || 1) + 1;
-    const frac = x => Math.max(0, Math.min(1.2, (x.mm - info.min) / (info.max - info.min))), avg = (frac(m) + frac(f)) / 2;
+    const frac = x => { const g = sexRange(info, sexOf(x)); return Math.max(0, Math.min(1.2, (x.mm - g.min) / (g.max - g.min))); }, avg = (frac(m) + frac(f)) / 2;
     const grade = avg + 0.125 > 0.95 ? '極品卵為主' : avg + 0.125 > 0.7 ? '優良卵為主' : '普通卵為主';
     const sh = [m.sh, f.sh].filter(t => t != null).length;
     h += crossHtml(m, f)
@@ -9281,8 +9290,8 @@ function renderBreed(){
     else if (b.wt && st.eats) html += '<div class="m-sub">上次秤重 ' + b.wt.toFixed(1) + ' g</div>';
     html += '<div class="stg">' + STAGES.map((s, n) => '<span class="' + (n < b.si ? 'done' : n === b.si ? 'now' : '') + '">' + s.short + '</span>').join('') + '</div>';
     if (st.id === 'out'){
-      const pct = (b.mm - info.min) / (info.max - info.min);
-      html += '<div class="fact">' + st.fact + '<br><b>體長 ' + b.mm.toFixed(1) + ' mm</b>（這個種類約 ' + info.min + '～' + info.max + ' mm）'
+      const rg = sexRange(info, b.sex), pct = (b.mm - rg.min) / (rg.max - rg.min);
+      html += '<div class="fact">' + st.fact + '<br><b>' + (b.sex === 'f' ? '♀ ' : b.sex === 'm' ? '♂ ' : '') + '體長 ' + b.mm.toFixed(1) + ' mm</b>（這個種類的' + (b.sex === 'f' ? '母蟲' : '公蟲') + '約 ' + rg.min + '～' + rg.max + ' mm）'
         + (b.disturb >= DISTURB_BAD ? '<small>蛹期被打擾太多次，鞘翅沒有完全展開（羽化不全）。</small>' : pct >= 0.9 ? '<small>接近這個種類的最大體型，非常漂亮的大型個體！</small>' : '') + '</div>';
       html += '<div class="bx-acts"><button class="btn go" type="button" id="bxCollect">收進標本櫃</button></div>';
     } else {
@@ -11715,10 +11724,12 @@ breedModal.addEventListener('click', e => {
     const before = save.owned[k] || 0;
     save.owned[k] = before + 1;
     const refund = before >= MAX_LV ? DUP_SPORES[rarityOf(spec)] : 0;
-    const pct = (b.mm - info.min) / (info.max - info.min);
+    if (!b.sex) b.sex = Math.random() < 0.5 ? 'm' : 'f';
+    if (b.sex === 'f' && !b.fx){ b.mm = toFemMm(info, b.mm); b.fx = 1; }
+    const rg = sexRange(info, b.sex), pct = (b.mm - rg.min) / (rg.max - rg.min);
     const prevBest = bestMm(spec), rec = prevBest > 0 && b.mm > prevBest, recSp = rec ? (RECORD_SPORES[rarityOf(spec)] || 20) * 2 : 0;
     addXp(20 + 10 * Math.min(6, (b.gen || 1) - 1) + (rec ? 15 : 0));
-    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), sex:Math.random() < 0.5 ? 'm' : 'f', gen:b.gen || 1, par:b.par || null, bad:b.disturb >= DISTURB_BAD, grade:b.grade || 'n', days:b.start ? Math.max(1, Math.round((Date.now() - b.start) / 864e5)) : null, wts:b.wts ? slimWts(b.wts) : null, disturb:b.disturb || 0, sh:b.sh != null ? b.sh : undefined, gn:b.gn || wildGenome(), seq:b.seq || 0 });
+    save.breed.raised.unshift({ code:b.code, mm:b.mm, pct, date:dayStr(0), sex:b.sex, gen:b.gen || 1, par:b.par || null, bad:b.disturb >= DISTURB_BAD, grade:b.grade || 'n', days:b.start ? Math.max(1, Math.round((Date.now() - b.start) / 864e5)) : null, wts:b.wts ? slimWts(b.wts) : null, disturb:b.disturb || 0, sh:b.sh != null ? b.sh : undefined, gn:b.gn || wildGenome(), seq:b.seq || 0 });
     noteGeneDex(save.breed.raised[0].gn);
     // 帶著異色血統的個體羽化成異色：顏色算進圖鑑；夜裡羽化的有機會變成月光
     let shTxt = '';
