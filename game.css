@@ -3052,3 +3052,42 @@ html body .sm-cyc-fight b{ width:24px; height:24px; font-size:14px; }
 /* ── 改良清單 D：猜剪影 ── */
 .quiz.q-practice .q-sub{ color:#6a5a8a; }
 .quiz.q-reveal .q-sub.bad::after{ content:' · 這是牠真正的顏色'; }
+/* ── 改良清單 E：標本製作 ── */
+.pn-soft{ display:block; height:8px; margin:8px 0 6px; background:rgba(110,74,44,.18); border-radius:4px; overflow:hidden; }
+.pn-soft i{ display:block; height:100%; width:0; background:linear-gradient(90deg, #8fc3e8, #6ab04c); transition:width .1s linear; }
+.pn-softgo{ font-size:13px; padding:4px 16px; opacity:.55; }
+.pn-softgo.ready{ opacity:1; background:#74c934; color:#fff; }
+.pn-guide{ display:inline-block; margin-right:6px; padding:0 6px; border-radius:6px; background:#74c934; color:#fff; font-size:11px; vertical-align:1px; }
+.pn-parts{ display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:6px 0 2px; }
+.pn-parts i{ font-style:normal; display:inline-flex; align-items:baseline; gap:2px; padding:2px 6px; border-radius:6px; font-size:11px; background:#eee3c8; }
+.pn-parts i b{ font-size:12px; }
+.pn-parts i.a{ background:#d9efc4; color:#2f5a22; } .pn-parts i.b{ background:#f6e6b0; color:#6a5210; } .pn-parts i.c{ background:#f6d0c4; color:#8a2a14; }
+.pn-tag{ margin:8px auto 4px; padding:6px 12px; width:max-content; max-width:100%; background:#fbf8ee; border:1.5px solid #3c3220; box-shadow:2px 2px 0 rgba(60,50,32,.25); text-align:left; display:flex; flex-direction:column; font-size:11px; color:#5a4c34; font-family:'Huninn', 'Noto Serif TC', serif; }
+.pn-tag b{ font-size:14px; color:#2a2318; font-weight:400; }
+.pn-tag i{ font-family:Georgia, serif; font-size:11px; }
+.pn-box{ margin:4px 0 8px; font-size:12px; }
+.pn-box summary{ cursor:var(--cur-tap, pointer); font-weight:700; color:var(--ink); }
+.pn-box-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:6px; margin-top:6px; max-height:180px; overflow-y:auto; padding:6px; background:linear-gradient(#6b4a2c, #5a3c22); border-radius:6px; box-shadow:inset 0 0 0 3px #3e2814; }
+.pn-cell{ position:relative; display:flex; flex-direction:column; align-items:center; padding:6px 4px; background:#f4ecd8; box-shadow:inset 0 0 0 1px #c9b48a; font-size:11px; text-align:center; }
+.pn-cell .ico{ width:30px; height:30px; }
+.pn-cell em{ position:absolute; top:2px; right:3px; font-size:10px; }
+.pn-cell small{ font-size:9.5px; color:var(--mute); }
+/* ── 改良清單 F：探險 ── */
+.ex-ev{ display:block; color:#6a5a2a; }
+.ex-mid{ position:relative; }
+.ex-bar{ position:relative; }
+.ex-marks{ position:absolute; inset:0; pointer-events:none; }
+.ex-marks i{ position:absolute; top:50%; width:6px !important; height:6px !important; margin:-3px 0 0 -3px; border-radius:50%; background:#d8c8a0 !important; box-shadow:0 0 0 1.5px #fff; }
+.ex-marks i.on{ background:#e2a326 !important; }
+.ex-exp{ color:#5a7a2a !important; }
+.ex-lock3{ opacity:.85; }
+.ex-lock3 > span{ white-space:nowrap; font-size:12px; color:var(--mute); margin-right:8px; }
+.mu-theme{ margin:0 0 10px; padding:8px 10px; border-radius:8px; background:linear-gradient(100deg, #f6ecd4, #efe0bc); box-shadow:inset 0 -2px 0 #dcc597; display:flex; flex-direction:column; gap:4px; font-size:12px; }
+.mu-theme b{ font-size:13px; color:#4a3410; }
+.mu-theme span{ display:flex; gap:4px; flex-wrap:wrap; }
+.mu-theme .ico{ width:26px; height:26px; } .mu-theme .ico.off{ opacity:.25; filter:grayscale(1); }
+.mu-theme small{ color:var(--mute); }
+.tb-cd{ display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:6px; margin:0 0 10px; }
+.tb-cd span{ display:flex; flex-direction:column; padding:6px 8px; border-radius:8px; background:var(--pale); }
+.tb-cd small{ font-size:10.5px; color:var(--mute); }
+.tb-cd b{ font-family:'Huninn', 'M PLUS Rounded 1c', sans-serif; font-weight:400; font-size:15px; }
