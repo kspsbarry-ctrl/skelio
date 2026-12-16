@@ -10,3 +10,8 @@ f_RBB.glb — 澳洲彩虹鍬形蟲藍色型（參考：P. muelleri 母蟲 · �
 f_RGR.glb — 澳洲彩虹鍬形蟲紅綠色型（參考：P. muelleri 母蟲 · 貼圖重新上色為紅銅/綠） — photo: Carol Deane — CC by-nc 4.0 — https://www.inaturalist.org/photos/246325757
 f_1601.glb — 巴拉望母蟲（Dorcus titanus palawanicus）— Tripo 文字生成，依母蟲外形特徵（短大顎、寬扁亮黑身體）描述，未使用他人照片
 f_JBF.glb — 蘇門答臘巨扁母蟲（Dorcus titanus yasuokai）— Tripo 文字生成，依母蟲外形特徵描述，未使用他人照片
+f_HXM.glb — 巨顎叉角母蟲 Hexarthrius mandibularis — photo: (c) John P, some rights reserved (CC BY-NC) — https://www.inaturalist.org/photos/244458229 （依外形判斷為母蟲：大顎短小）
+f_0800.glb — 戰神大兜母蟲 Megasoma mars — photo: (c) Bill Crins, some rights reserved (CC BY-NC) — https://www.inaturalist.org/photos/111436029 （依外形判斷為母蟲：無角、翅鞘粗糙）
+f_1500.glb — 兔子尤犀母蟲 Eupatorus birmanicus — Tripo 文字生成（無角母蟲的外形描述），再把模型多出來的頭角削掉，未使用他人照片
+f_REX.glb — 傑森暴龍母蟲 Megaceras jason — Tripo 文字生成（母蟲外形描述），未使用他人照片
+f_SAG.glb — 巨人柱母蟲 Oryctes gigas — Tripo 文字生成（母蟲外形描述），未使用他人照片
