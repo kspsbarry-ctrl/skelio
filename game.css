@@ -3128,3 +3128,22 @@ html.dark body .modal .sheet, html.dark body .setmenu{ filter:invert(.9) hue-rot
 html.dark body .modal .sheet img, html.dark body .modal .sheet canvas, html.dark body .modal .sheet .ex-art, html.dark body .setmenu img{ filter:invert(1) hue-rotate(180deg); }
 html.dark body .modal{ background-color:rgba(10,14,8,.55); }
 html.dark body.room-on #breedModal .sheet{ filter:none; }
+/* K：圖鑑公母差異、實際大小、分布地圖、玩法小知識 */
+.sp-extra{ margin-top:10px; display:flex; flex-direction:column; gap:8px; font-size:13px; line-height:1.6; }
+.sp-extra p{ margin:0; }
+.sp-extra b{ display:block; font-size:12px; color:var(--mute); letter-spacing:.1em; margin-bottom:2px; }
+.sp-size{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.sp-size svg{ width:154px; height:30px; flex:none; }
+.sp-size .cd{ fill:#e8ecdf; stroke:#8e9699; stroke-width:1; stroke-dasharray:3 2; }
+.sp-size .bg{ fill:#2c4219; }
+.sp-size span{ font-size:12px; }
+.sp-mapw{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.sp-map{ width:160px; height:72px; flex:none; background:#eef2e6; border-radius:6px; padding:3px; }
+.sp-map rect{ fill:#b9c4ab; }
+.sp-map circle{ fill:#d9462b; stroke:#fff; stroke-width:1; animation:mapPing 1.6s ease-in-out infinite; }
+@keyframes mapPing{ 50%{ r:4.4; } }
+@media (prefers-reduced-motion: reduce){ .sp-map circle{ animation:none; } }
+.sp-mapw span{ font-size:12px; }
+.mode-tip{ margin:8px 4px 0; font-size:12px; line-height:1.6; color:var(--mute); text-align:center; }
+html.dark body .sp-map{ background:#eef2e6; }
+.sp-size text{ font-size:9px; fill:#7b8478; }

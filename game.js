@@ -2,6 +2,18 @@
 window.SKELIO_STARTED = true;
 /* ── English 介面：設定裡切換，存在這台裝置上。用字典把畫面上的中文換成英文（主要按鈕、標題、常見句子），沒收錄的句子會維持中文 ── */
 const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'en'; } catch (e){ return false; } })();
+// 錯誤紀錄：只存在這台裝置（最多 30 筆），回報問題時可以在「存檔備份」匯出，不會自動傳到任何地方
+(function(){
+  const KEY = 'skelio.errs', ver = (document.currentScript && (document.currentScript.src.match(/v=([\w]+)/) || [])[1]) || '';
+  const add = (msg, where) => { try {
+    const a = JSON.parse(localStorage.getItem(KEY) || '[]'), t = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const m = String(msg || '').slice(0, 300);
+    if (a.length && a[a.length - 1].m === m){ a[a.length - 1].n = (a[a.length - 1].n || 1) + 1; a[a.length - 1].t = t; }
+    else a.push({ t, m, w:String(where || '').slice(0, 300), v:ver });
+    localStorage.setItem(KEY, JSON.stringify(a.slice(-30))); } catch (e){} };
+  window.addEventListener('error', e => { if (e.message) add(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno + (e.error && e.error.stack ? ' ' + e.error.stack.split('\n').slice(1, 3).join(' | ') : '')); });
+  window.addEventListener('unhandledrejection', e => { const r = e.reason; if (r && /abort/i.test(r.name || '')) return; add('Promise: ' + (r && r.message || r), r && r.stack ? r.stack.split('\n').slice(1, 3).join(' | ') : ''); });
+})();
 if (LANG_EN){ document.documentElement.classList.add('en'); document.documentElement.lang = 'en'; const sc = document.createElement('script'); sc.src = 'i18n.min.js?v=1'; document.head.appendChild(sc); }   // 英文字典另外放：中文玩家不用下載
 (function(){
 const statusEl = document.getElementById('status');
@@ -157,7 +169,13 @@ try {
 } catch (e){}
 // saveLocked：匯入備份後要重新整理，這段時間不能再寫入舊存檔（否則切到背景時會把剛匯入的蓋掉）
 let saveLocked = false;
-function persist(){ if (saveLocked) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e){} }
+function persist(){ if (saveLocked) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e){} autoBk(); }
+// 自動備份：每天第一次存檔時，把前一份完整存檔另外留一份（同一台裝置；萬一存檔壞掉或誤按重置，可以在「存檔備份」還原）
+let autoBkDay = '';
+function autoBk(){ const d = new Date().toDateString(); if (autoBkDay === d) return; autoBkDay = d;
+  try { const old = JSON.parse(localStorage.getItem('skelio.auto') || 'null'); if (old && old.d === d) return;
+    if (!save.owned || !Object.keys(save.owned).length) return;   // 空的存檔不要蓋掉之前的備份
+    localStorage.setItem('skelio.auto', JSON.stringify({ d, t:Date.now(), s:save })); } catch (e){} }
 const owned = i => (save.owned[keyOf(specimens[i])] || 0) > 0;
 const ownedCount = () => specimens.filter((s, i) => owned(i)).length;
 const level = i => Math.min(save.owned[keyOf(specimens[i])] || 0, MAX_LV);
@@ -2165,6 +2183,70 @@ infoMoreBtn.addEventListener('click', e => { e.stopPropagation(); setInfoOpen(!i
   infoEl.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive:true });
   infoEl.addEventListener('touchend', e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
     if (dy < -28 && !infoEl.classList.contains('open')) setInfoOpen(true); else if (dy > 28 && infoEl.classList.contains('open')) setInfoOpen(false); }, { passive:true }); }
+
+/* ── 圖鑑內容：公母怎麼分、實際多大、從哪裡來 ── */
+const SEXDIFF = {
+  '1000':'♂ 大顎又細又長、內側有一排細齒，可以佔到體長快一半；♀ 大顎很短，體型小很多，前胸比較圓。',
+  '1601':'♂ 大顎粗長、內齒明顯，前胸寬；♀ 大顎短小，體型小一圈，翅鞘比較有光澤。',
+  'HXM':'♂ 大顎長、前端分叉，內側有好幾個齒；♀ 大顎短小、身體較圓胖。',
+  'JBF':'♂ 大顎粗長、內齒明顯，體型扁寬；♀ 大顎短小，體型小一圈，翅鞘比較有光澤。',
+  'BNY':'♂ 頭上一支長角、前胸兩支長角；♀ 完全沒有角，翅鞘表面粗糙、沒有光澤。',
+  'LLC':'♂ 觸角比較長、大顎比較發達；♀ 觸角較短，腹部比較寬。',
+  '0800':'♂ 有長頭角和前胸角；♀ 沒有角，身體表面比較粗糙、帶細毛。',
+  '1500':'♂ 頭上一支長角、前胸四支短角；♀ 沒有長角，只有小小的突起。兩性的翅鞘都是黃褐色。',
+  '1200':'♂ 觸角比較長、大顎比較強壯；♀ 觸角較短、腹部比較寬，體型差不多大。',
+  '1100':'♂ 大顎往上彎、末端分叉；♀ 大顎很短、體型小一點，一樣有彩虹般的金屬光澤。',
+  'RBB':'♂ 大顎往上彎、末端分叉；♀ 大顎很短、體型小一點，一樣是藍紫色的金屬光澤。',
+  'RGR':'♂ 大顎往上彎、末端分叉；♀ 大顎很短、體型小一點，一樣是紅綠色的金屬光澤。',
+  'JWL':'公母外觀幾乎一樣，母的通常比較大。',
+  'GRB':'公母外型很像；公的前腳跗節比較寬，上面有毛，交配時用來抱住母蟲。',
+  'REX':'♂ 頭角長、往後彎；♀ 沒有長角，只有小突起。',
+  'SAG':'♂ 頭角長，前胸有凹陷；♀ 頭角很短。',
+  'SCP':'公的螯比較細長、腹面的櫛狀器比較大；母的身體比較寬胖。'
+};
+// 分布：經度、緯度（一隻可以有好幾個點）
+const ORIGIN_PT = { '1000':[[121,-8.6]], '1601':[[118.7,9.8]], HXM:[[101,0]], JBF:[[101,0]], BNY:[[114,1]], LLC:[[20,2],[45,18]], '0800':[[-74,-5]], '1500':[[93.5,22]], '1200':[[-53,4]],
+  '1100':[[145,-17]], RBB:[[145,-17]], RGR:[[145,-17]], JWL:[[80,20],[100,15],[122,12]], REX:[[-65,5]], SAG:[[15,0]], SCP:[[-5,7]] };
+// 40×18 的小世界地圖（每格 9 度，從北緯 81 度到南緯 81 度）
+const WORLD = [
+  '      ##### #####   ##   ##########     ',
+  ' ############ ####  # ##################',
+  ' ############      ## ##################',
+  '      ########     #####################',
+  '      ######      #######  ########## # ',
+  '      #####       ######## ########  #  ',
+  '       ###  #     ######## ######## #   ',
+  '         ##       #######  ##  ##  #    ',
+  '          ##       #######  #  ### #    ',
+  '          #####     ######     #### ##  ',
+  '           ####     #### #      # ####  ',
+  '           ####     ###  #     #####    ',
+  '           ###      ##         #####    ',
+  '           ##                    #   #  ',
+  '           #                         #  ',
+  '                                        ',
+  '         ######################         ',
+  '  ####################################  '
+];
+function originMap(code){
+  const pts = ORIGIN_PT[code]; if (!pts) return '';
+  let h = '<svg class="sp-map" viewBox="0 0 120 54" aria-hidden="true">';
+  WORLD.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') h += '<rect x="' + x * 3 + '" y="' + y * 3 + '" width="3" height="3"/>'; });
+  pts.forEach(([lon, lat]) => { const x = (lon + 180) / 9 * 3, y = (81 - lat) / 9 * 3; h += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.2"/>'; });
+  return h + '</svg>';
+}
+// 實際大小：拿悠遊卡（85.6 mm）比一比
+function sizeCmp(spec){
+  const mm = parseFloat(spec.size); if (!mm) return '';
+  const card = 85.6, w = 150, sc = w / Math.max(mm, card);
+  const t = mm > card * 1.08 ? '比一張悠遊卡還長 ' + Math.round((mm / card - 1) * 100) + '%' : mm < card * 0.92 ? '大約是悠遊卡的 ' + Math.round(mm / card * 10) / 10 + ' 倍長' : '跟一張悠遊卡差不多長';
+  return '<div class="sp-size"><svg viewBox="0 0 ' + (w + 4) + ' 30" aria-hidden="true"><rect class="cd" x="2" y="2" width="' + (card * sc).toFixed(1) + '" height="13" rx="3"/><text x="6" y="12">悠遊卡</text><rect class="bg" x="2" y="20" width="' + (mm * sc).toFixed(1) + '" height="6" rx="3"/></svg><span>' + spec.size + ' · ' + t + '</span></div>';
+}
+function specExtraHtml(spec, lv){
+  const sx = SEXDIFF[spec.code], mp = originMap(spec.code), sz = sizeCmp(spec);
+  if (lv < 3 || !(sx || mp || sz)) return '';
+  return '<div class="sp-extra">' + (sx ? '<p><b>♂♀ 怎麼分</b>' + esc(sx) + '</p>' : '') + (sz ? '<div><b>實際大小</b>' + sz + '</div>' : '') + (mp ? '<div><b>分布</b><div class="sp-mapw">' + mp + '<span>' + esc(spec.origin || '') + '</span></div></div>' : '') + '</div>';
+}
 function renderInfo(i){
   renderLabel(i);
   requestAnimationFrame(fitPhone);
@@ -2184,6 +2266,7 @@ function renderInfo(i){
     $('specs').classList.remove('lock-hint');
     fill($('summary'), lv >= 3 ? spec.summary : '');
     $('summary').classList.remove('lock-hint');
+    if (lv >= 3){ const ex = specExtraHtml(spec, lv); if (ex) $('summary').insertAdjacentHTML('beforeend', ex); }
     $('lvpips').innerHTML = Array.from({ length:MAX_LV }, (x, n) => '<i' + (n < lv ? ' class="on"' : '') + '></i>').join('');
     $('lvNext').textContent = lv >= MAX_LV ? '已滿級 · 再抽到會換成孢子' : 'Lv.' + (lv + 1) + ' 解鎖' + UNLOCKS[lv + 1] + '（再抽到 1 次）';
     $('lvrow').style.display = '';
@@ -5865,6 +5948,7 @@ function sumoShowPick(){
   sumo = null;
   arena.reset(); arena.pose('me', null); arena.pose('foe', null); arena.place(0, true);
   $('smFight').hidden = true; $('smPick').hidden = false; $('smTitleSub').textContent = '道場';
+  putTip($('smLadder'), 'smTip', 'sm');
   const st = sumoState();
   $('smLadder').innerHTML = SUMO_STAGES.map((g, n) => {
     const i = foeIndex(n), spec = specimens[i];
@@ -6556,7 +6640,7 @@ function pinShowPick(){
       + '<b>' + esc(spec.short || spec.name) + ' <small>' + r.mm.toFixed(1) + 'mm</small></b><span>' + badge(keyOf(spec)) + ' · 飼 F' + (r.gen || 1) + '</span></button>';
   }).join('');
   const pk = $('pnRoster').querySelector('.sm-pk.on'); if (pk) pk.scrollIntoView({ block:'nearest', inline:'center' });
-  { let bx = $('pnBox'); if (!bx){ bx = document.createElement('div'); bx.id = 'pnBox'; $('pnRoster').after(bx); } bx.innerHTML = pinBoxHtml(); }
+  { let bx = $('pnBox'); if (!bx){ bx = document.createElement('div'); bx.id = 'pnBox'; $('pnRoster').after(bx); } bx.innerHTML = pinBoxHtml() + modeTip('pn'); }
   scrollFade($('pnRoster'));
   pinSnap = true;
   pinShown = ''; pinLoad();
@@ -7116,10 +7200,19 @@ function ltShowPick(){
   $('ltPause').hidden = true; $('ltPaused').hidden = true;
   ltSnap = true;
 }
+// 各玩法的小知識：燈誘、相撲、標本製作的準備畫面底下輪流出一則
+const MODE_TIPS = {
+  lt:['月亮越暗，趨光的蟲越多；滿月的晚上會少一點', '悶熱、快下雨的晚上，昆蟲特別愛飛', '紫外光燈最能吸引甲蟲，但也會引來很多飛蛾', '燈誘要在燈後面掛白布，蟲停在布上比較好找', '抓到的蟲看完記得放回去，只帶走真正要養的'],
+  sm:['兜蟲用角把對手挑起來，鍬形蟲用大顎夾住對手', '野外的甲蟲打架多半是在搶樹液和母蟲', '體型大不一定贏，抓住時機發力更重要', '母蟲比較靈巧：發力時機比較寬，也比較不容易被推退'],
+  pn:['標本做之前要先軟化，關節才不會斷', '腳要一節一節擺好，左右對稱看起來最漂亮', '主針插在右邊翅鞘的前段，是國際通用的位置', '做好的標本要放乾燥劑和防蟲劑，才保存得久', '標籤寫下產地、日期，標本才有研究價值']
+};
+function putTip(after, id, k){ if (!after) return; let el = $(id); if (!el){ el = document.createElement('div'); el.id = id; after.after(el); } el.innerHTML = modeTip(k); }
+const modeTip = k => { const a = MODE_TIPS[k]; return a ? '<p class="mode-tip">小知識 · ' + a[Math.floor(Math.random() * a.length)] + '</p>' : ''; };
 function ltLampsUI(){
   const tot = ltState().total || 0, cur = ltLamp();
   $('ltLamps').innerHTML = Object.keys(LT_LAMPS).map(k => { const L = LT_LAMPS[k], ok = tot >= L.need;
     return '<button type="button" role="radio" data-lamp="' + k + '" aria-checked="' + (k === cur) + '" class="' + (k === cur ? 'on' : '') + (ok ? '' : ' lock') + '"' + (ok ? '' : ' aria-disabled="true"') + ' style="--lc:#' + L.col.toString(16).padStart(6, '0') + '"><i></i><b>' + L.name + '</b><small>' + (ok ? L.desc : '燈誘 ' + L.need + ' 次解鎖（' + tot + '/' + L.need + '）') + '</small></button>'; }).join('');
+  putTip($('ltLamps'), 'ltTip', 'lt');
 }
 $('ltLamps').addEventListener('click', e => {
   const b = e.target.closest('[data-lamp]'); if (!b) return;
@@ -8190,6 +8283,33 @@ $('bkExport').addEventListener('click', () => {
   else toast('請長按或 Ctrl+C 複製上面的備份碼', 2600);
   sfx.tap();
 });
+// 備份檔：下載成一個文字檔；還原時選那個檔案。另外還有每天的自動備份、錯誤紀錄
+{ const row = document.createElement('div'); row.className = 'bk-row';
+  row.innerHTML = '<button class="btn" id="bkFile" type="button" title="把備份碼存成檔案，放雲端硬碟或傳給自己">下載備份檔</button><button class="btn" id="bkOpen" type="button" title="選一個之前下載的備份檔來還原">從檔案還原</button><input type="file" id="bkPick" accept=".txt,text/plain" hidden>';
+  $('bkLink').parentNode.after(row);
+  const row2 = document.createElement('div'); row2.className = 'bk-row bk-more';
+  row2.innerHTML = '<button class="btn" id="bkAuto" type="button" hidden></button><button class="btn" id="bkErr" type="button" title="遊戲出問題時，把這份紀錄傳給我們（只存在這台裝置）">複製錯誤紀錄</button>';
+  row.after(row2);
+  const syncAuto = () => { let a = null; try { a = JSON.parse(localStorage.getItem('skelio.auto') || 'null'); } catch (e){}
+    const b = $('bkAuto'); b.hidden = !a; if (a){ const dd = new Date(a.t); b.textContent = '自動備份 ' + (dd.getMonth() + 1) + '/' + dd.getDate(); b.title = '每天自動留一份，收藏了 ' + Object.keys(a.s.owned || {}).length + ' 種'; } };
+  syncAuto(); $('bkBtn').addEventListener('click', syncAuto);
+  $('bkFile').addEventListener('click', () => {
+    save.bkAt = Date.now(); persist(); hideBkNag();
+    if ($('bkLast')){ $('bkLast').textContent = bkLastText(); $('bkLast').classList.remove('old'); }
+    const d = new Date(), name = 'skelio-backup-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.txt';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bkEncode()], { type:'text/plain' })); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); sfx.tap(); toast('已下載備份檔 ' + name, 2600); });
+  $('bkOpen').addEventListener('click', () => { sfx.tap(); $('bkPick').click(); });
+  $('bkPick').addEventListener('change', () => { const f = $('bkPick').files[0]; if (!f) return; f.text().then(t => {
+    const ta = $('bkText'); ta.hidden = false; ta.readOnly = false; ta.value = t.trim(); $('bkApplyRow').hidden = false; $('bkPick').value = ''; $('bkApply').click(); }); });
+  $('bkAuto').addEventListener('click', async () => { let a = null; try { a = JSON.parse(localStorage.getItem('skelio.auto') || 'null'); } catch (e){} if (!a) return;
+    if (!(await askSure('還原自動備份？', '會回到 ' + new Date(a.t).toLocaleString() + ' 的進度（收藏了 ' + Object.keys(a.s.owned || {}).length + ' 種），之後的進度會不見。', '還原', true))) return;
+    saveLocked = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(a.s)); } catch (e){ saveLocked = false; return; } location.reload(); });
+  $('bkErr').addEventListener('click', () => { let a = []; try { a = JSON.parse(localStorage.getItem('skelio.errs') || '[]'); } catch (e){}
+    const txt = 'SKELIO 錯誤紀錄 · ' + navigator.userAgent + '\n' + (a.length ? a.map(x => x.t + (x.n > 1 ? ' ×' + x.n : '') + ' [' + x.v + '] ' + x.m + (x.w ? '\n    ' + x.w : '')).join('\n') : '（沒有錯誤）');
+    const ta = $('bkText'); ta.hidden = false; ta.readOnly = true; ta.value = txt; $('bkApplyRow').hidden = true; sfx.tap();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast(a.length ? '已複製 ' + a.length + ' 筆錯誤紀錄' : '目前沒有錯誤紀錄', 2200), () => {}); else toast('請長按複製上面的紀錄', 2200); });
+}
 $('bkImport').addEventListener('click', () => {
   const t = $('bkText');
   t.hidden = false; t.readOnly = false; t.value = ''; t.focus();
