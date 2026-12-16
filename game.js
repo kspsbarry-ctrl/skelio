@@ -1618,7 +1618,7 @@ function loadGzip(file){
 // 像素模式在手機上只有一百多顆像素寬，看不出差別。沒有手機版或載入失敗，就照原本的方式載
 const LEAN_MODELS = matchMedia('(pointer:coarse)').matches || !!(navigator.connection && navigator.connection.saveData);
 function loadLite(file){
-  return fetchBuffer(MODEL_BASE + encodeURIComponent(file.replace(/\.glb$/i, '.m.glb')) + '?v=1').then(b => parseBuffer(b, file));
+  return fetchBuffer(MODEL_BASE + encodeURIComponent(file.replace(/\.glb$/i, '.m.glb')) + '?v=2').then(b => parseBuffer(b, file));
 }
 // 低面數版（約 9 千面，燈誘這種同時很多隻在畫面上的地方用）：models/名字.lo.glb，沒有就退回一般版本
 function loadLow(spec){
@@ -1631,7 +1631,7 @@ setTimeout(() => {
   const list = specimens.filter((sp, i) => sp.model && owned(i) && i !== active).slice(0, 6);
   let k = 0;
   const next = () => { if (k >= list.length || document.hidden) return; const f = list[k++].model;
-    fetch(MODEL_BASE + encodeURIComponent(f.replace(/\.glb$/i, '.m.glb')) + '?v=1', { priority:'low' }).catch(() => {}).then(() => setTimeout(next, 1500)); };
+    fetch(MODEL_BASE + encodeURIComponent(f.replace(/\.glb$/i, '.m.glb')) + '?v=2', { priority:'low' }).catch(() => {}).then(() => setTimeout(next, 1500)); };
   (window.requestIdleCallback || (f => setTimeout(f, 200)))(next);
 }, 25000);
 function loadModel(spec){
@@ -2733,9 +2733,11 @@ $('reset').addEventListener('click', async () => {
 
 /* 高細節：大模型另外載入原檔（約 8～21 MB，見 packedModel） */
 const hdOK = {};   // 模型名 → 伺服器上有沒有高細節檔（null 表示還在問）
+const HD_LOCAL = location.protocol === 'file:' || /^(localhost|127\.|192\.168\.|10\.|\[?::1)/.test(location.hostname);   // 只有在自己電腦上開（有 .br 檔）才找高細節
 function syncDetail(){
   const slot = cache[active];
   const model = specimens[active].model, packed = !!packedModel[model];
+  if (packed && !(model in hdOK) && !HD_LOCAL) hdOK[model] = false;   // 網站上不放 .br 原檔（見 .gitignore），不用去問、免得每次都 404
   if (packed && !(model in hdOK)){
     hdOK[model] = null;
     fetch(MODEL_BASE + encodeURIComponent(model) + '.br?v=6', { method:'HEAD' }).then(r => { hdOK[model] = r.ok; }, () => { hdOK[model] = false; }).then(() => { if (specimens[active].model === model) syncDetail(); });
