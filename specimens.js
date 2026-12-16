@@ -190,6 +190,7 @@ window.SKELIO.specimens = [
     latin: 'Oryctes gigas',
     model: '巨人柱.glb',
     price: 880,
+    size: '65 mm',
     origin: '非洲 熱帶地區',
     summary: '非洲的大型獨角兜蟲，頭上一支粗壯的角，前胸中央凹陷，鞘翅黑亮厚實。',
     cameraWaypoint: { yaw: 5.13, pitch: -0.06, radiusRatio: 0.78, heightOffset: -0.14 }
