@@ -6453,6 +6453,7 @@ function pinLoad(){
     const c = board.mount(entry.group, spec, mm);
     c.rig = window.__noRig ? null : rigBeetle(entry.group);
     if (r && r.gn) applyGenes(entry.group, r.gn, c.rig);
+    if (r && r.bad) warpBad(entry.group);
     pinShown = id; pinSnap = true;
     return true;
   }).catch(() => { if (tok === pinLoadTok) toast('模型載入失敗，請檢查網路後再試一次', 2600); return false; })
@@ -6753,6 +6754,17 @@ function ltState(){
 }
 function ltLeftN(){ return Math.max(0, LT_DAILY - ltState().n); }
 const ltNight = () => { const h = new Date().getHours(); return h >= 19 || h < 5; };
+// 18. 季節：夏天甲蟲和蟬最多；冬天甲蟲少、飛蛾多，沒有蟬
+function ltSeason(){ const m = new Date().getMonth() + 1; return m >= 6 && m <= 8 ? { id:'s', name:'夏夜', bug:1.15, moth:0.85, ci:1.4 } : m >= 3 && m <= 5 ? { id:'p', name:'春夜', bug:1, moth:1, ci:0.5 } : m >= 9 && m <= 11 ? { id:'a', name:'秋夜', bug:0.95, moth:1.1, ci:0.6 } : { id:'w', name:'冬夜', bug:0.8, moth:1.35, ci:0 }; }
+// 21. 天氣：每天固定（照日期算）。悶熱的晚上蟲最多；下雨飛來的少，但金色甲蟲比較常出現
+function ltWeather(){ let x = 0; const d = dayStr(0); for (let k = 0; k < d.length; k++) x = (x * 33 + d.charCodeAt(k)) | 0; const r = (x >>> 2) % 10; return r < 3 ? { id:'hot', name:'悶熱', ico:'🌡️', spawn:1.2, gold:1 } : r < 5 ? { id:'rain', name:'小雨', ico:'🌧️', spawn:0.85, gold:1.6 } : { id:'clear', name:'晴朗', ico:'🌙', spawn:1, gold:1 }; }
+// 20. 燈具：白光燈（預設）、水銀燈（蟲多但飛蛾、虎頭蜂也多）、黑光燈（甲蟲和金色甲蟲比較多）
+const LT_LAMPS = {
+  w:{ name:'白光燈', need:0, col:0xe8e2ff, spawn:1, moth:1, h:1, gold:1, desc:'標準' },
+  m:{ name:'水銀燈', need:3, col:0xdff2ff, spawn:1.25, moth:1.35, h:1.4, gold:1, desc:'蟲最多，飛蛾和虎頭蜂也多' },
+  u:{ name:'黑光燈', need:8, col:0xb49cff, spawn:0.95, moth:1.1, h:1, gold:1.7, desc:'金色甲蟲比較常來' }
+};
+const ltLamp = () => { const k = save.ltLamp || 'w', L = LT_LAMPS[k]; return L && (ltState().total || 0) >= L.need ? k : 'w'; };
 
 const night = (function(){
   const sc = new THREE.Scene();
@@ -6784,13 +6796,21 @@ const night = (function(){
   }
   // 螢火蟲：草叢上方一閃一閃（每隻各自的節奏）
   const ffTex = radialTexture([[0, 'rgba(235,255,150,1)'], [0.25, 'rgba(200,255,120,0.6)'], [1, 'rgba(160,255,90,0)']]);
-  const fireflies = [];
-  for (let k = 0; k < 22; k++){
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:ffTex, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, fog:false, opacity:0 }));
+  // 15. 全部螢火蟲合成一個 Points（一次繪製）；亮暗用頂點顏色（加法混色，黑色＝看不見）
+  const FF = 22, ffP = new Float32Array(FF * 3), ffC = new Float32Array(FF * 3), fireflies = [];
+  for (let k = 0; k < FF; k++){
     const side = k % 2 ? 1 : -1;
-    sp.userData = { x:side * (4.5 + Math.random() * 7), y:0.3 + Math.random() * 2.4, z:-4 + Math.random() * 7, ph:Math.random() * 20, sp:0.25 + Math.random() * 0.4, f:0.6 + Math.random() * 0.8 };
-    sp.scale.setScalar(0.32); sc.add(sp); fireflies.push(sp);
+    fireflies.push({ x:side * (4.5 + Math.random() * 7), y:0.3 + Math.random() * 2.4, z:-4 + Math.random() * 7, ph:Math.random() * 20, sp:0.25 + Math.random() * 0.4, f:0.6 + Math.random() * 0.8 });
   }
+  const ffG = new THREE.BufferGeometry(); ffG.setAttribute('position', new THREE.BufferAttribute(ffP, 3)); ffG.setAttribute('color', new THREE.BufferAttribute(ffC, 3));
+  const ffPts = new THREE.Points(ffG, new THREE.PointsMaterial({ map:ffTex, size:0.93, vertexColors:true, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, fog:false }));
+  ffPts.frustumCulled = false; sc.add(ffPts);
+  // 21. 雨夜：一條條細雨（線段），只在下雨的日子出現
+  const RN = 260, rnP = new Float32Array(RN * 6), rnS = [];
+  for (let k = 0; k < RN; k++) rnS.push({ x:(Math.random() - 0.5) * 26, y:Math.random() * 12, z:-6 + Math.random() * 14, v:7 + Math.random() * 3 });
+  const rnG = new THREE.BufferGeometry(); rnG.setAttribute('position', new THREE.BufferAttribute(rnP, 3));
+  const rain = new THREE.LineSegments(rnG, new THREE.LineBasicMaterial({ color:0xaab8e8, transparent:true, opacity:0.32, depthWrite:false }));
+  rain.frustumCulled = false; rain.visible = false; sc.add(rain);
   // 燈下的小飛蟲群：一大團細小的蚊蚋繞著燈亂飛
   const MID = 70, midP = new Float32Array(MID * 3), midS = [];
   for (let k = 0; k < MID; k++) midS.push({ a:Math.random() * 7, b:Math.random() * 7, r:0.2 + Math.random() * 1.1, sa:(Math.random() - 0.5) * 6, sb:(Math.random() - 0.5) * 5 });
@@ -6928,15 +6948,20 @@ const night = (function(){
     // 燈光微微閃爍，飛蛾繞燈
     lamp.intensity = 2.2 + Math.sin(t * 13) * 0.06 + Math.sin(t * 3.1) * 0.08;
     glow.material.opacity = 0.85 + Math.sin(t * 9) * 0.05;
-    fireflies.forEach(f => { const u = f.userData, k = Math.sin(t * u.f + u.ph); f.material.opacity = Math.max(0, k) ** 3 * 0.95; f.position.set(u.x + Math.sin(t * u.sp + u.ph) * 0.8, u.y + Math.sin(t * u.sp * 1.3 + u.ph) * 0.35, u.z + Math.cos(t * u.sp * 0.7 + u.ph) * 0.6); });
+    fireflies.forEach((u, k) => { const a = Math.max(0, Math.sin(t * u.f + u.ph)) ** 3 * 0.95; ffC[k * 3] = a; ffC[k * 3 + 1] = a; ffC[k * 3 + 2] = a; ffP[k * 3] = u.x + Math.sin(t * u.sp + u.ph) * 0.8; ffP[k * 3 + 1] = u.y + Math.sin(t * u.sp * 1.3 + u.ph) * 0.35; ffP[k * 3 + 2] = u.z + Math.cos(t * u.sp * 0.7 + u.ph) * 0.6; });
+    ffG.attributes.position.needsUpdate = true; ffG.attributes.color.needsUpdate = true;
     for (let k = 0; k < MID; k++){ const m = midS[k]; m.a += m.sa * dt; m.b += m.sb * dt; midP[k * 3] = lamp.position.x + Math.cos(m.a) * m.r; midP[k * 3 + 1] = lamp.position.y - 0.25 + Math.sin(m.b) * m.r * 0.5; midP[k * 3 + 2] = lamp.position.z + Math.sin(m.a) * m.r * 0.6; }
     midG.attributes.position.needsUpdate = true;
+    if (rain.visible){ for (let k = 0; k < RN; k++){ const r = rnS[k]; r.y -= r.v * dt; if (r.y < 0) r.y += 12; rnP[k * 6] = r.x; rnP[k * 6 + 1] = r.y; rnP[k * 6 + 2] = r.z; rnP[k * 6 + 3] = r.x - 0.04; rnP[k * 6 + 4] = r.y - 0.35; rnP[k * 6 + 5] = r.z; } rnG.attributes.position.needsUpdate = true; }
     beam.position.copy(lamp.position); beam.rotation.x = 0.35; beam.material.opacity = 0.2 + Math.sin(t * 9) * 0.01;
     mists.forEach(m => { m.position.x += Math.sin(t * 0.1 + m.userData.ph) * dt * 0.15; m.material.opacity = 0.55 + Math.sin(t * 0.3 + m.userData.ph) * 0.15; m.lookAt(cam.position.x, m.position.y, cam.position.z); });
     if (mantis){ placeMantis(); mantis.children[0].rotation.y = Math.sin(t * 0.6) * 0.12; }
     ambient.forEach(o => { const u = o.userData; u.a += dt * u.s; o.position.set(lamp.position.x + Math.cos(u.a) * u.r, lamp.position.y - 0.3 + u.y + Math.sin(u.a * 2.3) * 0.25, lamp.position.z + Math.sin(u.a) * u.r * 0.6); o.rotation.y = -u.a * Math.sign(u.s); o.children[0].scale.x = 0.55 + Math.abs(Math.sin(t * 30 + u.a)) * 0.45; });
   }
-  return { sc, cam, S, decor, frame, protos, beetleProto, flatProto, lamp };
+  // 20. 換燈具：光的顏色跟著變
+  function setLamp(c){ lamp.color.setHex(c); glow.material.color.setHex(c); }
+  function setRain(on){ rain.visible = !!on; sc.fog.far = on ? 26 : 34; }
+  return { sc, cam, S, decor, frame, protos, beetleProto, flatProto, lamp, setLamp, setRain };
 })();
 
 /* ── 燈誘頁面 ── */
@@ -6990,9 +7015,35 @@ function ltShowPick(){
   $('ltDockPick').hidden = false; $('ltEnd').hidden = true; $('ltHud').hidden = true;
   $('ltTitleSub').textContent = '夜晚的森林';
   const st = ltState(), left = ltLeftN();
-  $('ltDaily').textContent = (left ? '今天再玩 ' + left + ' 次有獎勵' : '今天的獎勵拿完了 · 還是可以練習') + (st.best ? ' · 最高 ' + st.best + ' 分' : '') + (ltNight() ? ' · 夜裡飛來的甲蟲比較多' : '');
+  const se = ltSeason(), wx = ltWeather();
+  $('ltDaily').textContent = (left ? '今天再玩 ' + left + ' 次有獎勵' : '今天的獎勵拿完了 · 還是可以練習') + (st.best ? ' · 最高 ' + st.best + ' 分' : '') + ' · ' + wx.ico + ' ' + se.name + '・' + wx.name + (wx.id === 'hot' ? '（蟲很多）' : wx.id === 'rain' ? '（金色甲蟲較常見）' : '') + (ltNight() ? ' · 夜裡飛來的甲蟲比較多' : '');
+  ltLampsUI();
+  night.setLamp(LT_LAMPS[ltLamp()].col); night.setRain(wx.id === 'rain');
+  $('ltPause').hidden = true; $('ltPaused').hidden = true;
   ltSnap = true;
 }
+function ltLampsUI(){
+  const tot = ltState().total || 0, cur = ltLamp();
+  $('ltLamps').innerHTML = Object.keys(LT_LAMPS).map(k => { const L = LT_LAMPS[k], ok = tot >= L.need;
+    return '<button type="button" role="radio" data-lamp="' + k + '" aria-checked="' + (k === cur) + '" class="' + (k === cur ? 'on' : '') + (ok ? '' : ' lock') + '"' + (ok ? '' : ' aria-disabled="true"') + ' style="--lc:#' + L.col.toString(16).padStart(6, '0') + '"><i></i><b>' + L.name + '</b><small>' + (ok ? L.desc : '燈誘 ' + L.need + ' 次解鎖（' + tot + '/' + L.need + '）') + '</small></button>'; }).join('');
+}
+$('ltLamps').addEventListener('click', e => {
+  const b = e.target.closest('[data-lamp]'); if (!b) return;
+  const L = LT_LAMPS[b.dataset.lamp];
+  if ((ltState().total || 0) < L.need){ sfx.wrong(); toast(L.name + '：燈誘 ' + L.need + ' 次後解鎖', 2000); return; }
+  sfx.tap(); save.ltLamp = b.dataset.lamp; persist(); ltLampsUI(); night.setLamp(L.col);
+});
+// 22. 暫停：切到別的 App 也會自動暫停
+function ltSetPause(on){
+  const g = ltG; if (!g || (g.phase !== 'play' && g.phase !== 'pause')) return;
+  g.phase = on ? 'pause' : 'play';
+  $('ltPaused').hidden = !on; $('ltPause').setAttribute('aria-pressed', on);
+  if (!on) ltSnap = true;
+}
+$('ltPause').addEventListener('click', () => { sfx.tap(); ltSetPause(true); });
+$('ltResume').addEventListener('click', () => { sfx.tap(); ltSetPause(false); });
+$('ltPQuit').addEventListener('click', () => { sfx.tap(); closeLt(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ltG && ltG.phase === 'play') ltSetPause(true); });
 function openLt(){
   if (pulling || quiz || coachOn || !ltEl.hidden || !pinEl.hidden || !sumoEl.hidden || !nestEl.hidden) return;
   if (!specimens.some((s, i) => owned(i))){ sfx.wrong(); toast('先開箱收集一隻甲蟲，才能去燈誘！', 2600); return; }
@@ -7035,11 +7086,12 @@ function ltSpawn(g){
   const S = night.S, el = g.el;
   let kind = 'b';
   const r = Math.random();
-  if (g.gold < LT_MAXG && el > 6 && r < 0.035) kind = 'g';
-  else if (r < 0.28) kind = 'm';
-  else if (el > 7 && r < 0.28 + Math.min(0.14, 0.05 + el * 0.003)) kind = 'h';
+  const se = g.season, L = LT_LAMPS[g.lamp], pm = 0.28 * se.moth * L.moth / se.bug, ph = Math.min(0.14, 0.05 + el * 0.003) * L.h;
+  if (g.gold < LT_MAXG && el > 6 && r < 0.035 * L.gold * g.wx.gold) kind = 'g';
+  else if (r < pm) kind = 'm';
+  else if (el > 7 && r < pm + ph) kind = 'h';
   else if (r > 0.86 && night.protos.c) kind = 'c';
-  else if (r > 0.8 && r <= 0.86) kind = night.protos.ci && Math.random() < 0.5 ? 'ci' : night.protos.k ? 'k' : 'b';
+  else if (r > 0.8 && r <= 0.86) kind = night.protos.ci && Math.random() < 0.5 * se.ci ? 'ci' : night.protos.k ? 'k' : 'b';
   let obj;
   if (kind === 'b' || kind === 'g'){
     const src = ltBeetles[Math.floor(Math.random() * ltBeetles.length)];
@@ -7087,7 +7139,7 @@ function ltShadow(b){
 }
 function ltBugFrame(b, dt, t){
   const o = b.obj, S = night.S;
-  ltWings(b, t, b.st === 'in' ? b.t < 0.97 : b.st === 'out');
+  ltWings(b, t, b.st === 'in' ? b.t < 0.97 : b.st === 'out' || b.st === 'flee');
   if (b.st === 'in'){
     b.t += dt / b.dur; const e = Math.min(1, b.t), u = 1 - e;
     o.position.set(u * u * b.from.x + 2 * u * e * b.ctrl.x + e * e * b.land.x, u * u * b.from.y + 2 * u * e * b.ctrl.y + e * e * b.land.y, u * u * b.from.z + 2 * u * e * b.ctrl.z + e * e * b.land.z);
@@ -7109,6 +7161,13 @@ function ltBugFrame(b, dt, t){
       if (b.kind === 'h') o.children[0].scale.x = 0.9 + Math.abs(Math.sin(t * 40)) * 0.1;
     } else o.rotation.z = b.head + Math.sin(t * 2 + b.ph) * 0.05;
     if (b.t > b.stay) ltFlyOff(b);
+  } else if (b.st === 'flee'){
+    b.t += dt;
+    const j = Math.max(0, 1 - b.t / 0.45) * 0.05;
+    o.position.set(b.fx.x + (Math.random() - 0.5) * j, b.fx.y + (Math.random() - 0.5) * j, b.fx.z + b.t * 0.25);
+    o.rotation.z += Math.sin(t * 40) * 0.08;
+    if (o.children[0] && (b.kind === 'm' || b.kind === 'h' || b.kind === 'ci' || b.kind === 'k')) o.children[0].scale.x = 0.55 + Math.abs(Math.sin(t * 50 + b.ph)) * 0.45;
+    if (b.t > 0.45) ltFlyOff(b);
   } else if (b.st === 'out'){
     b.t += dt / 0.8; const e = Math.min(1, b.t);
     o.position.lerpVectors(b.from, b.land, e * e);
@@ -7124,6 +7183,20 @@ function ltBugFrame(b, dt, t){
   }
 }
 const ltZ = (x, y) => (night.S.zAt ? night.S.zAt(x, y) : night.S.z) + 0.03;
+// 17. 撈錯：先嚇一跳、在布上拍翅亂抖一下，才飛走
+function ltFlee(b){ b.st = 'flee'; b.t = 0; b.fx = b.obj.position.clone(); }
+// 16. 停在布上的蟲互相避開，不要疊在一起
+function ltSep(dt){
+  const L = ltBugs.filter(b => b.st === 'land');
+  for (let a = 0; a < L.length; a++) for (let c = a + 1; c < L.length; c++){
+    const p = L[a].obj.position, q = L[c].obj.position, dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy), mn = 0.75;
+    if (d > 1e-4 && d < mn){
+      const k = (mn - d) * Math.min(1, dt * 3) / d;
+      if (L[a].kind !== 'm' && L[a].kind !== 'ci'){ p.x += dx * k; p.y += dy * k; L[a].head = Math.atan2(dy, dx); }
+      if (L[c].kind !== 'm' && L[c].kind !== 'ci'){ q.x -= dx * k; q.y -= dy * k; L[c].head = Math.atan2(-dy, -dx); }
+    }
+  }
+}
 const wrapA2 = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 function ltFlyOff(b){
   const S = night.S;
@@ -7170,7 +7243,9 @@ function ltStart(){
   if (!ltBeetles || !night.protos.m1){ ltLoadBeetles().then(() => { if (ltBeetles) ltStart(); }); return; }
   ltClearBugs();
   sfx.up();
-  ltG = { el:0, n:0, gold:0, score:0, combo:0, maxC:0, moth:0, sting:0, spawnT:0.4, left:LT_TIME, by:{}, phase:'play', busy:0, chirp:0 };
+  ltG = { el:0, n:0, gold:0, score:0, combo:0, maxC:0, moth:0, sting:0, spawnT:0.4, left:LT_TIME, by:{}, phase:'play', busy:0, chirp:0, lamp:ltLamp(), season:ltSeason(), wx:ltWeather(), bestI:-1 };
+  night.setLamp(LT_LAMPS[ltG.lamp].col); night.setRain(ltG.wx.id === 'rain');
+  $('ltPause').hidden = false;
   $('ltDockPick').hidden = true; $('ltEnd').hidden = true; $('ltHud').hidden = false;
   $('ltTitleSub').textContent = '採集中';
   ltHud(); ltSnap = true;
@@ -7188,13 +7263,15 @@ function ltFrame(now, dt){
     const left = Math.max(0, LT_TIME - g.el - g.sting * 3); g.left = left;
     const tx = Math.ceil(left) + '';
     if (g.lastT !== tx){ g.lastT = tx; $('ltTime').textContent = '⏱ ' + tx; $('ltTime').classList.toggle('low', left < 10); if (left < 6 && left > 0) sfx.tap(); }
-    g.spawnT -= dt * (ltNight() ? 1.15 : 1);
+    g.spawnT -= dt * (ltNight() ? 1.15 : 1) * g.wx.spawn * LT_LAMPS[g.lamp].spawn * g.season.bug;
     if (g.spawnT <= 0 && ltBugs.filter(b => b.st !== 'out').length < 9){ ltSpawn(g); g.spawnT = Math.max(0.42, 1.05 - g.el * 0.014) * (0.7 + Math.random() * 0.6); }
     g.busy = Math.max(0, g.busy - dt);
     g.chirp -= dt; if (g.chirp <= 0){ g.chirp = 0.9 + Math.random() * 1.6; for (let k = 0; k < 3; k++) tone(4300 + Math.random() * 200, k * 0.07, 0.04, 'sine', 0.006, 0.05); }
     if (left <= 0) ltFinish();
   }
+  if (g && g.phase === 'pause'){ night.frame(0, ltInsets(), ltSnap, ltT); ltSnap = false; renderMain(night.sc, night.cam); return; }
   ltBugs.forEach(b => { ltBugFrame(b, dt, ltT); ltShadow(b); });
+  ltSep(dt);
   for (let k = ltBugs.length - 1; k >= 0; k--) if (ltBugs[k].dead){ const b = ltBugs[k]; night.sc.remove(b.obj); if (b.sh){ night.sc.remove(b.sh); b.sh.material.dispose(); } ltBugs.splice(k, 1); }
   ltNetFrame(dt);
   night.frame(dt, ltInsets(), ltSnap, ltT);
@@ -7227,7 +7304,7 @@ function ltDown(e){
     const pts = Math.round(4 * (1 + Math.min(10, g.combo - 1) * 0.1)); g.score += pts;
     tone(1500, 0, 0.06, 'triangle', 0.03, 0.06); ltPop(x, y, '小金龜 +' + pts);
   } else if (best.kind === 'ci' || best.kind === 'k'){
-    ltFlyOff(best); g.moth++;
+    ltFlee(best); g.moth++;
     ltPop(x, y, (best.kind === 'ci' ? '是蟬…' : '是螽斯…') + (g.combo >= 2 ? '連擊中斷' : ''), 'bad');
     g.combo = 0; sfx.wrong();
   } else if (best.kind === 'b' || best.kind === 'g'){
@@ -7236,15 +7313,16 @@ function ltDown(e){
     const mult = 1 + Math.min(10, g.combo - 1) * 0.1, pts = Math.round((best.kind === 'g' ? 60 : 10) * mult);
     g.score += pts;
     const i = best.obj.userData.i; g.by[i] = (g.by[i] || 0) + 1;
+    if (best.kind === 'g') g.bestG = i; if (g.bestI < 0 || RARITY[rarityOf(specimens[i])].stars > RARITY[rarityOf(specimens[g.bestI])].stars) g.bestI = i;
     if (best.kind === 'g'){ g.gold++; sfx.open('SR'); ltPop(x, y, '金色甲蟲！+' + pts, 'gold'); }
     else { tone(1200 + Math.min(10, g.combo) * 90, 0, 0.08, 'triangle', 0.035, 0.08); tone(1800 + Math.min(10, g.combo) * 120, 0.05, 0.1, 'sine', 0.025, 0.1); ltPop(x, y, '+' + pts + (g.combo >= 3 ? ' ×' + g.combo : '')); }
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (err){}
   } else if (best.kind === 'm'){
-    ltFlyOff(best); g.moth++;
+    ltFlee(best); g.moth++;
     if (g.combo >= 2) ltPop(x, y, '飛蛾！連擊中斷', 'bad'); else ltPop(x, y, '是飛蛾…', 'bad');
     g.combo = 0; sfx.wrong();
   } else {
-    ltFlyOff(best); g.sting++; g.combo = 0;
+    ltFlee(best); g.sting++; g.combo = 0;
     ltPop(x, y, '被螫了！-3 秒', 'bad');
     tone(180, 0, 0.25, 'sawtooth', 0.05, 0.05); nz(0, 0.2, 0.08, 'bandpass', 600, 4, 0.05);
     const f = $('ltFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
@@ -7255,7 +7333,8 @@ function ltDown(e){
 function ltFinish(){
   const g = ltG; if (!g || g.phase !== 'play') return;
   g.phase = 'end';
-  ltBugs.forEach(b => { if (b.st === 'land' || b.st === 'in') ltFlyOff(b); });
+  ltBugs.forEach(b => { if (b.st === 'land' || b.st === 'in' || b.st === 'flee') ltFlyOff(b); });
+  $('ltPause').hidden = true; $('ltPaused').hidden = true;
   const st = ltState(), paid = st.n < LT_DAILY;
   const isNew = g.score > (st.best || 0), prev = st.best || 0;
   if (isNew) st.best = g.score;
@@ -7284,7 +7363,9 @@ function ltFinish(){
     + '<b class="pn-nm">今晚的收穫</b>'
     + '<div class="pn-score"><b>' + g.score + '</b><span>分</span></div>'
     + '<div class="pn-rows"><span>甲蟲 <b>' + g.n + '</b></span>' + (g.gold ? '<span>金色 <b>' + g.gold + '</b></span>' : '') + '<span>最高連擊 <b>' + g.maxC + '</b></span>' + (g.chafer ? '<span>小金龜 <b>' + g.chafer + '</b></span>' : '') + (g.moth ? '<span>撈錯 <b>' + g.moth + '</b></span>' : '') + (g.sting ? '<span>被螫 <b>' + g.sting + '</b></span>' : '') + '</div>'
+    + (g.bestI >= 0 ? '<div class="lt-best"><i class="ico" style="--i:url(assets/icons/icon-' + iconOf(specimens[g.bestI], g.bestI) + '.png)"></i><span>今晚最佳<b>' + (g.bestG != null ? '✦ 金色 ' : '') + esc(specimens[g.bestG != null ? g.bestG : g.bestI].name) + '</b><small>' + rarityOf(specimens[g.bestG != null ? g.bestG : g.bestI]) + '</small></span></div>' : '')
     + (names ? '<div class="pn-rows lt-names">' + names + '</div>' : '')
+    + '<div class="lt-cond">' + g.wx.ico + ' ' + g.season.name + '・' + g.wx.name + '・' + LT_LAMPS[g.lamp].name + '</div>'
     + '<div class="pn-rec">' + (isNew ? (prev ? '★ 新紀錄！（原本 ' + prev + '）' : '★ 第一次燈誘') : '最高紀錄 ' + prev) + '</div>'
     + (eggTxt ? '<div class="pn-rw">' + eggTxt + '</div>' : '')
     + '<div class="pn-rw">' + (paid ? '+' + sp + ' 孢子 · +' + xp + ' 館長經驗' : '今天的獎勵拿完了 · +' + xp + ' 館長經驗') + '</div>';
@@ -7297,6 +7378,7 @@ function ltFinish(){
   ltSnap = true;
 }
 function ltKey(e){
+  if ((e.key === 'p' || e.key === 'P') && ltG && (ltG.phase === 'play' || ltG.phase === 'pause')){ e.preventDefault(); ltSetPause(ltG.phase === 'play'); return; }
   if (e.key === 'Escape'){ e.preventDefault(); $('ltQuit').click(); }
 }
 $('ltTap').addEventListener('pointerdown', ltDown);
@@ -7452,6 +7534,8 @@ const nestSc = (function(){
       if (tok !== s.tok){ dispose(g); return; }
       const d = g.userData.dims;
       applyGenes(g, genome(r), null);
+      // 14. 沒有專屬母蟲模型的種類（例如吉丁蟲公母長得很像）：母蟲顏色稍微偏一點、比較霧，看得出是另一隻
+      if (sx === 'f' && !g.userData.fem) g.traverse(o => { if (!o.isMesh || !o.material) return; o.material = [].concat(o.material).map(m => { if (!m.color) return m; const c = m.clone(); c.color.offsetHSL(0.035, -0.08, -0.03); if (c.roughness != null) c.roughness = Math.min(1, c.roughness * 1.15 + 0.05); return c; }); if (o.material.length === 1) o.material = o.material[0]; });
       if (r.sh != null) setShiny(g, SHINY_TINTS[r.sh][1]);
       if (!g.userData.fem) g.rotation.y = d.x >= d.z ? 0 : Math.PI / 2;   // 頭朝 +X
       g.scale.multiplyScalar(1 / Math.max(d.x, d.z));
@@ -7504,13 +7588,30 @@ const nestSc = (function(){
         if (s.rig){ s.rig.drive(dt, t, { v:go ? sp / L : 0, w:turn / Math.max(dt, 1e-3) }); s.model.rotation.z = s.rig.roll; }
         else s.model.position.y = Math.abs(Math.sin(t * 9 + n)) * 0.004;
       } else {
-        if (s.rig) s.rig.drive(dt, t, { idle:true, antYaw:0.2 }); else s.model.position.y = 0;
-        if ((u.wait -= dt) <= 0){ u.tx = rnd(x0, x1); u.tz = rnd(z0, z1); u.wait = rnd(1.5, 5); }
+        // 10. 停下來時：觸角慢慢張合、抬高；碰到對方時轉過去用觸角互相碰一碰（不做交配動作）
+        // 11. 母蟲停著時觸角也會動：偶爾抖一抖、左右探
+        const os = slots[sx === 'm' ? 'f' : 'm'], oh = os.holder;
+        const ip = { idle:true, antYaw:0.2 + Math.sin(t * 0.6 + u.ph) * 0.18, antLift:Math.max(0, Math.sin(t * 0.41 + u.ph)) * 0.3 };
+        if (sx === 'f'){ ip.antYaw += Math.sin(t * 1.1 + u.ph * 2) * 0.12; if (Math.sin(t * 0.83 + u.ph) > 0.9) ip.antTrem = 0.7; }
+        if (u.touch > 0 && oh){
+          u.touch -= dt;
+          const ou = oh.userData, want = Math.atan2(-(ou.z - u.z), ou.x - u.x), da = ((want - u.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          u.a += Math.max(-dt * 1.2, Math.min(dt * 1.2, da));
+          ip.antSweep = 0.7; ip.antLift = 0.45; ip.antYaw = 0.5;
+        }
+        if (s.rig) s.rig.drive(dt, t, ip); else s.model.position.y = 0;
+        if (u.meet && dist <= 0.04){ u.meet = 0; u.touch = rnd(1.8, 3); u.wait = u.touch + rnd(0.5, 1.5); if (oh){ oh.userData.touch = Math.max(oh.userData.touch || 0, u.touch * 0.8); oh.userData.wait = Math.max(oh.userData.wait, u.touch); } }
+        if ((u.wait -= dt) <= 0){
+          u.wait = rnd(1.5, 5);
+          // 三成機率走去對方旁邊，到了就互碰觸角
+          if (oh && !reduce && Math.random() < 0.3){ const ou = oh.userData, ang = rnd(0, Math.PI * 2), r0 = (half + os.L / 2) * 0.95; u.tx = Math.max(x0, Math.min(x1, ou.x + Math.cos(ang) * r0)); u.tz = Math.max(z0, Math.min(z1, ou.z + Math.sin(ang) * r0)); u.meet = 1; }
+          else { u.tx = rnd(x0, x1); u.tz = rnd(z0, z1); u.meet = 0; }
+        }
       }
       // 不要互相穿過去
       const o = slots[sx === 'm' ? 'f' : 'm'].holder;
       if (o){ const ou = o.userData, ex = u.x - ou.x, ez = u.z - ou.z, d2 = Math.hypot(ex, ez), mn = (half + slots[sx === 'm' ? 'f' : 'm'].L / 2) * 0.75;
-        if (d2 > 1e-4 && d2 < mn){ u.x += ex / d2 * (mn - d2) * 0.5; u.z += ez / d2 * (mn - d2) * 0.5; if (!u.dodge || t - u.dodge > 1.5){ u.dodge = t; u.tx = u.x + ex / d2 * rnd(0.5, 1.0); u.tz = rnd(z0, z1); u.wait = rnd(0.5, 2); } } }   // 撞到就轉身往另一邊走
+        if (d2 > 1e-4 && d2 < mn){ u.x += ex / d2 * (mn - d2) * 0.5; u.z += ez / d2 * (mn - d2) * 0.5; if (!u.meet && !(u.touch > 0) && (!u.dodge || t - u.dodge > 1.5)){ u.dodge = t; u.tx = u.x + ex / d2 * rnd(0.5, 1.0); u.tz = rnd(z0, z1); u.wait = rnd(0.5, 2); } } }   // 撞到就轉身往另一邊走
       u.x = Math.max(x0, Math.min(x1, u.x)); u.z = Math.max(z0, Math.min(z1, u.z));
       hd.position.set(u.x, SUB, u.z); hd.rotation.y = u.a;
     });
@@ -7545,6 +7646,16 @@ function nestSync(){
   nestSc.setDishEgg(nestTab === 'lab' ? save.breed.eggs[labEgg] || null : null);
   nestSnap = true;
 }
+// 6. 卵的父母：配對產下的卵記得爸媽多大
+const eggPar = e => e.par && e.par.length === 2 ? ' · ♂' + Math.round(e.par[0]) + '×♀' + Math.round(e.par[1]) : '';
+// 9. 照顧紀錄時間軸（最新的在上面）
+function logHtml(b){
+  const L = (b.log || []).slice(-12).reverse();
+  if (!L.length) return '';
+  const when = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const txt = e => e.k[0] === 's' ? '進入「' + (STAGES[+e.k.slice(1)] || {}).name + '」' : e.k[0] === 'f' ? '換上' + ((FOODS[e.k.slice(1)] || {}).name || '食材') : e.k === 't' ? '調整溫度' : e.k === 'd' ? '掀開蛹室看了一眼' : e.k === 'p' ? '放進飼育瓶' : '';
+  return '<details class="bx-log"><summary>照顧紀錄（' + (b.log.length) + '）</summary><ol>' + L.map(e => '<li class="k-' + e.k[0] + '"><time>' + when(e.t) + '</time>' + txt(e) + '</li>').join('') + '</ol></details>';
+}
 function nestLabHtml(){
   const E = save.breed.eggs;
   let h = '<div class="pr-intro"><b>基因實驗室</b><span>挑一顆卵放上培養皿：定序看出隱性基因、誘變照射改變數值，或把基因庫裡的等位基因剪接進去。</span></div>';
@@ -7553,7 +7664,7 @@ function nestLabHtml(){
   h += labEgg >= 0 ? labHtml() : '<div class="gene-lab pick">🔬 點下面一顆卵放上培養皿</div>';
   h += '<div class="eggs ns-eggs">' + E.map((e, n) => { const s = specByCode(e.code);
     return '<button type="button" data-egg="' + n + '" class="' + (n === labEgg ? 'on' : '') + '" aria-pressed="' + (n === labEgg) + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code)
-      + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + (e.seq ? ' <em class="egg-dna">DNA</em>' : '') + '</button>'; }).join('') + '</div>';
+      + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + (e.seq ? ' <em class="egg-dna">DNA</em>' : '') + '<small>' + EGG_GRADES[e.grade].name + eggPar(e) + '</small></button>'; }).join('') + '</div>';
   return h;
 }
 function renderNest(){
@@ -7617,6 +7728,8 @@ $('nsBody').addEventListener('click', e => {
     pairBreed(m, f);
     nestSc.layEggs(save.breed.eggs.length - n0);
   }
+  else if (t.dataset.ntabgo){ sfx.tap(); nestTab = t.dataset.ntabgo; $('nsBody').scrollTop = 0; renderNest(); }
+  else if (t.dataset.goroom){ sfx.tap(); nestFrom = 'room'; closeNest(); }
   else if (t.dataset.egg != null){ labEgg = +t.dataset.egg; sfx.tap(); renderNest(); }
   else if (t.dataset.labx){ labEgg = -1; sfx.tap(); renderNest(); }
   else if (t.dataset.lab){ labAct(t.dataset.lab); }
@@ -8343,7 +8456,7 @@ const BREED_TOOLS = {
   feed:   { name:'大容量飼料桶', cost:150, color:'#3a6aa8', desc:'木屑多撐一半的時間，少換幾次', use:'放在下層，木屑會撐比較久。' },
   radio:  { name:'收音機',     cost:160, color:'#c8a878', desc:'點收音機換台，飼育室的配樂跟著換', use:'點它就能換台。' },
   lens:   { name:'放大鏡',     cost:180, color:'#9ab8c8', desc:'推近瓶子按「觀察」：看預估體型，還可能撿到蛻皮換孢子', use:'推近有幼蟲的瓶子，按「觀察」。' },
-  thermo: { name:'恆溫墊',     cost:200, color:'#e0915a', desc:'溫度飄得比較慢，少調幾次', use:'墊在瓶子底下，溫度不容易亂飄。' },
+  thermo: { name:'恆溫墊',     cost:200, color:'#e0915a', desc:'溫度幾乎不會飄，很少需要調', use:'墊在瓶子底下，溫度不容易亂飄。' },
   lamp:   { name:'生長燈',     cost:300, color:'#e8c95a', desc:'所有瓶子長得快 25%', use:'掛在牆架下面，三個瓶子都長得比較快。' }
 };
 // 飼育室的牆面顏色：用孢子買，買過的可以隨時換回來
@@ -8404,6 +8517,12 @@ const breedable = spec => !breedInfo(spec).no;
 const freeAdopt = () => !save.breed.free && specimens.some((s, i) => owned(i) && breedable(s));   // 第一顆卵免費領養
 // 沒有懲罰、只有加速：忘了餵、溫度不對只會長得慢，體型最少也有「基本體型」；照顧得好、卵的等級高才往上加
 const BASE_PCT = 0.35;   // 基本體型落在這個種類體型範圍的哪裡
+// 9. 照顧紀錄：飼育筆記裡的時間軸（同樣的事 30 分鐘內只記一次）
+function bLog(b, k, t){
+  const L = b.log || (b.log = []), now = t || Date.now(), last = L[L.length - 1];
+  if (last && last.k === k && now - last.t < 30 * 60e3) return;
+  L.push({ t:now, k }); if (L.length > 40) L.splice(0, L.length - 40);
+}
 const DISTURB_BAD = 4;   // 蛹期打擾幾次以上會羽化不全（唯一的風險）
 function breedBase(info){ return info.min + (info.max - info.min) * BASE_PCT; }
 // 累代：每多一代，體型上限多 2.5%（最多到 F7），父母的體型潛力也會加進來
@@ -8427,7 +8546,9 @@ function simBox(b, n, now){
   let steps = Math.min(30000, Math.floor((now - b.last) / stepMs));
   while (steps-- > 0){
     b.last += stepMs;
-    b.temp += (ROOM_TEMP - b.temp) * (hasTool('thermo') ? 0.015 : 0.025) + (Math.random() - 0.5) * 0.12;   // 室溫比較高，溫度每分鐘往上飄約 1°C，一兩分鐘就要調一次   // 室溫比較高，溫度會慢慢往上飄
+    // 7. 室溫比較高，溫度會慢慢往上飄（約幾分鐘調一次）；有恆溫器時幾乎不會飄
+    const th = hasTool('thermo');
+    b.temp += (ROOM_TEMP - b.temp) * (th ? 0.004 : 0.012) + (Math.random() - 0.5) * (th ? 0.04 : 0.1);
     const d = b.temp < g.temp[0] ? g.temp[0] - b.temp : b.temp > g.temp[1] ? b.temp - g.temp[1] : 0;
     const tf = Math.max(0.35, 1 - d * 0.18), st = STAGES[b.si];
     let rate;
@@ -8439,7 +8560,9 @@ function simBox(b, n, now){
     } else rate = 0.6 + 0.4 * tf;
     b.prog += sh / st.hrs * rate * (hasTool('lamp') ? 1.25 : 1) * (b.mist && b.last < b.mist ? 1.15 : 1) * (save.breed.gold && save.breed.gold[n] ? 1.1 : 1);
     if (b.prog >= 1){
-      b.si++; b.prog = 0;
+      b.si++; b.prog = 0; bLog(b, 's' + b.si, b.last);
+      // 化蛹時就看得出公母（公蟲的蛹有大顎的形狀），這時先決定性別
+      if (STAGES[b.si].id === 'pupa'){ if (!b.sex) b.sex = Math.random() < 0.5 ? 'm' : 'f'; b.pw = 1; }
       if (STAGES[b.si].id === 'out'){ b.mm = breedSize(b); if (!b.sex) b.sex = Math.random() < 0.5 ? 'm' : 'f'; if (b.sex === 'f' && !b.fx){ b.mm = toFemMm(breedInfo(spec), b.mm); b.fx = 1; } b.last = now; break; }
     }
   }
@@ -8629,6 +8752,34 @@ function noteGeneDex(gn){
   if (got.length){ persist(); setTimeout(() => { toast('🧬 基因圖鑑新收錄：' + got.join('、') + '　+' + GENE_DEX_REWARD * got.length + ' 孢子', 3400); addSpores(GENE_DEX_REWARD * got.length); }, 900); }
 }
 // 3D 外觀：體色、光澤、體寬、大顎長度（大顎要有骨架才能拉長）
+// 13. 羽化不全：背上的鞘翅微微撐開、有一點皺（不管頭朝哪邊都適用：只動上半身，往兩側張開）
+function warpBad(g){
+  if (!g || g.userData.warped) return; g.userData.warped = 1;
+  g.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), v = new THREE.Vector3(), lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = new THREE.Vector3(-1e9, -1e9, -1e9);
+  const meshes = [];
+  g.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) meshes.push(o); });
+  meshes.forEach(o => { const rel = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), P = o.geometry.attributes.position; o.userData.rel = rel;
+    for (let k = 0; k < P.count; k += 3){ v.fromBufferAttribute(P, k).applyMatrix4(rel); lo.min(v); hi.max(v); } });
+  const sz = new THREE.Vector3().subVectors(hi, lo), mid = (lo.y + hi.y) / 2, cx = (lo.x + hi.x) / 2, cz = (lo.z + hi.z) / 2, big = Math.max(sz.x, sz.z), long = sz.x >= sz.z;
+  meshes.forEach(o => {
+    o.geometry = o.geometry.clone();
+    const P = o.geometry.attributes.position, rel = o.userData.rel, back = new THREE.Matrix4().copy(rel).invert();
+    for (let k = 0; k < P.count; k++){
+      v.fromBufferAttribute(P, k).applyMatrix4(rel);
+      const h = (v.y - mid) / Math.max(1e-6, hi.y - mid);
+      if (h > 0){
+        const lat = long ? v.z - cz : v.x - cx, along = long ? v.x - cx : v.z - cz;
+        const open = h * h * big * 0.035 * Math.sign(lat), wr = Math.sin(along / big * 31) * Math.sin(lat / big * 23) * h * big * 0.012;
+        if (long) v.z += open; else v.x += open;
+        v.y += wr + h * Math.abs(lat) / big * big * 0.04;
+      }
+      v.applyMatrix4(back); P.setXYZ(k, v.x, v.y, v.z);
+    }
+    P.needsUpdate = true; o.geometry.computeVertexNormals(); o.geometry.computeBoundingSphere();
+    delete o.userData.rel;
+  });
+}
 function applyGenes(g, gn, rig){
   if (!g || !gn) return;
   const t = phenoOf(gn);
@@ -8672,7 +8823,7 @@ function crossHtml(r, mate){
 // 基因圖鑑
 function geneDexHtml(){
   const g = geneBank(), n = GENE_DEX.filter(d => g.dex[d[0]]).length;
-  return '<details class="gene-dex"><summary>🧬 基因圖鑑 <b>' + n + '</b> / ' + GENE_DEX.length + '　·　基因庫 ' + Object.keys(g.bank).length + ' 種等位基因</summary><div class="gd-grid">'
+  return '<details class="gene-dex"><summary><span class="gd-t">🧬 基因圖鑑 <b>' + n + '</b> / ' + GENE_DEX.length + '</span> <span class="gd-bank">基因庫 ' + Object.keys(g.bank).length + ' 種等位基因</span></summary><div class="gd-grid">'
     + GENE_DEX.map(([t, d]) => '<span class="' + (g.dex[t] ? 'on' : '') + '"><b>' + (g.dex[t] ? t : '？？') + '</b><small>' + (g.dex[t] ? d : '還沒養出來') + '</small></span>').join('')
     + '</div><div class="m-sub">養出新的性狀（出土時）就會收錄，每種第一次 +' + GENE_DEX_REWARD + ' 孢子。隱性性狀要父母都帶著才會出現：先定序，找出帶因的個體再配對。</div></details>';
 }
@@ -8768,7 +8919,7 @@ let pairCode = '', pairM = -1, pairF = -1;
 const pairable = r => !r.used && !r.bad;
 function pairPick(){
   const R = save.breed.raised, kinds = {};
-  R.forEach(r => { if (!pairable(r)) return; const k = kinds[r.code] || (kinds[r.code] = { m:0, f:0 }); k[sexOf(r)]++; });
+  R.forEach(r => { if (!pairable(r)) return; const k = kinds[r.code] || (kinds[r.code] = { m:0, f:0, bm:0, bf:0 }), sx = sexOf(r); k[sx]++; k['b' + sx] = Math.max(k['b' + sx], r.mm); });
   const codes = Object.keys(kinds).sort((a, b) => (Math.min(kinds[b].m, kinds[b].f) > 0) - (Math.min(kinds[a].m, kinds[a].f) > 0));
   if (!kinds[pairCode]) pairCode = codes[0] || '';
   const best = sx => R.filter(r => r.code === pairCode && pairable(r) && sexOf(r) === sx).sort((a, b) => b.mm - a.mm)[0];
@@ -8785,10 +8936,15 @@ function pairHtml(){
     return h + '<div class="fact">還沒有可以配對的成蟲。<br>把卵養到出土，就會得到有公有母的成蟲；同種的一公一母就能在這裡配對。' + (used ? '<br><small>（已經配對過的 ' + used + ' 隻不能再配）</small>' : '') + '</div>';
   }
   h += '<div class="pr-kinds">' + codes.map(c => { const sp = specByCode(c), k = kinds[c], ready = k.m && k.f;
-    return '<button type="button" data-pkind="' + c + '" class="' + (c === pairCode ? 'on' : '') + (ready ? ' ready' : '') + '"><b>' + esc(sp ? sp.short || sp.name : c) + '</b><small>♂ ' + k.m + ' · ♀ ' + k.f + '</small></button>'; }).join('') + '</div>';
+    return '<button type="button" data-pkind="' + c + '" class="' + (c === pairCode ? 'on' : '') + (ready ? ' ready' : '') + '"><b>' + esc(sp ? sp.short || sp.name : c) + '</b><small>♂ ' + k.m + (k.bm ? '（' + Math.round(k.bm) + '）' : '') + ' · ♀ ' + k.f + (k.bf ? '（' + Math.round(k.bf) + '）' : '') + '</small></button>'; }).join('') + '</div>';
   const row = (sx, sel) => {
     const list = R.map((r, n) => ({ r, n })).filter(x => x.r.code === pairCode && pairable(x.r) && sexOf(x.r) === sx).sort((a, b) => b.r.mm - a.r.mm);
-    if (!list.length) return '<div class="pr-none">還沒有 ' + SEX[sx] + '<small>再養出一隻同種的' + (sx === 'm' ? '公' : '母') + '就能配對</small></div>';
+    if (!list.length){
+      // 5. 還缺哪一邊：卵盒裡有同種的卵就帶去實驗室看，沒有就回飼育室養
+      const eggs = save.breed.eggs.filter(e => e.code === pairCode).length, inBox = save.breed.boxes.filter(b => b && b.code === pairCode && STAGES[b.si].id !== 'out').length;
+      return '<div class="pr-none">還缺一隻 ' + (sx === 'm' ? '♂' : '♀') + '<small>' + (inBox ? '飼育瓶裡有 ' + inBox + ' 隻同種正在長大，養到出土就知道公母' : eggs ? '卵盒裡有 ' + eggs + ' 顆同種的卵，放進飼育瓶養大' : '再養出一隻同種的' + (sx === 'm' ? '公' : '母') + '就能配對') + '</small>'
+        + '<button type="button" class="btn pr-need" data-' + (eggs && !inBox ? 'ntabgo="lab"' : 'goroom="1"') + '>' + (eggs && !inBox ? '去看卵 ›' : '去飼育室 ›') + '</button></div>';
+    }
     return list.map(({ r, n }) => { const tags = phenoOf(genome(r)).tags;
       return '<button type="button" data-pmate="' + n + '" class="pr-mate sx-' + sx + (n === sel ? ' on' : '') + '" aria-pressed="' + (n === sel) + '"><b>' + r.mm.toFixed(1) + '<i>mm</i></b><span>F' + (r.gen || 1) + (r.sh != null ? ' · ✦' + SHINY_TINTS[r.sh][0] : '') + (r.seq ? ' · 🧬已定序' : '') + '</span>' + (tags.length ? '<em>' + tags.map(esc).join('・') + '</em>' : '') + '</button>'; }).join('');
   };
@@ -9252,7 +9408,7 @@ function renderBreed(){
         + '<div class="bc-sort-btns egg-sort">' + [['grade', '齡期 / 等級'], ['kind', '種類']].map(([k, t]) => '<button type="button" data-esort="' + k + '" class="' + (eggSort === k ? 'on' : '') + '" aria-pressed="' + (eggSort === k) + '">' + t + '</button>').join('') + '</div>'
         + '<div class="eggs">' + order.map(({ e, n }) => {
         const s = specByCode(e.code), i = specimens.indexOf(s);
-        return '<button type="button" draggable="true" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + (e.seq ? ' <em class="egg-dna">DNA</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + '</small></button>';
+        return '<button type="button" draggable="true" data-egg="' + n + '"><span class="egg-dot ' + e.grade + (e.stage === 'larva' ? ' larva' : '') + '"></span>' + esc(s ? s.name : e.code) + (e.gen > 1 ? ' <em class="egg-gen">F' + e.gen + '</em>' : '') + (e.sh != null ? ' <em class="egg-sh">✦</em>' : '') + (e.seq ? ' <em class="egg-dna">DNA</em>' : '') + '<small>' + (e.stage === 'larva' ? (e.si || 1) + ' 齡幼蟲 · ' + EGG_GRADES[e.grade].name.replace('卵', '') : EGG_GRADES[e.grade].name) + eggPar(e) + '</small></button>';
       }).join('') + '</div>';
     }
     else html += '<div class="fact">還沒有卵。開箱大多會抽到卵或幼蟲，也可以在下面用孢子領養收藏過的種類。</div>';
@@ -9290,6 +9446,7 @@ function renderBreed(){
     else if (b.wts && b.wts.length) html += weightChart(b.wts, b.code);
     else if (b.wt && st.eats) html += '<div class="m-sub">上次秤重 ' + b.wt.toFixed(1) + ' g</div>';
     html += '<div class="stg">' + STAGES.map((s, n) => '<span class="' + (n < b.si ? 'done' : n === b.si ? 'now' : '') + '">' + s.short + '</span>').join('') + '</div>';
+    html += logHtml(b);
     if (st.id === 'out'){
       const rg = sexRange(info, b.sex), pct = (b.mm - rg.min) / (rg.max - rg.min);
       html += '<div class="fact">' + st.fact + '<br><b>' + (b.sex === 'f' ? '♀ ' : b.sex === 'm' ? '♂ ' : '') + '體長 ' + b.mm.toFixed(1) + ' mm</b>（這個種類的' + (b.sex === 'f' ? '母蟲' : '公蟲') + '約 ' + rg.min + '～' + rg.max + ' mm）'
@@ -9358,7 +9515,7 @@ function rollEggs(results, j){
 }
 function startBox(code, grade, si, from){
   si = si || 0;
-  save.breed.boxes[breedSel] = { code, grade, start:Date.now(), si, seen:si, prog:0, last:Date.now(), food:{ type:'wood', amt:100 }, temp:22, nutr:0, n:0, disturb:0, gen:(from && from.gen) || 1, pot:(from && from.pot) || 0, gn:(from && from.gn) || wildGenome(), seq:(from && from.seq) || 0, par:(from && from.par) || null, sh:from && from.sh != null ? from.sh : null };
+  save.breed.boxes[breedSel] = { log:[{ t:Date.now(), k:'p' }], code, grade, start:Date.now(), si, seen:si, prog:0, last:Date.now(), food:{ type:'wood', amt:100 }, temp:22, nutr:0, n:0, disturb:0, gen:(from && from.gen) || 1, pot:(from && from.pot) || 0, gn:(from && from.gn) || wildGenome(), seq:(from && from.seq) || 0, par:(from && from.par) || null, sh:from && from.sh != null ? from.sh : null };
   persist();
   sfx.up();
   renderBreed(); renderBreedBadge();
@@ -10170,7 +10327,7 @@ const makeBreedRoom = function(){
     if (!b || busy) return;
     const g = BREED_GROUPS[breedInfo(specByCode(b.code)).group];
     const off0 = tempOff(b, g);
-    b.temp = Math.max(12, Math.min(34, b.temp + d));
+    b.temp = Math.max(12, Math.min(34, b.temp + d)); bLog(b, 't');
     const sped = off0 > 0 && tempOff(b, g) < off0 && careBoost(b, CARE_BOOST.temp);   // 往適合的方向調才加速，亂按不算
     save.climHinted = 1;
     persist();
@@ -10540,7 +10697,7 @@ const makeBreedRoom = function(){
   function lensReveal(){
     const b = save.breed.boxes[idx]; if (!b) return;
     const st = STAGES[b.si];
-    let msg = st.eats ? '照這樣養，羽化後大約 ' + predictMm(b).toFixed(0) + ' mm' : st.id === 'egg' ? '卵的表面有一點透明了，快孵化了' : '蛹的顏色' + (b.prog > 0.5 ? '開始變深，快羽化了' : '還很淺，還要一陣子');
+    let msg = st.eats ? '照這樣養，羽化後大約 ' + predTxt(b) : st.id === 'egg' ? '卵的表面有一點透明了，快孵化了' : (st.id === 'pupa' && b.sex ? (b.sex === 'm' ? '蛹的頭部有大顎的形狀，是公的。' : '蛹的大顎很短，是母的。') : '') + '蛹的顏色' + (b.prog > 0.5 ? '開始變深，快羽化了' : '還很淺，還要一陣子');
     if (st.eats && b.shed !== b.si){
       b.shed = b.si;
       if (Math.random() < 0.5){ addSpores(15); gainPop('+15 孢子', idx); msg += '。還在木屑裡找到一片蛻下來的皮，送去博物館換了 15 孢子'; }
@@ -10818,6 +10975,7 @@ const makeBreedRoom = function(){
         if (!window.__noRig){ bug.rig = rigBeetle(g);   // 自動加骨架；順便確認頭朝前走（不是倒退走）
           if (bug.rig){ const f = bug.rig.fwd.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y); if (f.x < 0) g.rotation.y += Math.PI; } }
         applyGenes(g, genome(r), bug.rig);   // 基因：體色、光澤、體寬、大顎長度
+        if (r.bad) warpBad(g);
         bug.model = g; holder.add(g);
       }).catch(() => {});
     });
@@ -10927,6 +11085,11 @@ const makeBreedRoom = function(){
     const bonus = Math.max(0, Math.min(1, Math.pow(care, 1.1) + EGG_GRADES[b.grade || 'n'].bonus));
     return Math.min(info.max, base + (info.max - base) * bonus);
   }
+  // 預估體長文字：已經知道公母就只說那一邊，不知道就兩個都列
+  function predTxt(b){
+    const info = breedInfo(specByCode(b.code)), m = predictMm(b), f = toFemMm(info, m);
+    return b.sex === 'f' ? '♀ 約 ' + Math.round(f) + ' mm' : b.sex === 'm' ? '♂ 約 ' + Math.round(m) + ' mm' : '♂ 約 ' + Math.round(m) + ' mm／♀ 約 ' + Math.round(f) + ' mm';
+  }
   // 幼蟲體重：三齡長得最多，牠將來的體型越大越重（鍬形蟲比較輕、兜蟲最重）
   function grubWeight(b){
     const info = breedInfo(specByCode(b.code)), k = info.group === 'rhino' ? 0.0046 : info.group === 'longhorn' ? 0.002 : 0.0026;
@@ -11035,7 +11198,9 @@ const makeBreedRoom = function(){
     let l1, l2, warn = false;
     if (!b){ l1 = '飼育瓶 ' + (j.n + 1); l2 = locked(j.n) ? '未解鎖' : save.breed.eggs.length ? '可以放卵' : '等卵中'; }
     let fresh = false;
-    if (b){ const s = specByCode(b.code), nd = boxNeed(b); l1 = s ? (s.short || s.name) : b.code; l2 = (b.gen > 1 ? 'F' + b.gen + ' · ' : '') + STAGES[b.si].short + ' · ' + b.temp.toFixed(1) + '°C'; warn = !!nd && nd !== 'egg'; fresh = b.seen != null && b.si > b.seen; }
+    if (b){ const s = specByCode(b.code), nd = boxNeed(b); l1 = s ? (s.short || s.name) : b.code; l2 = (b.gen > 1 ? 'F' + b.gen + ' · ' : '') + STAGES[b.si].short + (b.sex && b.si >= 5 ? (b.sex === 'f' ? '♀' : '♂') : '') + ' · ' + b.temp.toFixed(1) + '°C'; warn = !!nd && nd !== 'egg'; fresh = b.seen != null && b.si > b.seen; }
+    // 8. 剛化蛹：提醒玩家這段時間別去翻動
+    if (b && b.pw){ b.pw = 0; persist(); toast('🐛 ' + l1 + ' 化蛹了（' + (b.sex === 'f' ? '♀' : '♂') + '）！蛹期最怕被打擾，這段時間盡量別翻動飼育瓶', 4200); }
     const key = [l1, l2, warn, fresh].join('|');
     if (key === j.tg.s) return;
     j.tg.s = key;
@@ -11168,7 +11333,7 @@ const makeBreedRoom = function(){
           m.scale.multiplyScalar(0.7 / Math.max(size.x, size.z, 0.001));
           const box2 = new THREE.Box3().setFromObject(m); m.position.y = H + 0.13 - box2.min.y;
           j.modelY = m.position.y; j.modelS = m.scale.x;
-          j.model = m; j.g.add(m); j.rig = window.__noRig ? null : rigBeetle(m); if (b.gn) applyGenes(m, b.gn, j.rig);
+          j.model = m; j.g.add(m); j.rig = window.__noRig ? null : rigBeetle(m); if (b.gn) applyGenes(m, b.gn, j.rig); if (b.disturb >= DISTURB_BAD) warpBad(m);
         }).catch(() => {});
       }
       if (j.model){
@@ -11218,7 +11383,7 @@ const makeBreedRoom = function(){
     const b = save.breed.boxes[idx], fd = FOODS[pourType];
     if (fd.cost) addSpores(-fd.cost);
     const sped = b.food.amt < 70 && careBoost(b, CARE_BOOST.refill);   // 快吃完才換才算，剛換過再換不加速
-    b.food = { type:pourType, amt:100 };
+    b.food = { type:pourType, amt:100 }; bLog(b, 'f' + pourType);
     if (sped) gainPop('長得更快了', idx);
     persist();
     busy = null; pouring = false; tip('');
@@ -11267,7 +11432,7 @@ const makeBreedRoom = function(){
           persist();
           tutNext(2);
           sfx.up();
-          tip(wg.w.toFixed(1) + ' g · 照這樣養下去，羽化後約 ' + Math.round(predictMm(wg.b)) + ' mm' + (prev && wg.w > prev + 0.05 ? '（比上次重 ' + (wg.w - prev).toFixed(1) + ' g）' : ''));
+          tip(wg.w.toFixed(1) + ' g · 照這樣養下去，羽化後' + predTxt(wg.b) + (prev && wg.w > prev + 0.05 ? '（比上次重 ' + (wg.w - prev).toFixed(1) + ' g）' : ''));
           renderTools();
         }
       }
@@ -11699,19 +11864,19 @@ breedModal.addEventListener('click', e => {
     if (save.spores < fd.cost){ sfx.wrong(); toast('菌絲瓶需要 ' + fd.cost + ' 孢子', 2400); return; }
     if (fd.cost) addSpores(-fd.cost);
     const sped = b.food.amt < 70 && careBoost(b, CARE_BOOST.refill);
-    b.food = { type:k, amt:100 };
+    b.food = { type:k, amt:100 }; bLog(b, 'f' + k);
     persist(); sfx.tap();
     toast('換上新的' + fd.name + (sped ? '，牠長得更快了' : ''), 1800);
     renderBreed(); renderBreedBadge();
   } else if ((t.id === 'bxCool' || t.id === 'bxWarm') && b){
     const g = BREED_GROUPS[breedInfo(specByCode(b.code)).group], off0 = tempOff(b, g);
     b.temp += t.id === 'bxCool' ? -1 : 1;
-    b.temp = Math.max(12, Math.min(34, b.temp));
+    b.temp = Math.max(12, Math.min(34, b.temp)); bLog(b, 't');
     if (off0 > 0 && tempOff(b, g) < off0 && careBoost(b, CARE_BOOST.temp)) toast('溫度調回來了，牠長得更快了', 1600);
     persist(); sfx.tap();
     renderBreed(); renderBreedBadge();
   } else if (t.id === 'bxPeek' && b){
-    b.disturb++;
+    b.disturb++; bLog(b, 'd');
     persist(); sfx.rattle();
     breedPeek = performance.now() + 3000;
     toast(b.disturb >= DISTURB_BAD ? '打擾太多次了，牠可能會羽化不全…' : '輕輕掀開看了一眼（打擾 ' + b.disturb + ' 次，第 ' + DISTURB_BAD + ' 次會有危險）', 2600);
