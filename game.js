@@ -2304,6 +2304,14 @@ function renderDex(){
   sortCab();
 }
 // 標本櫃排列：用 CSS order 排（卡片在 DOM 裡的順序不變，點選和鍵盤切換照舊）
+// 長按標本櫃的格子：顯示完整名稱和學名（格子裡只放得下短名）
+{ let lp = null, lpFired = false;
+  cardsEl.addEventListener('pointerdown', e => { const c = e.target.closest('.card'); if (!c) return; lpFired = false; clearTimeout(lp);
+    lp = setTimeout(() => { const i = [...cardsEl.children].indexOf(c); if (i < 0 || i >= N) return; const sp = specimens[i]; lpFired = true;
+      toast(owned(i) ? (sp.name || sp.code) + (sp.latin ? ' · ' + sp.latin : '') : '尚未發現 · ' + (rarityOf(sp)) + ' 稀有度', 2200); try { navigator.vibrate && navigator.vibrate(12); } catch (x){} }, 520); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cardsEl.addEventListener(t, () => clearTimeout(lp)));
+  cardsEl.addEventListener('contextmenu', e => { if (e.target.closest('.card') && e.pointerType !== 'mouse') e.preventDefault(); });
+  cardsEl.addEventListener('click', e => { if (lpFired){ lpFired = false; e.stopPropagation(); e.preventDefault(); } }, true); }
 function sortCab(){
   const mode = save.cabSort || 'no', RK = { SSR:0, SR:1, R:2 }, SI = { stag:0, rhino:1, odd:2 };
   [...cardsEl.children].slice(0, N).forEach((card, i) => {
@@ -2592,6 +2600,20 @@ function syncPixel(){
     x.addEventListener('click', e => { e.stopPropagation(); setOpen(false); sb.focus(); sfx.tap(); }); sm.prepend(x); }
   $('bkBtn').addEventListener('click', () => { setOpen(false); openBk(); });
   $('coachBtn').addEventListener('click', () => { setOpen(false); if (!coachOn) setTimeout(() => runCoach(), 120); });
+  // 各玩法的第一次教學全部重新打開（下次進去那個玩法時會再出現）
+  { const rb = document.createElement('button'); rb.className = 'tool'; rb.id = 'tutReset'; rb.type = 'button'; rb.title = '相撲、飼育室、標本製作等玩法的第一次說明，下次進去會再出現一次'; rb.setAttribute('aria-label', '重看各玩法的教學');
+    rb.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-10.png)"></i><span>重看玩法教學</span>';
+    $('coachBtn').after(rb);
+    rb.addEventListener('click', () => { setOpen(false); sfx.tap();
+      ['sumoTut', 'roomTut', 'breedHinted', 'climHinted', 'shroomHinted', 'lightHint'].forEach(k => delete save[k]); save.pinGuideAgain = 1; persist();
+      toast('已重設：相撲、飼育室、標本製作和打光的教學，下次進去會再出現', 2800); }); }
+  // 深色模式：視窗、選單換成深色（3D 場景不變）
+  { const db = document.createElement('button'); db.className = 'tool'; db.id = 'darkBtn'; db.type = 'button'; db.title = '視窗和選單改成深色，晚上看比較不刺眼';
+    db.innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-36.png)"></i><span></span>';
+    $('bigBtn').after(db);
+    const syncD = () => { const on = !!save.dark; document.documentElement.classList.toggle('dark', on); db.querySelector('span').textContent = on ? '深色 開' : '深色 關'; db.setAttribute('aria-pressed', on ? 'true' : 'false'); db.setAttribute('aria-label', '深色模式'); };
+    syncD();
+    db.addEventListener('click', () => { save.dark = save.dark ? 0 : 1; persist(); syncD(); sfx.tap(); }); }
   $('igLink').addEventListener('click', () => { sfx.tap(); setOpen(false); });
 }
 $('pixelBtn').addEventListener('click', () => { setPixel(!PIXEL.bug); syncPixel(); sfx.tap(); });
@@ -6251,6 +6273,24 @@ $('smShare').addEventListener('click', () => {
   setTimeout(go, save.tutorial ? 1600 : 400);
 })();
 window.addEventListener('popstate', () => { if (!sumoEl.hidden) closeSumo(true); });
+// 手機的「返回」也能關掉視窗、標本櫃、猜剪影和飼育室（跟相撲、燈誘一樣），不會直接離開網站
+{ let pushed = false;
+  const open = () => { const c = document.body.classList; return c.contains('modal-open') || c.contains('cab-on') || c.contains('quizzing') || c.contains('room-on'); };
+  const push = () => { pushed = true; try { history.pushState({ skUi:1 }, ''); } catch (e){} };
+  new MutationObserver(() => {
+    const o = open();
+    if (o && !pushed) push();
+    else if (!o && pushed){ pushed = false;
+      // 等一下再退：如果是接著打開相撲之類（它們自己會推一層），就不要把它們那層退掉
+      setTimeout(() => { if (!pushed && history.state && history.state.skUi) try { history.back(); } catch (e){} }, 150); }
+  }).observe(document.body, { attributes:true, attributeFilter:['class'] });
+  window.addEventListener('popstate', e => {
+    if (!pushed || (e.state && e.state.skUi)) return;   // 退掉的是別人那層（相撲、飼育箱…）
+    pushed = false;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }));
+    setTimeout(() => { if (open() && !pushed) push(); }, 80);
+  });
+}
 $('sumoBtn').addEventListener('click', openSumo);
 
 /* ── 標本製作（整姿）：甲蟲放在保麗龍板上，先釘主針，再把每一隻腳、觸角、大顎擺回自然姿勢，用珠針固定 ── */
@@ -6625,7 +6665,8 @@ function pinStart(){
     board.clearPins();
     const rings = board.addRings(parts);
     const st0 = pinState();
-    pinG = { phase:'soft', soft:0, t:0, t0:0, parts, rings, rig, main:null, bodyScore:0, left:PIN_TIME, drag:null, spec:specimens[pinPickI], r:pinPickR, i:pinPickI, guide:!(st0.total || 0) };
+    pinG = { phase:'soft', soft:0, t:0, t0:0, parts, rings, rig, main:null, bodyScore:0, left:PIN_TIME, drag:null, spec:specimens[pinPickI], r:pinPickR, i:pinPickI, guide:!(st0.total || 0) || !!save.pinGuideAgain };
+    if (save.pinGuideAgain){ delete save.pinGuideAgain; persist(); }
     $('pnDockPick').hidden = true; $('pnDockWork').hidden = false; $('pnEnd').hidden = true;
     $('pnTitleSub').textContent = '製作中';
     pinView('work');
@@ -8103,7 +8144,7 @@ function openAch(){
   $('achSub').innerHTML = '<div class="st-grid">' + stat('成就', ACH.filter(a => save.ach[a.id]).length, '/' + ACH.length) + stat('連續簽到', save.streak, '天')
     + stat('今日採菇', shroomsToday(), '/' + SHROOM_DAILY) + stat('剪影答對', save.quizRight, '次') + stat('累計開箱', save.pulls, '次') + '</div>'
     // 簽到日曆：連續 7 天的獎勵，已經簽到的天數亮起來
-    + '<div class="daily-cal" aria-label="連續簽到獎勵">' + Array.from({ length:7 }, (x, k) => { const on = k < Math.min(save.streak || 0, 7); return '<span class="' + (on ? 'on' : '') + (k === 6 ? ' big' : '') + '"><small>第 ' + (k + 1) + ' 天</small><b>+' + (DAILY_BASE + DAILY_STEP * k) + '</b></span>'; }).join('') + '</div>';
+    + '<div class="daily-cal" aria-label="連續簽到獎勵">' + Array.from({ length:7 }, (x, k) => { const on = k < Math.min(save.streak || 0, 7); const today = k === Math.min(save.streak || 1, 7) - 1 && save.lastDaily === dayStr(0); return '<span class="' + (on ? 'on' : '') + (k === 6 ? ' big' : '') + (today ? ' today' : '') + '" aria-label="第 ' + (k + 1) + ' 天 +' + (DAILY_BASE + DAILY_STEP * k) + ' 孢子' + (on ? '，已簽到' : '') + '"><small>' + (today ? '今天' : k + 1) + '</small><b>' + (DAILY_BASE + DAILY_STEP * k) + '</b></span>'; }).join('') + '</div><div class="daily-cal-k">連續簽到天數 · 孢子</div>';
   achModal.classList.add('on');
   document.body.classList.add('modal-open');
   achModal.setAttribute('aria-hidden', 'false');
