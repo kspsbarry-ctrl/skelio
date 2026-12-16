@@ -2618,7 +2618,7 @@ html body .rc.multi .rc-state{ border-radius:0; box-shadow:0 0 0 2px #2c3a1e; ba
   html body .setmenu .tool[hidden]{ display:none !important; }
   @media (max-width:760px){ html body .hint.touch{ display:block; top:calc(env(safe-area-inset-top, 0px) + 66px); font-size:12px; letter-spacing:.06em; } }
   /* 保底進度條 */
-  html body .pull .pity-bar{ position:absolute; left:22%; right:12%; bottom:3px; height:3px; background:rgba(44,66,25,.22); pointer-events:none; overflow:hidden; }
+  html body .pull .pity-bar{ position:absolute; left:22%; right:12%; bottom:3px; height:5px; border-radius:3px; background:rgba(44,66,25,.22); pointer-events:none; overflow:hidden; }
   html body .pull .pity-bar b{ display:block; height:100%; width:0; background:#2c4219; transition:width .5s; }
   html body .pull .pity-bar.full b{ background:#f2c443; animation:pityGlow 1.2s ease-in-out infinite; }
   @keyframes pityGlow{ 50%{ background:#fff3b0; } }
