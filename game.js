@@ -3395,6 +3395,29 @@ const diorama = (function(){
   return { set, tick, prep, has:code => !!BUILD[code] };
 })();
 // 預熱：閒下來時把下一隻／上一隻的模型和造景先送去編譯著色器，換過去時才不會卡一下
+// 等玩家停手 1.5 秒以上、瀏覽器也閒著，再做會卡一下的預熱（不然剛好在滑的時候會頓一下）
+let calmAct = 0;
+['pointerdown', 'keydown', 'wheel'].forEach(t => addEventListener(t, () => { calmAct = performance.now(); }, { passive:true, capture:true }));
+function whenCalm(fn, tries){
+  tries = tries == null ? 12 : tries;
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => {
+    if (tries > 0 && performance.now() - calmAct < 1500){ setTimeout(() => whenCalm(fn, tries - 1), 1000); return; }
+    fn();
+  }, { timeout:3000 });
+}
+// 等著色器在背景編譯完再接下去（KHR_parallel_shader_compile：問「編好了沒」不會卡住；手機的 Chrome、Safari 大多支援）
+// 不支援的瀏覽器：等一段固定時間
+function afterCompiled(r, fn, wait){
+  let gl, ext; try { gl = r.getContext(); ext = gl.getExtension('KHR_parallel_shader_compile'); } catch (e){}
+  if (!ext){ setTimeout(fn, wait || 1200); return; }
+  const t0 = performance.now();
+  const chk = () => {
+    let done = true;
+    try { done = (r.info.programs || []).every(p => gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)); } catch (e){}
+    if (done || performance.now() - t0 > 8000) fn(); else setTimeout(chk, 150);
+  };
+  setTimeout(chk, 100);
+}
 const warmed = new WeakSet();
 const warmRT = new THREE.WebGLRenderTarget(16, 16); warmRT.texture.encoding = THREE.sRGBEncoding;
 function warmGL(j){
@@ -3407,11 +3430,19 @@ function warmGL(j){
     const parts = [g, d].filter(o => o && !o.parent);
     if (!parts.length) return;
     // 畫一次到 16×16 的看不見畫布：著色器編譯好、貼圖也先上傳到顯示卡（大貼圖第一次上傳在手機上很花時間）
+    // 分兩步：先送去編譯（不卡，顯示卡在背景編），等編好、玩家停手時再畫一次（這時只剩上傳貼圖）
     parts.forEach(o => w.add(o)); w.visible = true; scene.add(w);
-    const prev = renderer.getRenderTarget();
-    try { renderer.compile(scene, camera); renderer.setRenderTarget(warmRT); renderer.render(scene, camera); } catch (e){}
-    renderer.setRenderTarget(prev);
-    parts.forEach(o => { w.remove(o); warmed.add(o); }); scene.remove(w);
+    try { renderer.compile(scene, camera); } catch (e){}
+    parts.forEach(o => w.remove(o)); scene.remove(w);
+    afterCompiled(renderer, () => whenCalm(() => {
+      const ps = parts.filter(o => !o.parent && !warmed.has(o));
+      if (!ps.length) return;
+      ps.forEach(o => w.add(o)); scene.add(w);
+      const prev = renderer.getRenderTarget();
+      try { renderer.setRenderTarget(warmRT); renderer.render(scene, camera); } catch (e){}
+      renderer.setRenderTarget(prev);
+      ps.forEach(o => { w.remove(o); warmed.add(o); }); scene.remove(w);
+    }));
   }, { timeout:3000 });
 }
 
@@ -3629,7 +3660,7 @@ const pupa3d = (function(){
   const canvas = $('pupa3d');
   let r3;
   try { r3 = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true }); }
-  catch (e){ let f = 0; return { begin(){ f = 0; }, skin(){}, glow(){}, pace(){}, digAt(){ f += 0.04; return 1; }, coverTo(x){ f = Math.max(f, x); }, coverFrac(){ return f; }, coverClear(){ f = 1; }, surge(){} }; }
+  catch (e){ let f = 0; return { warm(){}, begin(){ f = 0; }, skin(){}, glow(){}, pace(){}, digAt(){ f += 0.04; return 1; }, coverTo(x){ f = Math.max(f, x); }, coverFrac(){ return f; }, coverClear(){ f = 1; }, surge(){} }; }
   guardContext(canvas);
   r3.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   r3.outputEncoding = THREE.sRGBEncoding;
@@ -4478,7 +4509,24 @@ const pupa3d = (function(){
     render3(sc, cam);
     requestAnimationFrame(loop);
   }
-  return { begin, skin, glow, pace, digAt, coverTo, coverFrac, coverClear, surge };
+  // 預熱：開場後閒下來時，先把開箱畫面的著色器編譯好（第一次開箱原本會卡 1 秒多）
+  // 看不見的東西也暫時打開畫一次，畫在 16×16 的小畫布上，畫完恢復原狀
+  // 分兩步：先送去編譯（不會卡，顯示卡在背景編），隔一陣子再畫一次把剩下的（畫面後製）也編好、貼圖上傳
+  let warmed = false;
+  function warm(){
+    if (warmed || running || gachaEl.classList.contains('on')) return; warmed = true;
+    const show = () => { const hid = []; sc.traverse(o => { if (!o.visible){ hid.push(o); o.visible = true; } }); return hid; };
+    let hid = show();
+    try { r3.compile(sc, cam); } catch (e){}
+    hid.forEach(o => { o.visible = false; });
+    afterCompiled(r3, () => whenCalm(() => {
+      if (running || gachaEl.classList.contains('on')) return;
+      hid = show();
+      try { r3.setSize(16, 16, false); render3(sc, cam); } catch (e){}
+      hid.forEach(o => { o.visible = false; }); fitKey = '';
+    }), 2500);
+  }
+  return { begin, skin, glow, pace, digAt, coverTo, coverFrac, coverClear, surge, warm };
 })();
 
 function pupaSkin(name){
@@ -6595,6 +6643,7 @@ function pinSnd(main){
 function pinWallet(){ $('pnWallet').innerHTML = '<i class="ico" style="--i:url(assets/icons/icon-33.png)"></i>' + save.spores; }
 function pinLoad(){
   const i = pinPickI, r = pinPickR, spec = specimens[i];
+  if (!spec) return Promise.resolve(false);
   const id = (r ? 'r' + save.breed.raised.indexOf(r) : 'i' + i);
   if (pinShown === id && board.cur) return Promise.resolve(true);
   const tok = ++pinLoadTok;
@@ -8570,7 +8619,11 @@ let exTab = 'trip', exPick = null, exTimer = 0;
 // 探險畫面的小插圖：第一次打開時，把 AI 3D 模型各拍一張低解析度的像素圖，之後重複使用
 const EX_ART = {}, EX_ART_FOR = { creek:'creek', rain:'buttress', lamp:'lamp', museum:'cabinet', trip:'backpack' };
 let exArtBusy = false;
+// 拍好的插圖存在手機裡：之後打開網頁直接拿來用，不必再開一個 3D 畫面重拍（重拍會卡一下）。道具模型換了就把 v2 往上加
+const EX_ART_KEY = 'skelio.exart.v2';
+try { const s = JSON.parse(localStorage.getItem(EX_ART_KEY) || 'null'); if (s && Object.values(EX_ART_FOR).every(n => s[n])) Object.assign(EX_ART, s); } catch (e){}
 function makeExArt(){
+  if (Object.values(EX_ART_FOR).every(n => EX_ART[n])) return;
   if (exArtBusy) return; exArtBusy = true;
   let r;
   try { r = new THREE.WebGLRenderer({ antialias:false, alpha:true, preserveDrawingBuffer:true }); } catch (e){ return; }
@@ -8584,7 +8637,7 @@ function makeExArt(){
     const g = fitProp(o, 1.25, 0); sc.add(g);
     const b = new THREE.Box3().setFromObject(g); cam.lookAt(0, (b.max.y) * 0.42, 0);
     r.render(sc, cam); EX_ART[n] = r.domElement.toDataURL('image/png'); sc.remove(g);
-  }).catch(() => {}))).then(() => { r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); renderEx(); });
+  }).catch(() => {}))).then(() => { r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); try { if (Object.values(EX_ART_FOR).every(n => EX_ART[n])) localStorage.setItem(EX_ART_KEY, JSON.stringify(EX_ART)); } catch (e){} renderEx(); });
 }
 const exArt = (key, cls) => EX_ART[EX_ART_FOR[key]] ? '<img class="ex-art' + (cls ? ' ' + cls : '') + '" src="' + EX_ART[EX_ART_FOR[key]] + '" alt="" aria-hidden="true">' : '';
 const fmtLeft = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)); return m >= 2880 ? Math.floor(m / 1440) + ' 天 ' + Math.floor(m % 1440 / 60) + ' 小時' : m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; };
@@ -12743,7 +12796,14 @@ function bootFinish(){
   if (booted) return;
   booted = true; propsHomeOpen();
   const f = $('bootFill'); if (f) f.style.width = '100%';
-  setTimeout(() => (window.requestIdleCallback || (f => f()))(makeExArt, { timeout:6000 }), 6000);   // 探險畫面的小插圖等閒下來再拍好（會另開一個 3D 畫面，開場時做會卡）
+  // 開場後先把「第一次才會用到」的著色器編好：開箱畫面、還沒收集的剪影材質（不然第一次開箱、第一次滑到沒收集的會卡一下）
+  setTimeout(() => (window.requestIdleCallback || (f => f()))(() => {
+    pupa3d.warm();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), shadowMat); m.layers.mask = 0xffff; scene.add(m);
+    try { renderer.compile(scene, camera); } catch (e){}
+    scene.remove(m); m.geometry.dispose();
+  }, { timeout:4000 }), 3500);
+  setTimeout(() => whenCalm(makeExArt), 6000);   // 探險畫面的小插圖等閒下來再拍好（會另開一個 3D 畫面，開場時做會卡）
   $('boot').classList.add('off'); actLog('bootoff'); homeT4 = Math.max(homeT4, performance.now() + HOME_FIRST_MS);
   setTimeout(() => {
     if (!save.tutorial && !save.pulls){ save.newsSeen = NEWS_VER; runCoach(dailyCheckIn); }
