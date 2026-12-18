@@ -14,7 +14,7 @@ const LANG_EN = (() => { try { return localStorage.getItem('skelio.lang') === 'e
   window.addEventListener('error', e => { if (e.message) add(e.message, (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno + (e.error && e.error.stack ? ' ' + e.error.stack.split('\n').slice(1, 3).join(' | ') : '')); });
   window.addEventListener('unhandledrejection', e => { const r = e.reason; if (r && /abort/i.test(r.name || '')) return; add('Promise: ' + (r && r.message || r), r && r.stack ? r.stack.split('\n').slice(1, 3).join(' | ') : ''); });
 })();
-if (LANG_EN){ document.documentElement.classList.add('en'); document.documentElement.lang = 'en'; const sc = document.createElement('script'); sc.src = 'i18n.min.js?v=1'; document.head.appendChild(sc); }   // 英文字典另外放：中文玩家不用下載
+if (LANG_EN){ document.documentElement.classList.add('en'); document.documentElement.lang = 'en'; const sc = document.createElement('script'); sc.src = 'i18n.min.js?v=2'; document.head.appendChild(sc); }   // 英文字典另外放：中文玩家不用下載
 (function(){
 const statusEl = document.getElementById('status');
 function bootFail(title, tip){
@@ -9664,7 +9664,7 @@ function renderBreed(){
   const body = $('breedBody'), b = save.breed.boxes[breedSel];
   let html = '<div class="bx-tabs">' + save.breed.boxes.map((x, n) => {
     const nd = boxNeed(x);
-    return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">飼育瓶 ' + (n + 1) + '<small>'
+    return '<button type="button" data-box="' + n + '" class="' + (breedView === 'box' && n === breedSel ? 'on' : '') + '">' + (innerWidth < 400 ? '瓶 ' : '飼育瓶 ') + (n + 1) + '<small>'
       + (x ? esc(specByCode(x.code) ? (specByCode(x.code).short || specByCode(x.code).name) : '') + ' · ' + STAGES[x.si].short : '空') + '</small>' + (nd && nd !== 'egg' ? '<em></em>' : '') + '</button>';
   }).join('') + '<button type="button" data-view="cards" class="' + (breedView === 'cards' ? 'on' : '') + '">卡冊<small>' + save.breed.raised.length + ' 張</small></button>'
     + '<button type="button" data-view="pair" class="' + (breedView === 'pair' ? 'on' : '') + '">培育室<small>' + (pairsReady() ? pairCount() + ' 組可配' : '累代') + '</small>' + (pairsReady() ? '<em class="ok"></em>' : '') + '</button></div>';

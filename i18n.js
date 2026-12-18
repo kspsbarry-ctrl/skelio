@@ -42,7 +42,7 @@ const LANG_EN = true;
   const RX = [
     [/(\d[\d,]*) 孢子/g, '$1 spores'], [/孢子/g, 'spores'], [/再 (\d+) 抽保底/g, 'pity in $1'], [/下一抽保底 SR/g, 'next pull: SR guaranteed'], [/連續第 (\d+) 天/g, 'day $1 streak'],
     [/每日簽到/g, 'Daily check-in'], [/還有 (\d+) 天/g, '$1 days left'], [/持有 ×(\d+)/g, 'owned ×$1'], [/館長 Lv\.(\d+)/g, 'Curator Lv.$1'], [/力 (\d+)/g, 'Power $1'], [/擅長/g, 'Good at '],
-    [/飼育瓶 (\d+)/g, 'Jar $1'], [/遠征隊 (\d+)/g, 'Team $1'], [/(\d+)齡/g, 'L$1'], [/體長/g, 'Length'], [/成就解鎖/g, 'Achievement'], [/明天再來/g, 'Come back tomorrow'], [/今天再贏 (\d+) 場有獎勵/g, '$1 more rewarded wins today'],
+    [/飼育瓶 (\d+)/g, 'Jar $1'], [/^瓶 (\d+)$/g, 'Jar $1'], [/遠征隊 (\d+)/g, 'Team $1'], [/(\d+)齡/g, 'L$1'], [/體長/g, 'Length'], [/成就解鎖/g, 'Achievement'], [/明天再來/g, 'Come back tomorrow'], [/今天再贏 (\d+) 場有獎勵/g, '$1 more rewarded wins today'],
     [/再 (\d+) 隻滿級/g, '$1 more to max'], [/（再抽到 (\d+) 次）/g, ' (pull $1 more)'], [/ 解鎖/g, ' unlocks '], [/約 (\d+) 多 mm/g, '~$1+ mm'], [/鍬形蟲系列/g, 'Stag series'], [/兜蟲系列/g, 'Rhino series'], [/奇珍異蟲/g, 'Oddities'], [/鍬形蟲/g, 'Stag'], [/兜蟲/g, 'Rhino']
   ];
   const sp = (window.SKELIO && window.SKELIO.specimens) || [];
