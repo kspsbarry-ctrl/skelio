@@ -3208,3 +3208,5 @@ html.dark body .sp-map{ background:#eef2e6; }
 @media (max-height:520px){ .sm-dock{ width:min(560px, calc(100vw - 20px)); bottom:6px; padding-bottom:8px; } }
 /* 窄螢幕（iPhone SE 等）：飼育筆記分頁的「飼育瓶 1」不再把數字擠出框外 */
 @media (max-width:400px){ .bx-tabs{ gap:4px; } .bx-tabs button{ font-size:11px; letter-spacing:0; padding:7px 2px; } .bx-tabs button em{ top:-3px; right:-3px; } }
+/* 窄螢幕：推近瓶子時多了「‹ 層架」，把「飼育室」標題收起來，「離開」才不會被擠出畫面 */
+@media (max-width:480px){ .br-top #brBack:not([hidden]) ~ .br-title{ display:none; } }
