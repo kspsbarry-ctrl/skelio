@@ -212,7 +212,7 @@ window.SKELIO.specimens = [
   // ── 台灣特有種：用 iNaturalist 上的實拍照片（CC 授權）交給 Tripo AI 做成 3D ──
   {
     code: 'TLA',
-    credit: 'TP Lan · CC BY-NC · iNaturalist #112939149',
+    credit: '陳正守 · CC BY-NC · iNaturalist #27377566',
     no: '3001',
     name: '台灣長臂金龜',
     short: '長臂金龜',
@@ -226,7 +226,7 @@ window.SKELIO.specimens = [
   },
   {
     code: 'TLS',
-    credit: '慶得江 · CC BY · iNaturalist #50936428',
+    credit: 'luc-125 · CC BY-NC · iNaturalist #303368381',
     no: '3002',
     name: '台灣深山鍬形蟲',
     short: '深山鍬形',
@@ -237,20 +237,6 @@ window.SKELIO.specimens = [
     origin: '台灣 中高海拔山區',
     summary: '台灣特有種，紅褐色的身體、頭後方有一對耳狀突起，大型公蟲的大顎長而彎，夏天的山區夜晚會飛向燈光。',
     cameraWaypoint: { yaw: 0.3, pitch: 0.3, radiusRatio: 0.92, heightOffset: 0.05 }
-  },
-  {
-    code: 'TDG',
-    credit: 'Beetle_cool · CC BY-NC · iNaturalist #389559807',
-    no: '3003',
-    name: '台灣大鍬形蟲',
-    short: '台灣大鍬',
-    latin: 'Dorcus grandis formosanus',
-    model: '台灣大鍬形蟲.glb',
-    rarity: 'SR',
-    size: '72 mm',
-    origin: '台灣 中海拔山區',
-    summary: '台灣特有亞種，全身黑亮厚實，公蟲的大顎粗壯、內側有一顆大內齒。個性謹慎，多躲在樹洞裡。',
-    cameraWaypoint: { yaw: 0.5, pitch: 0.34, radiusRatio: 0.92, heightOffset: 0.0 }
   }
 ].filter(spec => spec && typeof spec.model === 'string' && spec.model && !spec.retired);
 
