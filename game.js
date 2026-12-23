@@ -989,7 +989,7 @@ const _ea = new THREE.Vector3(), _eb = new THREE.Vector3();
 function placeEmblem(){
   const e = backdrop.userData.emb; if (!e.visible) return;
   e.material.visible = !quiz;   // 猜剪影時藏起來，背景的大蟲剪影會跟題目搞混
-  const W = innerWidth, H = innerHeight, phone = W / H < 0.9;
+  const W = vpW, H = vpH, phone = W / H < 0.9;
   const ny = 1 - 2 * (phone ? 0.24 : 0.47), hw = Math.min(phone ? 0.92 : 0.78, 760 / W, 0.72 * H * 174 / 137 / W);   // 橫放手機不要比畫面高   // 跟原本浮水印一樣的位置、大小
   camera.updateMatrixWorld();
   _ea.set(0, 0, 0).project(camera); const nx = isFinite(_ea.x) ? Math.max(-0.6, Math.min(0.6, _ea.x)) : 0;   // 左右對齊小島（橫放手機的小島在左半邊）
@@ -1729,9 +1729,16 @@ function trimCache(){
 /* ── 鏡頭（環繞拖曳 + 慣性 + 縮放） ── */
 const view = { theta:0.6, phi:1.12, radius:7.6, targetY:0.6, vTheta:0, vPhi:0, zoom:1 };
 const target = new THREE.Vector3();
+// 每一幀都讀 innerWidth 會逼瀏覽器先重排版面（UI 剛改過字的時候特別慢），改成視窗大小變了才更新
+let vpWide = false, vpW = innerWidth, vpH = innerHeight;
+const vpUpd = () => { vpW = innerWidth; vpH = innerHeight; vpWide = vpW >= 1200 && vpW / vpH > 1.3; };
+vpUpd(); addEventListener('resize', vpUpd, { passive:true });
+// 小遊戲每一幀都要知道上下 UI 佔多少：量 DOM 會逼瀏覽器重排版面，量一次用 0.3 秒（版面突然變的時候 snap 會立刻重量）
+const insetMemo = fn => { let v = null, t = 0, w = 0, h = 0;
+  return snap => { const n = performance.now(); if (!v || snap || n - t > 300 || w !== vpW || h !== vpH){ v = fn(); t = n; w = vpW; h = vpH; } return v; }; };
 function updateCamera(){
   // 寬螢幕電腦：畫面空間多，鏡頭稍微推近一點，標本大一些
-  const wide = innerWidth >= 1200 && innerWidth / innerHeight > 1.3 ? 0.93 : 1;
+  const wide = vpWide ? 0.93 : 1;
   const r = view.radius * view.zoom * wide;
   target.set(0, view.targetY, 0);
   camera.position.set(
@@ -3150,8 +3157,8 @@ const diorama = (function(){
       g.add(ground('#4a3a26', ['#6a5a3a', '#3a2c1c', '#7a6a4a'], ['#2a1e12', '#9a8a6a', '#5a4a32']));
       const river = puddle(0.75, 0x4a7a6a); river.scale.set(1.2, 0.5, 1); put(g, river, 0.2, 1.55, 0);
       [[0.0, 1.35, 0.14], [0.45, 1.5, 0.11], [-0.35, 1.6, 0.12], [0.8, 1.7, 0.09], [-0.7, 1.3, 0.1]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0x8a8478 : 0x6a665e), o, r, s * 0.3));
-      put(g, palm(2.2, 0x4f8a2e), -0.55, 1.85, 0);
-      put(g, palm(1.5, 0x5a9432), 0.75, 1.95, 0);
+      put(g, palm(2.2, 0x4f8a2e), -0.4, 1.95, 0).scale.setScalar(0.68);   // 葉子很寬：縮小、往後放，免得蓋住標本
+      put(g, palm(1.5, 0x5a9432), 0.6, 2.0, 0).scale.setScalar(0.7);
       put(g, fern(0.45, 0x5a9432, 6), -1.35, 1.55, 0);
       put(g, rosette(7, 0.45, 0.1, 0x6aa83a, 0.6), 1.4, 1.5, 0);
       return g;
@@ -3194,8 +3201,8 @@ const diorama = (function(){
     'SAG'(){
       const g = new THREE.Group();
       g.add(ground('#a07a4a', ['#b8905a', '#8a6a3e', '#c8a06a'], ['#6a4a2a', '#d8b888', '#9a7a52']));
-      put(g, palm(2.0, 0x4f8a2e), -0.45, 1.9, 0);
-      put(g, palm(1.3, 0x5a9432), 0.6, 1.85, 0);
+      put(g, palm(2.0, 0x4f8a2e), -0.35, 1.95, 0).scale.setScalar(0.68);
+      put(g, palm(1.3, 0x5a9432), 0.5, 1.95, 0).scale.setScalar(0.72);
       put(g, fern(0.42, 0x5a9432, 6), 1.3, 1.55, 0);
       put(g, fern(0.34, 0x4f8a2e, 5), -1.3, 1.6, 0);
       [[0.1, 1.55, 0.24], [-0.9, 1.75, 0.16], [1.6, 1.6, 0.13], [0.85, 1.35, 0.1]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0xb09a7a : 0x9a8264), o, r, s * 0.25));
@@ -3272,7 +3279,7 @@ const diorama = (function(){
       const g = new THREE.Group();
       g.add(ground('#4a3a28', ['#6a5a40', '#3a2e20', '#8a7a5a'], ['#2a2014', '#a8a08a', '#5e8c30']));
       [[-0.6, 1.55, 0.36], [-0.3, 1.75, 0.24], [2.2, 1.6, 0.18], [1.0, 1.75, 0.16]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0xb8b0a0 : 0xa8a090), o, r, s * 0.25));
-      put(g, palm(1.3, 0x4f8a2e), 0.4, 1.6, 0);
+      put(g, palm(1.3, 0x4f8a2e), 0.3, 1.85, 0).scale.setScalar(0.78);
       const lg = log(1.2, 0.11, 0x5a4330, 0xb08a5a); lg.rotation.y = BACK + 0.9; put(g, lg, -1.3, 1.5, 0.08);
       put(g, moss(0.12, 0x6e9a3a), -1.3, 1.5, 0.16);
       put(g, fern(0.4, 0x5c9a34, 6), 1.7, 1.45, 0);
@@ -5781,7 +5788,7 @@ const arena = (function(){
     return { x0, x1, H, Z };
   }
   function frameCam(dt, insets, snap){
-    const w = innerWidth, h = innerHeight;
+    const w = vpW, h = vpH;   // 快取的視窗大小（每幀讀 innerWidth 會強制重排版面）
     cam.aspect = w / h;
     const portrait = w / h < 0.9;
     const AZ = portrait ? -0.78 : -0.5, EL = portrait ? 0.6 : 0.52;
@@ -5939,10 +5946,11 @@ function smInsets(){
   ['smDockPick', 'smDockFight', 'smVs'].concat(innerHeight > 520 ? ['smEnd'] : []).forEach(id => { const el = $(id); if (vis(el)) bot = Math.min(bot, el.getBoundingClientRect().top); });
   return { top:top + 6, bottom:innerHeight - bot + 6 };
 }
+const smInsetsC = insetMemo(smInsets);
 function sumoFrame(now, dt){
   const k = now < smSlowUntil ? 0.3 : 1;
   smVT += dt * 1000 * k;
-  arena.tick(smVT, dt * k, smInsets(), sumoSnap);
+  arena.tick(smVT, dt * k, smInsetsC(sumoSnap), sumoSnap);
   sumoSnap = false;
   renderMain(arena.sc, arena.cam);
 }
@@ -6541,7 +6549,7 @@ const board = (function(){
   // 視角：yaw 繞著板子轉、tilt 從正上方往下傾斜的角度（0 = 正上方）；拖曳空白處可以轉，看得出甲蟲是立體的
   const view = { yaw:0, tilt:0.85, ty:0, tt:0.85, spin:0 };
   function frame(dt, insets, snap){
-    const w = innerWidth, h = innerHeight;
+    const w = vpW, h = vpH;   // 快取的視窗大小（每幀讀 innerWidth 會強制重排版面）
     cam.aspect = w / h;
     const R = cur ? cur.R : 3.4, avH = Math.max(120, h - insets.top - insets.bottom), avW = w - 16;
     const t = Math.tan(cam.fov * Math.PI / 360);
@@ -6632,7 +6640,7 @@ function pinFrame(now, dt){
     const d = pnV2.subVectors(pnV, pnV2).setY(0); if (d.lengthSq() > 1e-6) d.normalize();
     board.tweezersTo(pnV, d, dt);
   } else board.tweezersTo(null, null, dt);
-  board.frame(dt, pinInsets(), pinSnap);
+  board.frame(dt, pinInsetsC(pinSnap), pinSnap);
   pinSnap = false;
   renderMain(board.sc, board.cam);
 }
@@ -7182,7 +7190,7 @@ const night = (function(){
   function placeMantis(){ if (!mantis || !S.top) return; mantis.position.set(S.x1 + 0.2, S.top * 0.985, S.z + 0.05); mantis.rotation.y = -Math.PI / 2 - 0.5; }
   let camD = 12;
   function frame(dt, insets, snap, t){
-    const w = innerWidth, h = innerHeight;
+    const w = vpW, h = vpH;   // 快取的視窗大小（每幀讀 innerWidth 會強制重排版面）
     cam.aspect = w / h;
     const avH = Math.max(140, h - insets.top - insets.bottom), tn = Math.tan(cam.fov * Math.PI / 360);
     const hh = (S.top || 5.6) * 0.56, hw = S.w * 0.58;
@@ -7214,6 +7222,7 @@ const night = (function(){
 
 /* ── 燈誘頁面 ── */
 const ltEl = $('lt');
+const pinInsetsC = insetMemo(pinInsets);
 let ltG = null, ltSnap = true, ltT = 0, ltTok = 0, ltBeetles = null;   // ltBeetles：[{ i, proto, orig }]
 const ltV = new THREE.Vector3(), ltV2 = new THREE.Vector3();
 function ltInsets(){
@@ -7526,12 +7535,12 @@ function ltFrame(now, dt){
     g.chirp -= dt; if (g.chirp <= 0){ g.chirp = 0.9 + Math.random() * 1.6; for (let k = 0; k < 3; k++) tone(4300 + Math.random() * 200, k * 0.07, 0.04, 'sine', 0.006, 0.05); }
     if (left <= 0) ltFinish();
   }
-  if (g && g.phase === 'pause'){ night.frame(0, ltInsets(), ltSnap, ltT); ltSnap = false; renderMain(night.sc, night.cam); return; }
+  if (g && g.phase === 'pause'){ night.frame(0, ltInsetsC(ltSnap), ltSnap, ltT); ltSnap = false; renderMain(night.sc, night.cam); return; }
   ltBugs.forEach(b => { ltBugFrame(b, dt, ltT); ltShadow(b); });
   ltSep(dt);
   for (let k = ltBugs.length - 1; k >= 0; k--) if (ltBugs[k].dead){ const b = ltBugs[k]; night.sc.remove(b.obj); if (b.sh){ night.sc.remove(b.sh); b.sh.material.dispose(); } ltBugs.splice(k, 1); }
   ltNetFrame(dt);
-  night.frame(dt, ltInsets(), ltSnap, ltT);
+  night.frame(dt, ltInsetsC(ltSnap), ltSnap, ltT);
   ltSnap = false;
   renderMain(night.sc, night.cam);
 }
@@ -7815,7 +7824,7 @@ const nestSc = (function(){
   const view = { yaw:0, el:0.36, ty:0, te:0.36, drag:false };
   let camD = 8;
   function frame(dt, insets, snap, t){
-    const w = innerWidth, h = innerHeight;
+    const w = vpW, h = vpH;   // 快取的視窗大小（每幀讀 innerWidth 會強制重排版面）
     cam.aspect = w / h;
     const avH = Math.max(140, h - insets.top - insets.bottom), avW = Math.max(160, w - insets.right);
     const tn = Math.tan(cam.fov * Math.PI / 360);
@@ -7837,7 +7846,7 @@ const nestSc = (function(){
       const s = slots[sx], hd = s.holder; if (!hd) return;
       const L = s.L, u = hd.userData, half = L / 2;
       hd.scale.setScalar(L);
-      const x0 = -WX + half * 0.9, x1 = WX - half * 0.9, z0 = WZ0 + half * 0.35, z1 = Math.max(z0, WZ1 - half * 0.35);
+      const x0 = -WX + half * 0.9, x1 = WX - half * 0.9, z0 = WZ0 + half * 0.75, z1 = Math.max(z0, WZ1 - half * 0.5);   // 轉向後面時大顎不會戳進苔蘚、樹皮
       const dx = u.tx - u.x, dz = u.tz - u.z, dist = Math.hypot(dx, dz);
       if (dist > 0.04){
         const want = Math.atan2(-dz, dx), da = ((want - u.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -7966,9 +7975,10 @@ function closeNest(fromPop){
   resize();
   if (nestFrom === 'room' && !fromPop) setTimeout(openBreed, 30);
 }
+const ltInsetsC = insetMemo(ltInsets), nestInsetsC = insetMemo(nestInsets);
 function nestFrame(now, dt){
   nestT += dt;
-  nestSc.frame(dt, nestInsets(), nestSnap, nestT);
+  nestSc.frame(dt, nestInsetsC(nestSnap), nestSnap, nestT);
   nestSnap = false;
   renderMain(nestSc.sc, nestSc.cam);
 }
@@ -12507,7 +12517,7 @@ function tickParts(now, dt){
   partsEl.classList.toggle('off', !show);
   if (!show){ if (partOpen) closePart(true); return; }
   if (partsFor !== active || partsEl.dataset.lv !== String(level(active))){ buildParts(); partsEl.dataset.lv = level(active); }
-  const W = window.innerWidth, H = window.innerHeight, mid = _pc.set(current.position.x, current.position.y + current.userData.height / 2, current.position.z);
+  const W = vpW, H = vpH, mid = _pc.set(current.position.x, current.position.y + current.userData.height / 2, current.position.z);
   // 先算每個點的螢幕位置；太靠近的（例如頭很短的種類，大顎和頭疊在一起）互相推開，兩個都點得到
   const ptBtns = [...partsEl.querySelectorAll('.pt')], ptXY = ptBtns.map(b => { _pv.copy(partWorld(b.dataset.k)).project(camera); return [(_pv.x + 1) / 2 * W, (1 - _pv.y) / 2 * H]; });
   const PT_GAP = 38;
