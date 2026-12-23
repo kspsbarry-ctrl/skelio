@@ -3201,8 +3201,8 @@ const diorama = (function(){
     'SAG'(){
       const g = new THREE.Group();
       g.add(ground('#a07a4a', ['#b8905a', '#8a6a3e', '#c8a06a'], ['#6a4a2a', '#d8b888', '#9a7a52']));
-      put(g, palm(2.0, 0x4f8a2e), -0.35, 1.95, 0).scale.setScalar(0.68);
-      put(g, palm(1.3, 0x5a9432), 0.5, 1.95, 0).scale.setScalar(0.72);
+      put(g, palm(2.0, 0x4f8a2e), -0.75, 2.05, 0).scale.setScalar(0.66);   // 巨人柱很長，棕櫚往兩側後方放，免得擋到牠的尾端
+      put(g, palm(1.3, 0x5a9432), 0.85, 2.0, 0).scale.setScalar(0.7);
       put(g, fern(0.42, 0x5a9432, 6), 1.3, 1.55, 0);
       put(g, fern(0.34, 0x4f8a2e, 5), -1.3, 1.6, 0);
       [[0.1, 1.55, 0.24], [-0.9, 1.75, 0.16], [1.6, 1.6, 0.13], [0.85, 1.35, 0.1]].forEach(([o, r, s], k) => put(g, rock(s, k % 2 ? 0xb09a7a : 0x9a8264), o, r, s * 0.25));
@@ -3359,6 +3359,153 @@ const diorama = (function(){
       return g;
     }
   };
+  // ══ 環繞場景：展台上前緣補一圈低矮地被（草叢、小石、落葉），展台外再圍一圈棲地植物 ══
+  // 展台外那圈顏色先混好霧色（看起來在遠一點的地方），鏡頭轉到哪一側，那一側的植物就縮進地面讓開，永遠不會擋住標本
+  const BIOME = { '1000':'rain', '1601':'rain', HXM:'rain', JBF:'rain', BNY:'rain', JWL:'rain', GRB:'rain', SCP:'rain',
+    '0800':'amaz', '1200':'amaz', REX:'amaz', '1500':'bamboo', TLA:'bamboo', TLS:'mont', LLC:'dry', SAG:'sav', '1100':'au', RBB:'au', RGR:'au' };
+  const HZ = new THREE.Color(0xe4e9d0);
+  const hMats = {};
+  const hMat = (c, fog, side) => { const k = c + '|' + fog + '|' + (side ? 1 : 0); if (hMats[k]) return hMats[k];
+    const col = new THREE.Color(c).lerp(HZ, fog).convertSRGBToLinear();
+    return hMats[k] = new THREE.MeshLambertMaterial({ color:col, emissive:HZ.clone().convertSRGBToLinear().multiplyScalar(0.04 + fog * 0.12), side:side ? THREE.DoubleSide : THREE.FrontSide }); };
+  // 一棵植物合併成「每種材質一個網格」：少很多次繪製
+  function bake(g){
+    g.updateMatrixWorld(true);
+    const buckets = new Map(), out = new THREE.Group();
+    g.traverse(o => { if (!o.isMesh) return; const ge = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); ge.deleteAttribute('uv'); if (ge.attributes.normal) ge.deleteAttribute('normal'); ge.applyMatrix4(o.matrixWorld);
+      if (!buckets.has(o.material)) buckets.set(o.material, []); buckets.get(o.material).push(ge); });
+    buckets.forEach((gs, m) => { let n = 0; gs.forEach(x => { n += x.attributes.position.count; });
+      const pos = new Float32Array(n * 3); let k = 0; gs.forEach(x => { pos.set(x.attributes.position.array, k * 3); k += x.attributes.position.count; x.dispose(); });
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.computeVertexNormals();
+      const me = new THREE.Mesh(bg, m); me.userData.keep = true; out.add(me); });
+    return out;
+  }
+  const M = (geo, m, x, y, z, rx, ry, rz, s) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); if (s) o.scale.copy(s); return o; };
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const crownG = jitter(new THREE.IcosahedronGeometry(1, 1), 0.14, 3);
+  // 各種遠一點的植物（h = 高度，f = 霧的濃度）
+  const H = {
+    palm(h, f){ const g = new THREE.Group(), bark = hMat(0x7a6448, f), lf = hMat(0x4f8a2e, f, true), lf2 = hMat(0x63a03a, f, true); let x = 0, y = 0; const n = 6, lean = rnd(-0.06, 0.06);
+      for (let k = 0; k < n; k++){ g.add(M(new THREE.CylinderGeometry(0.06, 0.08, h / n, 6), bark, x, y + h / n / 2, 0, 0, 0, -lean * k)); x += lean * k * h / n; y += h / n * 0.98; }
+      const geo = leafGeo(1.0 + h * 0.08, 0.2, 1.1, true, 18);
+      for (let k = 0; k < 8; k++){ const p = new THREE.Group(); p.position.set(x, y, 0); p.rotation.y = k / 8 * 6.28 + rnd(-0.2, 0.2); p.add(M(geo, k % 2 ? lf : lf2, 0, 0, 0, 1.05 + rnd(-0.2, 0.3))); g.add(p); }
+      return g; },
+    broad(h, f){ const g = new THREE.Group(), c = [0x4f7a34, 0x5f8a3e, 0x6e9a44][Math.floor(rnd(0, 3))];
+      g.add(M(new THREE.CylinderGeometry(0.07, 0.12, h * 0.55, 6), hMat(0x6e5a40, f), 0, h * 0.275));
+      for (let b = 0; b < 4; b++){ const s = h * (0.26 - b * 0.03); g.add(M(crownG, hMat(b % 2 ? c : dk(c, 1.12), f), Math.sin(b * 2.1) * h * 0.16, h * (0.62 + b * 0.1), Math.cos(b * 1.7) * h * 0.13, 0, b, 0, V3(s, s * 0.85, s))); }
+      return g; },
+    conifer(h, f){ const g = new THREE.Group(), c = [0x3e6a3a, 0x4a7840][Math.floor(rnd(0, 2))];
+      g.add(M(new THREE.CylinderGeometry(0.05, 0.08, h * 0.3, 6), hMat(0x5e4a36, f), 0, h * 0.15));
+      for (let b = 0; b < 4; b++){ const r = h * (0.24 - b * 0.045), ht = h * 0.36; g.add(M(jitter(new THREE.ConeGeometry(r, ht, 8, 2), 0.08, b), hMat(b % 2 ? c : dk(c, 1.1), f), 0, h * 0.28 + b * h * 0.18 + ht / 2)); }
+      return g; },
+    bamboo(h, f){ const g = new THREE.Group(), st = hMat(0x7a9a3a, f), lf = hMat(0x6aa83a, f, true), lg = leafGeo(0.34, 0.05, 0.5, false, 6);
+      for (let k = 0; k < 6; k++){ const a = k * 1.1, r = 0.05 + (k % 3) * 0.06, hh = h * rnd(0.7, 1.05), x = Math.cos(a) * r, z = Math.sin(a) * r;
+        g.add(M(new THREE.CylinderGeometry(0.035, 0.04, hh, 6), st, x, hh / 2, z, rnd(-0.05, 0.05), 0, rnd(-0.06, 0.06)));
+        for (let j = 0; j < 7; j++) g.add(M(lg, lf, x, hh - rnd(0, hh * 0.45), z, 1.1 + rnd(-0.3, 0.4), rnd(0, 6.28), 0)); }
+      return g; },
+    treefern(h, f){ const g = new THREE.Group(), lf = hMat(0x4e8a34, f, true), geo = leafGeo(0.9 + h * 0.1, 0.18, 0.9, true, 20);
+      g.add(M(jitter(new THREE.CylinderGeometry(0.08, 0.11, h, 7), 0.1, 2), hMat(0x4a3a2a, f), 0, h / 2));
+      for (let k = 0; k < 9; k++){ const p = new THREE.Group(); p.position.y = h; p.rotation.y = k / 9 * 6.28; p.add(M(geo, lf, 0, 0, 0, 0.95 + rnd(-0.2, 0.25))); g.add(p); }
+      return g; },
+    gum(h, f){ const g = new THREE.Group(); g.add(M(new THREE.CylinderGeometry(0.05, 0.1, h * 0.75, 6), hMat(0xc8bca4, f), 0, h * 0.375, 0, 0, 0, rnd(-0.06, 0.06)));
+      for (let b = 0; b < 3; b++){ const s = h * 0.17; g.add(M(crownG, hMat(0x6a8a5a, f), Math.sin(b * 2.3) * h * 0.18, h * (0.72 + b * 0.08), Math.cos(b * 2.3) * h * 0.14, 0, b, 0, V3(s, s * 0.6, s))); }
+      return g; },
+    acacia(h, f){ const g = new THREE.Group(), bark = hMat(0x6a5038, f);
+      g.add(M(new THREE.CylinderGeometry(0.05, 0.09, h * 0.6, 6), bark, 0, h * 0.3));
+      [-1, 1].forEach(sd => g.add(M(new THREE.CylinderGeometry(0.03, 0.05, h * 0.4, 5), bark, sd * h * 0.1, h * 0.72, 0, 0, 0, -sd * 0.5)));
+      g.add(M(crownG, hMat(0x7a8a3e, f), 0, h * 0.92, 0, 0, 0, 0, V3(h * 0.42, h * 0.1, h * 0.36)));
+      return g; },
+    bush(h, f, c){ const g = new THREE.Group(); c = c || 0x5a8a3a;
+      for (let b = 0; b < 4; b++){ const s = h * rnd(0.45, 0.65); g.add(M(crownG, hMat(b % 2 ? c : dk(c, 1.12), f), Math.cos(b * 1.6) * h * 0.4, s * 0.6, Math.sin(b * 1.6) * h * 0.4, 0, b, 0, V3(s, s * 0.8, s))); }
+      return g; },
+    bigleaf(h, f){ const g = new THREE.Group(), geo = leafGeo(h, h * 0.28, 0.6, false, 12), lf = hMat(0x4f9a34, f, true), lf2 = hMat(0x5aa83c, f, true);
+      for (let k = 0; k < 6; k++){ const p = new THREE.Group(); p.rotation.y = k / 6 * 6.28 + rnd(-0.3, 0.3); p.add(M(geo, k % 2 ? lf : lf2, 0, 0, 0, 0.5 + rnd(-0.15, 0.3))); g.add(p); }
+      return g; },
+    grass(h, f, c){ const g = new THREE.Group(), lf = hMat(c || 0x8a9a4a, f, true), geo = leafGeo(h, 0.035, 0.6, false, 5);
+      for (let k = 0; k < 12; k++){ const p = new THREE.Group(); p.rotation.y = rnd(0, 6.28); p.position.set(rnd(-0.15, 0.15), 0, rnd(-0.15, 0.15)); p.add(M(geo, lf, 0, 0, 0, rnd(0.15, 0.6))); g.add(p); }
+      return g; },
+    rock(h, f, c){ return M(jitter(new THREE.IcosahedronGeometry(1, 1), 0.18, rnd(0, 9)), hMat(c || 0x8a8478, f), 0, h * 0.3, 0, 0, rnd(0, 6), 0, V3(h * 1.3, h * 0.8, h)); }
+  };
+  // 每種棲地：外圈（近排、遠排）各放什麼、地面顏色、展台前緣的地被顏色
+  const HAB = {
+    rain:  { tall:['palm', 'broad', 'palm', 'bigleaf'], low:['bigleaf', 'bush', 'grass'], th:[2.4, 3.8], gnd:['#4a5a2a', '#5a6a32', '#3a4a22'], cover:0x5a9a34, peb:0x8a8478, leaf:[0x8a6a3a, 0x6b4a2a, 0x7a8a3a] },
+    amaz:  { tall:['palm', 'broad', 'broad', 'bigleaf'], low:['bigleaf', 'bush', 'rock'], th:[2.6, 4.0], gnd:['#5a4a2c', '#6a5a36', '#4a5a2a'], cover:0x5a9432, peb:0x7a7268, leaf:[0x8a5a2a, 0x6b3f1e, 0x9a7a3a] },
+    bamboo:{ tall:['bamboo', 'bamboo', 'broad'], low:['grass', 'bush', 'rock'], th:[2.6, 3.6], gnd:['#5a6a34', '#6a7a3c', '#4a5a2c'], cover:0x6aa83a, peb:0x8a8a7a, leaf:[0xa8a04a, 0x8a7a3a, 0x6a7a2a] },
+    mont:  { tall:['conifer', 'conifer', 'broad'], low:['grass', 'rock', 'bush'], th:[2.6, 4.2], gnd:['#4a5a34', '#5a6a3c', '#3e4a2c'], cover:0x5a8a3a, peb:0x9a968a, leaf:[0x7a5a2a, 0x5a4a2a, 0x8a6a3a] },
+    dry:   { tall:['acacia', 'acacia', 'bush'], low:['grass', 'rock', 'grass'], th:[1.8, 2.8], gnd:['#a08a5a', '#b89a64', '#8a7448'], cover:0xa8a05a, peb:0xb09a7a, leaf:[0xb8a060, 0x9a8048] },
+    sav:   { tall:['palm', 'acacia', 'bush'], low:['grass', 'rock', 'grass'], th:[2.2, 3.4], gnd:['#9a8050', '#a8905a', '#7a6a42'], cover:0x9aa050, peb:0xa8927a, leaf:[0xa89050, 0x8a7040] },
+    au:    { tall:['treefern', 'gum', 'treefern', 'broad'], low:['bigleaf', 'bush', 'grass'], th:[2.4, 4.0], gnd:['#4a4a2a', '#5a5a32', '#3a3e22'], cover:0x5a9434, peb:0x7a7a70, leaf:[0x8a6a3a, 0x6a4a2a, 0x9a8a4a] }
+  };
+  const habCache = {};
+  // 一個不規則、邊緣淡出的地面貼圖（樹樁周圍的棲地地面）
+  function habGround(cols){
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    for (let k = 0; k < 90; k++){ const a = Math.random() * 6.28, r = Math.pow(Math.random(), 0.6) * 110; g.fillStyle = cols[k % cols.length]; g.globalAlpha = 0.35;
+      g.beginPath(); g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, rnd(16, 40), rnd(12, 30), rnd(0, 3), 0, 6.28); g.fill(); }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in';
+    const rg = g.createRadialGradient(128, 128, 40, 128, 128, 126); rg.addColorStop(0, 'rgba(0,0,0,0.85)'); rg.addColorStop(0.6, 'rgba(0,0,0,0.6)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false, toneMapped:false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = GROUND_Y - 0.02; m.renderOrder = -7; return m;
+  }
+  function buildHab(code){
+    const b = HAB[BIOME[code]]; if (!b) return null;
+    const g = new THREE.Group(); g.add(habGround(b.gnd));
+    const items = [];
+    const add = (kind, h, f, a, r) => { const o = bake(H[kind](h, f)); o.position.set(Math.cos(a) * r, GROUND_Y, Math.sin(a) * r); o.rotation.y = rnd(0, 6.28);
+      o.userData.dir = V3(Math.cos(a), 0, Math.sin(a)); o.userData.k = 1; g.add(o); items.push(o); };
+    // 近排：矮的植物、石頭（貼著樹樁外面）；中排：高的樹；遠排：再高一點、霧更濃
+    const N1 = 16, N2 = 13, N3 = 11;
+    for (let k = 0; k < N1; k++){ const a = k / N1 * 6.28 + rnd(-0.12, 0.12); add(b.low[k % b.low.length], rnd(0.35, 0.65), 0.12, a, rnd(3.1, 3.6)); }
+    for (let k = 0; k < N2; k++){ const a = (k + 0.5) / N2 * 6.28 + rnd(-0.1, 0.1); add(b.tall[k % b.tall.length], rnd(b.th[0], b.th[1]) * 0.85 * (b.tall[k % b.tall.length] === 'bigleaf' ? 0.4 : 1), 0.28, a, rnd(4.3, 5.1)); }
+    for (let k = 0; k < N3; k++){ const a = k / N3 * 6.28 + rnd(-0.15, 0.15); add(b.tall[(k + 1) % b.tall.length], rnd(b.th[0], b.th[1]) * 1.1 * (b.tall[(k + 1) % b.tall.length] === 'bigleaf' ? 0.45 : 1), 0.5, a, rnd(6.0, 7.2)); }
+    g.userData.items = items; g.userData.b = b;
+    return g;
+  }
+  // 展台前緣（鏡頭這一側）和兩側補一圈低矮地被：草叢、小石頭、落葉。都很矮，不會擋到標本
+  function frontRing(g, code){
+    const b = HAB[BIOME[code]]; if (!b || g.userData.ring) return; g.userData.ring = 1;
+    const grp = new THREE.Group(); grp.userData.keep = true;
+    const blade = leafGeo(0.2, 0.025, 0.5, false, 5), bm = leafMat(b.cover), bm2 = leafMat(dk(b.cover, 1.15));
+    const pebG = jitter(new THREE.IcosahedronGeometry(1, 1), 0.2, 4), pm = mat(b.peb), pm2 = mat(dk(b.peb, 0.85));
+    const spots = [];
+    for (let k = 0; k < 26; k++){
+      const off = Math.PI + (k / 25 - 0.5) * 4.2 + rnd(-0.06, 0.06);   // 以鏡頭方向為中心，往兩側展開約 240°
+      let r = rnd(1.3, 1.75); const [x0, z0] = at(off, 1);
+      let x = x0 * r, z = z0 * r; let n = 0; while (slabFrac(x, z) > 0.9 && n++ < 30){ r *= 0.97; x = x0 * r; z = z0 * r; }
+      spots.push([x, z, k]);
+    }
+    spots.forEach(([x, z, k]) => {
+      const kind = k % 3;
+      if (kind === 0){ const t = new THREE.Group(); for (let j = 0; j < 7; j++){ const p = new THREE.Group(); p.rotation.y = rnd(0, 6.28); p.position.set(rnd(-0.04, 0.04), 0, rnd(-0.04, 0.04)); const s = rnd(0.6, 1.1); p.add(M(blade, j % 2 ? bm : bm2, 0, 0, 0, rnd(0.2, 0.7), 0, 0, V3(s, s, s))); t.add(p); }
+        t.position.set(x, 0.005, z); grp.add(swayIt(t, 0.05, rnd(1.2, 2))); }
+      else if (kind === 1){ for (let j = 0; j < 2; j++){ const s = rnd(0.03, 0.06); grp.add(M(pebG, j ? pm2 : pm, x + rnd(-0.06, 0.06), s * 0.35, z + rnd(-0.06, 0.06), 0, rnd(0, 6), 0, V3(s * 1.3, s * 0.7, s))); } }
+      else { const lg = litter(4, b.leaf, () => [x + rnd(-0.08, 0.08), 0.008 + rnd(0, 0.01), z + rnd(-0.08, 0.08)]); lg.userData.keep = true; grp.add(lg); }
+    });
+    grp.traverse(o => { if (o.isMesh) o.userData.keep = true; });
+    g.add(grp);
+  }
+  let hab = null, habGrow = 1, habAt = 0;
+  const _hc = new THREE.Vector3();
+  function setHab(code){
+    const next = code && BIOME[code] ? (habCache[code] || (habCache[code] = buildHab(code))) : null;
+    if (next === hab) return;
+    if (hab) scene.remove(hab);
+    hab = next; if (hab){ scene.add(hab); habGrow = reduce ? 1 : 0; habAt = performance.now(); }
+  }
+  // 每幀：鏡頭那一側的植物縮進地面，背面和兩側的長出來
+  function tickHab(now){
+    if (!hab) return;
+    if (habGrow < 1) habGrow = Math.min(1, (now - habAt) / 900);
+    const e = 1 - Math.pow(1 - habGrow, 3);
+    _hc.copy(camera.position).setY(0); const cl = _hc.length() || 1; _hc.multiplyScalar(1 / cl);
+    hab.userData.items.forEach(o => {
+      const d = o.userData.dir.dot(_hc), want = d > -0.05 ? 0 : d > -0.3 ? (-0.05 - d) / 0.25 : 1;   // 只留在標本後半圈（跟著鏡頭轉）
+      o.userData.k += (want - o.userData.k) * 0.1;
+      const s = Math.max(0.001, o.userData.k * e); o.scale.set(s, s, s); o.visible = s > 0.02;
+    });
+  }
   const cache = {};
   let cur = null, grow = 1, growAt = 0, fadeK = 0;
   const fp = new THREE.Vector3(), fc = new THREE.Vector3();
@@ -3371,7 +3518,7 @@ const diorama = (function(){
       if (!o.userData.fadeMat){ o.userData.fadeMat = true; o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; }); }
       o.getWorldPosition(fp); fp.y = 0;
       const front = fp.lengthSq() > 0.01 ? Math.max(0, fp.normalize().dot(fc)) : 0;   // 1 = 正擋在鏡頭和標本之間
-      const block = front > 0.55 ? Math.min(1, (front - 0.55) / 0.3) * 0.55 : 0;   // 平常：正擋在甲蟲前面的也半透明，不會遮住標本
+      const block = front > 0.4 ? Math.min(1, (front - 0.4) / 0.3) * 0.85 : 0;   // 平常：正擋在甲蟲前面的也半透明，不會遮住標本
       const a = 1 - Math.max(block, fadeK * (0.55 + 0.4 * front));
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
         m.opacity = m.userData.op0 * a; m.transparent = a < 0.999 || m.userData.tr0; m.depthWrite = a > 0.97;
@@ -3390,13 +3537,15 @@ const diorama = (function(){
     let next = null;
     // 造景出錯也不能擋住標本：失敗就退回只有年輪木片
     if (code && !BUILD[code]){ const bc = decorBorrow(code); if (bc) BUILD[code] = BUILD[bc]; }   // 新種先借用相近的造景
-    if (code && BUILD[code]){ try { next = cache[code] || (cache[code] = BUILD[code]()); if (!next.userData.fit){ next.userData.fit = 1; fitAll(next); } } catch (e){ console.warn('造景建立失敗', code, e); BUILD[code] = null; } }
+    if (code && BUILD[code]){ try { next = cache[code] || (cache[code] = BUILD[code]()); if (!next.userData.fit){ next.userData.fit = 1; fitAll(next); } frontRing(next, code); } catch (e){ console.warn('造景建立失敗', code, e); BUILD[code] = null; } }
+    try { setHab(code); } catch (e){ console.warn('棲地建立失敗', code, e); }
     if (next === cur) return;
     if (cur) root.remove(cur);
     cur = next;
     if (cur){ root.add(cur); grow = reduce ? 1 : 0; growAt = performance.now(); }
   }
   function tick(now){
+    tickHab(now);
     if (!cur) return;
     // 造景黏在展台上，跟標本一起轉；鏡頭放大時慢慢變透明（擋在鏡頭前面的淡得最多），縮小回來就恢復
     root.rotation.y = 0;
@@ -3409,7 +3558,7 @@ const diorama = (function(){
   function prep(code){
     if (code && !BUILD[code]){ const bc = decorBorrow(code); if (bc) BUILD[code] = BUILD[bc]; }
     if (!code || !BUILD[code]) return null;
-    try { const g = cache[code] || (cache[code] = BUILD[code]()); if (!g.userData.fit){ g.userData.fit = 1; fitAll(g); } return g; } catch (e){ return null; }
+    try { const g = cache[code] || (cache[code] = BUILD[code]()); if (!g.userData.fit){ g.userData.fit = 1; fitAll(g); } frontRing(g, code); if (BIOME[code] && !habCache[code]) habCache[code] = buildHab(code); return g; } catch (e){ return null; }
   }
   return { set, tick, prep, has:code => !!BUILD[code] };
 })();
