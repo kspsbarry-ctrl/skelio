@@ -126,7 +126,7 @@ const SERIES = [
   { id:'stag',  name:'鍬形蟲系列', codes:['1000', 'JBF', '1601', 'HXM', '1100', 'RBB', 'RGR'], reward:250, was:4 },
   { id:'rhino', name:'兜蟲系列',   codes:['BNY', '0800', '1500', 'REX', 'SAG'],  reward:250 },
   { id:'odd',   name:'奇珍異蟲',   codes:['LLC', '1200', 'SCP', 'JWL', 'GRB'], reward:200 },
-  { id:'tw',    name:'台灣特有種', codes:['TLA', 'TLS', 'TDG'], reward:300 }
+  { id:'tw',    name:'台灣特有種', codes:['TLA', 'TLS'], reward:300 }
 ];
 /* ── 每日任務：每天換新，完成自動發孢子；全部完成再送寶箱 ── */
 const TASKS = [
@@ -168,6 +168,18 @@ try {
   if (raw && typeof raw === 'object') save = Object.assign(freshSave(), raw);
   if (save.breed && !save.breed.boxes){ save.breed.boxes = [save.breed.box || null, null, null]; delete save.breed.box; }
 } catch (e){}
+// 下架的種類（台灣大鍬形蟲 TDG）：從存檔拿掉，收過的每一張退 60 孢子；飼育中、卵、成蟲卡也一起清掉，免得找不到資料出錯
+const RETIRED = { TDG:60 };
+try { for (const c in RETIRED){
+  const n = save.owned[c] || 0; if (n) save.spores = (save.spores || 0) + n * RETIRED[c];
+  ['owned', 'seen', 'shiny', 'shinyOff', 'shinyT', 'shinyPick', 'big'].forEach(k => { if (save[k]) delete save[k][c]; });
+  const B = save.breed; if (B){
+    if (B.raised) B.raised = B.raised.filter(r => r && r.code !== c);
+    if (B.eggs) B.eggs = B.eggs.filter(e => e && e.code !== c);
+    if (B.boxes) B.boxes = B.boxes.map(x => x && x.code === c ? null : x);
+    if (B.best) delete B.best[c];
+  }
+} } catch (e){}
 // saveLocked：匯入備份後要重新整理，這段時間不能再寫入舊存檔（否則切到背景時會把剛匯入的蓋掉）
 let saveLocked = false;
 function persist(){ if (saveLocked) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e){} autoBk(); }
@@ -1594,8 +1606,10 @@ function ensureBrotli(){
   }
   return window.skelioBrotli;
 }
+// 個別換過的模型：網址多加一段版本，只有這幾隻要重新下載（離線快取是照網址存的）
+const MODEL_V = { '台灣長臂金龜.glb':'t2', '台灣深山鍬形蟲.glb':'t2' };
 function loadPlain(file){
-  return fetchBuffer(MODEL_BASE + encodeURIComponent(file) + '?v=4').then(b => parseBuffer(b, file));
+  return fetchBuffer(MODEL_BASE + encodeURIComponent(file) + '?v=4' + (MODEL_V[file] || '')).then(b => parseBuffer(b, file));
 }
 function loadLod(file){
   return fetchBuffer(MODEL_BASE + encodeURIComponent(file.replace(/\.glb$/i, '.lod.glb')) + '?v=6').then(b => parseBuffer(b, file));
@@ -1618,11 +1632,11 @@ function loadGzip(file){
 // 像素模式在手機上只有一百多顆像素寬，看不出差別。沒有手機版或載入失敗，就照原本的方式載
 const LEAN_MODELS = matchMedia('(pointer:coarse)').matches || !!(navigator.connection && navigator.connection.saveData);
 function loadLite(file){
-  return fetchBuffer(MODEL_BASE + encodeURIComponent(file.replace(/\.glb$/i, '.m.glb')) + '?v=2').then(b => parseBuffer(b, file));
+  return fetchBuffer(MODEL_BASE + encodeURIComponent(file.replace(/\.glb$/i, '.m.glb')) + '?v=2' + (MODEL_V[file] || '')).then(b => parseBuffer(b, file));
 }
 // 低面數版（約 9 千面，燈誘這種同時很多隻在畫面上的地方用）：models/名字.lo.glb，沒有就退回一般版本
 function loadLow(spec){
-  return fetchBuffer(MODEL_BASE + encodeURIComponent(spec.model.replace(/\.glb$/i, '.lo.glb')) + '?v=1').then(b => parseBuffer(b, spec.model)).catch(() => loadModel(spec).then(e => e.group));
+  return fetchBuffer(MODEL_BASE + encodeURIComponent(spec.model.replace(/\.glb$/i, '.lo.glb')) + '?v=1' + (MODEL_V[spec.model] || '')).then(b => parseBuffer(b, spec.model)).catch(() => loadModel(spec).then(e => e.group));
 }
 // 預先下載：開網頁 25 秒後、網路不錯又沒開省流量時，在背景把收藏過的手機版模型抓一份（存進離線快取），之後切換標本不用等
 setTimeout(() => {
@@ -1631,7 +1645,7 @@ setTimeout(() => {
   const list = specimens.filter((sp, i) => sp.model && owned(i) && i !== active).slice(0, 6);
   let k = 0;
   const next = () => { if (k >= list.length || document.hidden) return; const f = list[k++].model;
-    fetch(MODEL_BASE + encodeURIComponent(f.replace(/\.glb$/i, '.m.glb')) + '?v=2', { priority:'low' }).catch(() => {}).then(() => setTimeout(next, 1500)); };
+    fetch(MODEL_BASE + encodeURIComponent(f.replace(/\.glb$/i, '.m.glb')) + '?v=2' + (MODEL_V[f] || ''), { priority:'low' }).catch(() => {}).then(() => setTimeout(next, 1500)); };
   (window.requestIdleCallback || (f => setTimeout(f, 200)))(next);
 }, 25000);
 function loadModel(spec){
@@ -2205,12 +2219,11 @@ const SEXDIFF = {
   'SAG':'♂ 頭角長，前胸有凹陷；♀ 頭角很短。',
   'SCP':'公的螯比較細長、腹面的櫛狀器比較大；母的身體比較寬胖。',
   'TLA':'♂ 前腳非常長、內側有鋸齒，可以比身體還長；♀ 前腳短很多，體型也比較小。',
-  'TLS':'♂ 大顎長而彎、頭後方有明顯的耳狀突起；♀ 大顎很短、沒有耳狀突起，體型小一圈。',
-  'TDG':'♂ 大顎粗壯、內側有一顆大內齒；♀ 大顎短小，翅鞘上有一條條縱溝。'
+  'TLS':'♂ 大顎長而彎、頭後方有明顯的耳狀突起；♀ 大顎很短、沒有耳狀突起，體型小一圈。'
 };
 // 分布：經度、緯度（一隻可以有好幾個點）
 const ORIGIN_PT = { '1000':[[121,-8.6]], '1601':[[118.7,9.8]], HXM:[[101,0]], JBF:[[101,0]], BNY:[[114,1]], LLC:[[20,2],[45,18]], '0800':[[-74,-5]], '1500':[[93.5,22]], '1200':[[-53,4]],
-  '1100':[[145,-17]], RBB:[[145,-17]], RGR:[[145,-17]], JWL:[[80,20],[100,15],[122,12]], REX:[[-65,5]], SAG:[[15,0]], SCP:[[-5,7]], TLA:[[121,24]], TLS:[[121,23.5]], TDG:[[121,23.8]] };
+  '1100':[[145,-17]], RBB:[[145,-17]], RGR:[[145,-17]], JWL:[[80,20],[100,15],[122,12]], REX:[[-65,5]], SAG:[[15,0]], SCP:[[-5,7]], TLA:[[121,24]], TLS:[[121,23.5]] };
 // 40×18 的小世界地圖（每格 9 度，從北緯 81 度到南緯 81 度）
 const WORLD = [
   '      ##### #####   ##   ##########     ',
@@ -2395,8 +2408,7 @@ const ICON_BY_CODE = {
   'SAG':'42',   // 巨人柱（Oryctes gigas）：渾圓厚實的身體
   'SCP':'24',   // 帝王蠍：一對大螯
   'TLA':'55',   // 台灣長臂金龜：一對超長的前腳
-  'TLS':'19',   // 台灣深山鍬形蟲：耳狀突起和彎大顎
-  'TDG':'17'    // 台灣大鍬形蟲：粗壯的大顎
+  'TLS':'19'    // 台灣深山鍬形蟲：耳狀突起和彎大顎
 };
 const SPARE_ICONS = ['28', '49', '51', '17', '50'];
 const iconOf = (spec, i) => ICON_BY_CODE[spec.code] || SPARE_ICONS[i % SPARE_ICONS.length];
@@ -3361,7 +3373,7 @@ const diorama = (function(){
   }
   // 47. 沒有專屬造景的種類：照產地借用同一個地區的造景（吉丁蟲來自東南亞 → 菲律賓的造景）
   function decorBorrow(code){
-    const fix = { RGR:'1100', JWL:'1601', GRB:'1200', TLA:'1500', TLS:'JBF', TDG:'1601' }; if (fix[code] && BUILD[fix[code]]) return fix[code];
+    const fix = { RGR:'1100', JWL:'1601', GRB:'1200', TLA:'1500', TLS:'JBF' }; if (fix[code] && BUILD[fix[code]]) return fix[code];
     const sp = specimens.find(x => x.code === code); if (!sp || !sp.origin) return null;
     const reg = o => { o = o || ''; return /澳洲/.test(o) ? 'au' : /印尼|菲律賓|婆羅洲|東南亞|緬甸|馬來|泰國/.test(o) ? 'sea' : /非洲|阿拉伯/.test(o) ? 'af' : /秘魯|南美|圭亞那|巴西|亞馬遜/.test(o) ? 'sa' : ''; };
     const r = reg(sp.origin); if (!r) return null;
@@ -7745,10 +7757,10 @@ const nestSc = (function(){
   // ♀ 的模型：用各品種真正母蟲的照片（iNaturalist、倫敦自然史博物館，CC 授權）交給 Tripo AI 做成 3D。
   // 找不到可靠母蟲照片的品種（巴拉望、蘇門答臘巨扁、兔子、傑森暴龍、巨人柱）用 Tripo 依母蟲外形特徵的文字描述生成；
   // 吉丁蟲公母外觀幾乎一樣（母的比較大），沿用原本的模型
-  const FEM = { '1000':'1000', '1601':'1601', JBF:'JBF', HXM:'HXM', '0800':'0800', '1500':'1500', REX:'REX', SAG:'SAG', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR', TLS:'TLS', TDG:'TDG' };
-  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "", "JBF": "", "HXM": "John P · CC BY-NC", "0800": "Bill Crins · CC BY-NC", "1500": "", "REX": "", "SAG": "", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Carol Deane · CC BY-NC", "TLS": "助手君 · CC BY-NC", "TDG": "hrhrll56 · CC BY-NC"};
+  const FEM = { '1000':'1000', '1601':'1601', JBF:'JBF', HXM:'HXM', '0800':'0800', '1500':'1500', REX:'REX', SAG:'SAG', BNY:'BNY', LLC:'LLC', '1200':'1200', '1100':'1100', RBB:'RBB', RGR:'RGR', TLS:'TLS' };
+  const FEM_CREDIT = {"1000": "commoncarp · CC BY-NC", "1601": "", "JBF": "", "HXM": "John P · CC BY-NC", "0800": "Bill Crins · CC BY-NC", "1500": "", "REX": "", "SAG": "", "BNY": "Joss Carr · CC BY", "LLC": "riana60 · CC BY-NC", "1200": "The Trustees of the Natural History Museum, London · CC BY", "1100": "Kym Dragonfly · CC BY-NC", "RBB": "Kai Squires · CC BY", "RGR": "Carol Deane · CC BY-NC", "TLS": "助手君 · CC BY-NC"};
   const FEM_RY = {};   // 各模型的頭朝向（弧度，讓頭轉到 +X）
-  const FEM_MAT = { '1200':{ c:1, m:0.2, r:0.38 }, '1100':{ c:0.85, m:0.5, r:0.32 }, HXM:{ c:1, m:0.35, r:0.28 }, '0800':{ c:1, m:0.15, r:0.6 }, '1500':{ c:1, m:0.25, r:0.32 }, REX:{ c:1, m:0.3, r:0.32 }, SAG:{ c:1, m:0.3, r:0.34 }, '1601':{ c:1, m:0.35, r:0.3 }, JBF:{ c:1, m:0.3, r:0.36 }, RBB:{ c:1, m:0.55, r:0.3 }, RGR:{ c:0.95, m:0.5, r:0.32 }, TLS:{ c:0.62, m:0.35, r:0.3 }, TDG:{ c:0.72, m:0.4, r:0.3 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
+  const FEM_MAT = { '1200':{ c:1, m:0.2, r:0.38 }, '1100':{ c:0.85, m:0.5, r:0.32 }, HXM:{ c:1, m:0.35, r:0.28 }, '0800':{ c:1, m:0.15, r:0.6 }, '1500':{ c:1, m:0.25, r:0.32 }, REX:{ c:1, m:0.3, r:0.32 }, SAG:{ c:1, m:0.3, r:0.34 }, '1601':{ c:1, m:0.35, r:0.3 }, JBF:{ c:1, m:0.3, r:0.36 }, RBB:{ c:1, m:0.55, r:0.3 }, RGR:{ c:0.95, m:0.5, r:0.32 }, TLS:{ c:0.62, m:0.35, r:0.3 } };   // 照片上的金屬光澤被拍成淡色：調暗、加金屬感
   // 手機（或已經降畫質）用 512 貼圖的版本：檔案小一半、顯示記憶體少四分之三
   const FEM_SMALL = lowPerf || window.matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 700;
   function loadFemale(code){
@@ -8768,7 +8780,7 @@ const BREED_BY_CODE = {
   '1200':{ no:'泰坦天牛的幼蟲至今沒有在野外被找到過，沒有人知道牠怎麼長大，所以無法飼育。' },
   'SCP':{ no:'帝王蠍不是昆蟲，沒有蛹期：小蠍子出生後趴在媽媽背上，之後靠一次次蛻皮長大。' },
   'TLA':{ no:'台灣長臂金龜是保育類，不能任意採集、飼養，所以這裡只收藏標本。' },
-  'TLS':{ min:42, max:82, f:[30, 42] }, 'TDG':{ min:40, max:80, f:[33, 50] }
+  'TLS':{ min:42, max:82, f:[30, 42] }
 };
 // 遊戲裡的成長時間：下面 STAGES 寫的是原本設計的小時數，實際除以 BREED_SPEED。
 // 目標是 15 分鐘內能體驗完整個遊戲：完全不管（木屑吃完、溫度飄走）從卵到出土約 11 分鐘；
@@ -12314,7 +12326,7 @@ let bkNagEl = null, bkNagTry = 0;
 function hideBkNag(){ if (bkNagEl){ bkNagEl.classList.remove('on'); const el = bkNagEl; bkNagEl = null; setTimeout(() => el.remove(), 400); } }
 /* 更新內容：老玩家打開時說一次這次多了什麼（新玩家不用看，直接記成看過） */
 const NEWS_VER = '20261216a';
-const NEWS = ['新系列<b>台灣特有種</b>：台灣長臂金龜、台灣深山鍬形蟲、台灣大鍬形蟲，開箱就有機會抽到', '圖鑑等級 3 以上可以看<b>公母怎麼分、實際大小、分布地圖</b>', '飼育卡可以<b>依性別篩選</b>，最多 3 張<b>並排比較</b>', '設定裡新增<b>深色模式</b>；「存檔備份」可以<b>下載備份檔</b>，每天也會自動留一份'];
+const NEWS = ['新系列<b>台灣特有種</b>：台灣長臂金龜、台灣深山鍬形蟲，開箱就有機會抽到', '圖鑑等級 3 以上可以看<b>公母怎麼分、實際大小、分布地圖</b>', '飼育卡可以<b>依性別篩選</b>，最多 3 張<b>並排比較</b>', '設定裡新增<b>深色模式</b>；「存檔備份」可以<b>下載備份檔</b>，每天也會自動留一份'];
 let newsTry = 0;
 function maybeNews(){
   if (save.newsSeen === NEWS_VER) return;
