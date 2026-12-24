@@ -862,7 +862,7 @@ const PROP_ALL = ['ped2','leaves','rocks','shrooms','acorns','branch','diglog','
 // 飼育室的裝備模型不擋開場：首頁載好之後，閒下來再慢慢下載（進飼育室時多半已經好了）
 const PROP_LATER = ['g_books','g_radio','g_lens','g_mist','g_hygro','g_plants','g_feed'];
 // 開場只等首頁看得到的（展台、四周小東西、背景樹、展台造景）；開箱、相撲、飼育室、探險插圖用的等開場收起後再下載，開場快將近一半
-const PROP_HOME = ['ped2','leaves','rocks','shrooms','acorns','branch','tree_a','tree_b','fern','fernstump','arenalog','rock1','palm','bamboo','bracket','rosette'];
+const PROP_HOME = ['ped2','leaves','rocks','shrooms','acorns','branch','tree_a','tree_b','fern','fernstump','arenalog','rock1','palm','bamboo','bracket','rosette','lt_grass'];
 const propLoad = { done:0, total:PROP_HOME.length, ready:false };
 setTimeout(() => { Promise.all(PROP_HOME.map(n => loadProp(n).catch(() => {}).then(() => { propLoad.done++; }))).then(() => { propLoad.ready = true; propsHomeOpen();
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
@@ -3437,6 +3437,26 @@ const diorama = (function(){
     au:    { tall:['treefern', 'gum', 'treefern', 'broad'], low:['bigleaf', 'bush', 'grass'], th:[2.4, 4.0], gnd:['#4a4a2a', '#5a5a32', '#3a3e22'], cover:0x5a9434, peb:0x7a7a70, leaf:[0x8a6a3a, 0x6a4a2a, 0x9a8a4a] }
   };
   const habCache = {};
+  // 換成 Tripo AI 的模型（沒有模型的種類，或還沒載好時，先用上面程式拼的低多邊形）
+  const HAB_PROP = { palm:['palm'], bamboo:['bamboo'], broad:['tree_a', 'tree_b'], grass:['lt_grass'], bigleaf:['hb_alocasia', 'rosette'], bush:['fern'], rock:['rock1'],
+    conifer:['hb_conifer'], acacia:['hb_acacia'], treefern:['hb_treefern'], gum:['hb_gum'] };
+  const hpMats = {};
+  function habSwap(o, kind, fog, seq){
+    const L = HAB_PROP[kind]; if (!L) return;
+    const name = L[seq % L.length];
+    loadProp(name).then(m => {
+      const b0 = new THREE.Box3().setFromObject(o), s0 = b0.getSize(new THREE.Vector3());
+      const b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3());
+      const k = Math.min(s0.y / sz.y, 1.4 * Math.max(s0.x, s0.z) / Math.max(sz.x, sz.z));
+      m.scale.multiplyScalar(k); const c = b.getCenter(new THREE.Vector3()).multiplyScalar(k);
+      m.position.set(-c.x, -b.min.y * k, -c.z); m.rotation.y = rnd(0, 6.28);
+      m.traverse(x => { if (!x.isMesh) return; x.userData.keep = true;
+        const key = name + '|' + fog; if (!hpMats[key]){ const mm = x.material.clone(); mm.color.lerp(HZ, fog * 0.55); mm.emissive = HZ.clone().convertSRGBToLinear().multiplyScalar(fog * 0.4); if (mm.emissiveMap !== undefined) mm.emissiveMap = null; hpMats[key] = mm; }
+        x.material = hpMats[key]; });
+      const keep = o.children.slice(); keep.forEach(x => { o.remove(x); x.geometry && x.geometry.dispose(); });
+      o.add(m);
+    }).catch(() => {});
+  }
   // 一個不規則、邊緣淡出的地面貼圖（樹樁周圍的棲地地面）
   function habGround(cols){
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -3453,8 +3473,9 @@ const diorama = (function(){
     const b = HAB[BIOME[code]]; if (!b) return null;
     const g = new THREE.Group(); g.add(habGround(b.gnd));
     const items = [];
+    let seq = 0;
     const add = (kind, h, f, a, r) => { const o = bake(H[kind](h, f)); o.position.set(Math.cos(a) * r, GROUND_Y, Math.sin(a) * r); o.rotation.y = rnd(0, 6.28);
-      o.userData.dir = V3(Math.cos(a), 0, Math.sin(a)); o.userData.k = 1; g.add(o); items.push(o); };
+      o.userData.dir = V3(Math.cos(a), 0, Math.sin(a)); o.userData.k = 1; g.add(o); items.push(o); habSwap(o, kind, f, seq++); };
     // 近排：矮的植物、石頭（貼著樹樁外面）；中排：高的樹；遠排：再高一點、霧更濃
     const N1 = 16, N2 = 13, N3 = 11;
     for (let k = 0; k < N1; k++){ const a = k / N1 * 6.28 + rnd(-0.12, 0.12); add(b.low[k % b.low.length], rnd(0.35, 0.65), 0.12, a, rnd(3.1, 3.6)); }
