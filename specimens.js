@@ -223,20 +223,6 @@ window.SKELIO.specimens = [
     origin: '台灣 中北部山區',
     summary: '台灣特有種，公蟲的前腳長得驚人、帶一排鋸齒，黑色翅鞘散布黃褐色斑點。屬於保育類，野外看到只能拍照。',
     cameraWaypoint: { yaw: 0.6, pitch: 0.32, radiusRatio: 0.9, heightOffset: 0.0 }
-  },
-  {
-    code: 'TLS',
-    credit: 'luc-125 · CC BY-NC · iNaturalist #303368381',
-    no: '3002',
-    name: '台灣深山鍬形蟲',
-    short: '深山鍬形',
-    latin: 'Lucanus formosanus',
-    model: '台灣深山鍬形蟲.glb',
-    rarity: 'SR',
-    size: '78 mm',
-    origin: '台灣 中高海拔山區',
-    summary: '台灣特有種，紅褐色的身體、頭後方有一對耳狀突起，大型公蟲的大顎長而彎，夏天的山區夜晚會飛向燈光。',
-    cameraWaypoint: { yaw: 0.3, pitch: 0.3, radiusRatio: 0.92, heightOffset: 0.05 }
   }
 ].filter(spec => spec && typeof spec.model === 'string' && spec.model && !spec.retired);
 

@@ -1,3 +1,2 @@
 台灣特有種的 3D 模型：用 iNaturalist 上的實拍照片交給 Tripo AI 生成（照片授權如下）
 台灣長臂金龜（Cheirotonus formosanus）  陳正守 · CC BY-NC · https://www.inaturalist.org/photos/42590493 （observation 27377566）
-台灣深山鍬形蟲（Lucanus formosanus）    luc-125 · CC BY-NC · https://www.inaturalist.org/photos/546787621 （observation 303368381；貼圖重新調色為紅褐色）
