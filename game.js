@@ -6209,22 +6209,23 @@ function smPopShow(html, cls){
   pop.className = 'sm-pop'; void pop.offsetWidth;
   pop.innerHTML = html; pop.className = 'sm-pop show ' + (cls || '');
 }
-// 相撲專用音效：太鼓、開始鑼、擺架勢的木頭聲、指針經過中間的提示音、摔落
+// 相撲專用音效（8-bit）：太鼓、開始的號角、拍子木、指針經過中間的提示音、摔落、歡呼
 const smSfx = {
-  drum(){   // 太鼓：鼓皮的低音往下掉，再加一點擊打的雜訊
-    if (!ac()) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(58, t + 0.25); g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-    o.connect(g); g.connect(audioOut()); const r = revSend(); if (r){ const sg = actx.createGain(); sg.gain.value = 0.3; g.connect(sg); sg.connect(r); } o.start(t); o.stop(t + 0.6);
-    nz(0, 0.06, 0.05, 'lowpass', 900, 0.8, 0.2);
+  drum(){   // 太鼓：三角波往下掉的低音，再加一點雜訊的鼓皮聲
+    if (!ac()) return; const t = actx.currentTime, o = chipOsc('tri', 110, t), g = actx.createGain();
+    for (let k = 1; k <= 12; k++) o.frequency.setValueAtTime(110 * Math.pow(58 / 110, k / 12), t + k / 48);
+    chipEnv(g, t, 0.2, 0.45); o.connect(g); g.connect(audioOut()); o.start(t); o.stop(t + 0.5);
+    chipDrum('snare', 0, 0.04);
   },
-  go(){ bell(196, 0, 2.2, 0.07, 0.5, 1.41); bell(294, 0.01, 1.8, 0.04, 0.5, 1.41); this.drum(); },   // 開始的鑼
-  stance(){ for (let k = 0; k < 3; k++) nz(k * 0.05, 0.02, 0.04, 'bandpass', 1400 + Math.random() * 500, 6, 0.1); },   // 拍子木
-  center(){ tone(1760, 0, 0.03, 'sine', 0.015, 0.1); },
+  go(){ chipDrum('crash', 0, 0.05); tone0('p50', N8(55), 0, 0.14, 0.04); tone0('p50', N8(62), 0.15, 0.55, 0.045, 0.15); tone0('p25', N8(55), 0.15, 0.55, 0.02); this.drum(); },   // 開始：短長兩聲號角
+  stance(){ for (let k = 0; k < 3; k++) chipDrum('metal', k * 0.05, 0.035); },   // 拍子木
+  center(){ tone0('p25', 1760, 0, 0.03, 0.012); },
   fall(){ bugVoice.thud(0); bugVoice.thud(0.14); nz(0.05, 0.35, 0.03, 'lowpass', 600, 0.6, 0.2); },   // 翻倒落地
-  cheer(){   // 觀眾歡呼（一陣雜訊湧上來再退）加上勝利的鈴聲
-    if (ac()){ const t = actx.currentTime, s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = noiseB(); s.loop = true; f.type = 'bandpass'; f.frequency.value = 1200; f.Q.value = 0.5;
-      g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6); s.connect(f); f.connect(g); g.connect(audioOut()); s.start(t); s.stop(t + 1.7); }
-    [523, 659, 784, 1047].forEach((f, k) => pluck(f, k * 0.08, 0.09, null, (k - 1.5) * 0.3, 1, 0.3)); bell(1568, 0.36, 1, 0.03);
+  cheer(){   // 觀眾歡呼（一陣雜訊湧上來再退，一格一格的音量）加上勝利的琶音
+    if (ac()){ const t = actx.currentTime, s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), n = 96; s.buffer = noiseB(); s.loop = true; s.playbackRate.value = 0.45; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.6;
+      g.gain.setValueAtTime(0, 0); for (let k = 0; k < n; k++){ const p = k / n; g.gain.setValueAtTime(0.045 * Math.round(15 * (p < 0.2 ? p / 0.2 : Math.pow(1 - (p - 0.2) / 0.8, 1.5))) / 15, t + k / 60); } g.gain.setValueAtTime(0, t + n / 60);
+      s.connect(f); f.connect(g); g.connect(audioOut()); s.start(t); s.stop(t + n / 60 + 0.05); }
+    chipArp('p25', [72, 76, 79, 84].map(N8), 0, 0.08, 0.04, 0.4, 0.15); tone0('tri', N8(48), 0, 0.3, 0.1); tone0('tri', N8(48), 0.32, 0.5, 0.1);
   }
 };
 function startBout(){
@@ -11160,7 +11161,7 @@ const makeBreedRoom = function(){
     if (muted) return;
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (err){ return; }
     const n = Math.floor(actx.sampleRate * 0.22), bf = actx.createBuffer(1, n, actx.sampleRate), d = bf.getChannelData(0);
-    for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 2);
+    let r = 1, v = 1; for (let k = 0; k < n; k++){ if (k % 2 === 0){ const bit = (r ^ (r >> 1)) & 1; r = (r >> 1) | (bit << 14); v = (r & 1) ? 1 : -1; } d[k] = v * Math.round(15 * Math.pow(1 - k / n, 2)) / 15; }
     const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = bf; f.type = 'highpass'; f.frequency.value = 2500; g.gain.value = 0.08;
     s.connect(f); f.connect(g); g.connect(audioOut()); s.start();
   }
